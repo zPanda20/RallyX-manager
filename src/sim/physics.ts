@@ -59,7 +59,7 @@ export class PhysicsWorld {
     const col = this.world.createCollider(
       RAPIER.ColliderDesc.cuboid(hx, 0.7, hz)
         .setDensity(CAR_MASS / volume)
-        .setFriction(0.35)
+        .setFriction(0.1)
         .setRestitution(0.25)
         .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),
       body,

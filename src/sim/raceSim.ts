@@ -113,9 +113,15 @@ interface Car {
   ghost: boolean;
   tx: number;
   tz: number;
+  /** Route sample index at s, and the centreline point there (set by readBack). */
+  i: number;
+  cx: number;
+  cz: number;
   slide: number;
   steer: number;
   scrapeT: number;
+  /** Against a barrier last step (an impact costs speed once; staying on it only scrubs). */
+  onWall: boolean;
   // Vertical model.
   y: number;
   vy: number;
@@ -208,7 +214,7 @@ export class RaceSim {
   private firstReach: number[] = [];
   private bestLap = Infinity;
   private order: number[] = [];
-  private pendingPasses: { a: number; b: number; t: number }[] = [];
+  private pendingPasses: { a: number; b: number; t: number; joker: boolean }[] = [];
   /** Confirmed order per pair (key lo*64+hi): true if the lower index is ahead. */
   private pairAhead = new Map<number, boolean>();
   private contactCooldown = new Map<number, number>();
@@ -225,6 +231,7 @@ export class RaceSim {
     this.rng = createRng(setup.seed);
     this.startTime = knobs.startHold;
     this.lapLen = ctx.track.paths.main.length;
+    this.jumps = (ctx.track.def.jumps ?? []).map((j) => ({ path: j.path, s: j.s }));
     this.phys = new PhysicsWorld(SIM_DT);
     const slots = ctx.track.gridSlots();
     const spur = ctx.track.paths.start;
@@ -324,9 +331,13 @@ export class RaceSim {
         ghost: false,
         tx: slot.tx,
         tz: slot.tz,
+        i: 0,
+        cx: slot.x,
+        cz: slot.z,
         slide: 0,
         steer: 0,
         scrapeT: 0,
+        onWall: false,
         y: 0,
         vy: 0,
         air: false,
@@ -356,7 +367,7 @@ export class RaceSim {
     const maxT = this.startTime + this.setup.laps * 120 + 60;
     let doneAt = -1;
     for (const c of this.cars) this.readBack(c, 0);
-    this.record();
+    this.record(0);
     while (this.t < maxT) {
       this.tick();
       if (doneAt < 0 && this.cars.every((c) => c.finished || c.state === 'retired')) doneAt = this.t;
@@ -468,23 +479,23 @@ export class RaceSim {
     return this.ctx.track.paths[c.path];
   }
 
-  /** A point on the car's route at (s, d), running on past the end of an open route. */
-  private routePoint(c: Car, s: number, d: number): [number, number] {
-    const path = this.pathOf(c);
+  /** The route's centreline at s, running on straight past the end of an open route. */
+  private routeSample(path: TrackPath, s: number): { x: number; z: number; tx: number; tz: number } {
+    const p = path.sample(Math.min(s, path.closed ? s : path.length), this.scratch);
     if (!path.closed && s > path.length) {
-      const p = path.sample(path.length);
-      const over = s - path.length;
-      return [p.x - p.tz * d + p.tx * over, p.z + p.tx * d + p.tz * over];
+      p.x += p.tx * (s - path.length);
+      p.z += p.tz * (s - path.length);
     }
-    return path.pointAt(s, d);
+    return p;
   }
+  private scratch = { x: 0, z: 0, tx: 1, tz: 0, k: 0 };
 
   private racing(c: Car): boolean {
     return !c.finished && c.state !== 'retired';
   }
 
   private isDirt(c: Car): boolean {
-    return this.line(c).dirt[this.pathOf(c).indexAt(c.s)] === 1;
+    return this.line(c).dirt[c.i] === 1;
   }
 
   /** Pace multiplier from damage and failures. */
@@ -498,7 +509,7 @@ export class RaceSim {
   /** Free-running target speed at the car's place: the line's cap and the driver's pace. */
   private baseSpeed(c: Car): number {
     const line = this.line(c);
-    const i = this.pathOf(c).indexAt(c.s);
+    const i = c.i;
     const dirt = line.dirt[i] === 1;
     let v = line.vCap[i] * (dirt ? c.pace.dirt : c.pace.asphalt) * c.lapFactor * this.healthFactor(c);
     // Off the ideal line in a corner costs speed; less so on the outside on dirt.
@@ -635,7 +646,7 @@ export class RaceSim {
     // Following and slipstream.
     if (ahead) {
       const inLane = Math.abs(aheadAcross) < CAR_WIDTH + 0.1;
-      const straight = Math.abs(line.k[path.indexAt(c.s)]) < 1 / 200;
+      const straight = Math.abs(line.k[c.i]) < 1 / 200;
       if (straight && aheadAlong < 22 && aheadAlong > 4 && ahead.state === 'drive') vT *= 1 + this.k.slipstream;
       if (inLane && c.passSide === 0) {
         const gap = 4.8 + 0.12 * c.v + (elbows ? -0.9 : clean ? 0.7 : 0);
@@ -699,8 +710,7 @@ export class RaceSim {
 
     const path = this.pathOf(c);
     const line = this.line(c);
-    const i = path.indexAt(c.s);
-    const dirt = line.dirt[i] === 1;
+    const dirt = line.dirt[c.i] === 1;
     const { vT, dT } = c;
 
     // Longitudinal (no drive or brakes in the air).
@@ -726,33 +736,18 @@ export class RaceSim {
     const dd = want - c.dDot;
     if (!c.air && !held) c.dDot += clamp(dd, -7 * dt, 7 * dt);
 
-    // World velocity: towards where the car should be next step on its route,
-    // v*dt further along at its offset (an offset inside a corner is a shorter
-    // way round), measured on the route itself so round-off cancels out.
-    const step = c.v * dt;
-    const [px, pz] = this.routePoint(c, c.s, c.d);
-    let ds = step;
-    if (step > 1e-4) {
-      const [ax, az] = this.routePoint(c, c.s + step, c.d);
-      ds = step * (step / Math.max(step * 0.3, D.hypot(ax - px, az - pz)));
-    }
-    const [nx, nz] = this.routePoint(c, c.s + ds, c.d + c.dDot * dt);
-    const vx = (nx - px) / dt;
-    const vz = (nz - pz) / dt;
+    // World velocity: speed v along the route's direction half a step ahead
+    // (which follows the arc), plus the lateral move. At an offset inside a
+    // corner the same speed covers more of the route: the shorter way round.
+    // The projection in readBack measures the progress.
+    const k = this.pathOf(c).sample(c.s, this.scratch).k;
+    const f = Math.max(0.15, 1 - k * c.d);
+    const q = this.routeSample(path, c.s + (0.5 * c.v * dt) / f);
+    const vx = q.tx * c.v - q.tz * c.dDot;
+    const vz = q.tz * c.v + q.tx * c.dDot;
     const heading = c.v > 0.5 ? D.atan2(vx, vz) : D.atan2(c.tx, c.tz);
     const yawRate = clamp(angDiff(heading, c.yaw) / (dt * 4), -6, 6);
     this.command(c, vx, vz, yawRate);
-
-    // Visuals: slide into corners (more on dirt), wobble when unsettled, steering with countersteer.
-    const kl = line.k[path.indexAt(c.s)];
-    const latAcc = c.v * c.v * Math.abs(kl);
-    let slideT = clamp((latAcc - 5) / 8, 0, 1) * (dirt ? this.k.dirtSlide : 0.1) * Math.sign(kl);
-    if (c.mistakeTimer > 0) slideT += c.mistakeDir * -0.25;
-    if (c.unsettleT > 0) slideT += D.sin(this.t * 11) * 0.18 * c.unsettleT;
-    if (c.puncture) slideT += D.sin(this.t * 7.3) * 0.04;
-    c.slide += (slideT - c.slide) * Math.min(1, dt / 0.3);
-    const yawFromLat = D.atan2(c.dDot, Math.max(2, c.v));
-    c.steer = clamp(-D.atan(WHEELBASE * kl) - yawFromLat * 0.6 + c.slide * 1.1, -0.55, 0.55);
   }
 
   private controlSpin(c: Car, dt: number) {
@@ -821,7 +816,7 @@ export class RaceSim {
   private readBack(c: Car, dt: number) {
     const track = this.ctx.track;
     let path = this.pathOf(c);
-    let proj = path.project(c.x, c.z, c.s, 6);
+    let proj = path.project(c.x, c.z, c.s, 3);
 
     // Route changes.
     if (c.path === 'start' && proj.s >= path.length - 0.3) {
@@ -875,6 +870,9 @@ export class RaceSim {
     const p = path.sample(c.s);
     c.tx = p.tx;
     c.tz = p.tz;
+    c.cx = p.x;
+    c.cz = p.z;
+    c.i = path.indexAt(c.s);
     if (dt > 0 && c.state === 'drive' && !(this.t < this.startTime + c.reaction)) {
       // The body's velocity is the truth: a shove stays a shove.
       c.v = Math.max(0, c.vx * c.tx + c.vz * c.tz);
@@ -894,39 +892,52 @@ export class RaceSim {
       c.d = nd;
       if (outward > 0) {
         c.dDot = c.state === 'drive' ? -side * 0.3 : c.dDot;
-        c.v *= 1 - Math.min(0.25, 0.03 * outward);
+        if (!c.onWall) c.v *= 1 - Math.min(0.25, 0.03 * outward);
+        else c.v = Math.max(0, c.v - 1.5 * dt);
         c.vx -= -c.tz * side * outward;
         c.vz -= c.tx * side * outward;
         if (outward > 1.5) c.scrapeT = 0.35;
-        if (c.state === 'spin') c.spinRate *= 0.7;
+        if (c.state === 'spin' && !c.onWall) c.spinRate *= 0.7;
       }
-    }
+      c.onWall = true;
+    } else c.onWall = false;
 
     this.vertical(c, dt);
     this.updateProgress(c);
   }
 
-  /** Height, airtime, landings, suspension, pitch and roll. */
+  /** Is the car on the run-up to (or over) one of the track's jumps? Only there can it fly. */
+  private nearJump(c: Car): boolean {
+    for (const j of this.jumps) {
+      if (j.path !== c.path) continue;
+      const L = this.pathOf(c).length;
+      let ds = c.s - j.s;
+      if (this.pathOf(c).closed) ds = ((((ds + L / 2) % L) + L) % L) - L / 2;
+      if (ds > -25 && ds < 45) return true;
+    }
+    return false;
+  }
+  private readonly jumps: { path: PathId; s: number }[];
+
+  /** Airtime and landings (the vertical dynamics). Visual height, pitch and roll are in visuals(). */
   private vertical(c: Car, dt: number) {
+    if (dt === 0 || (!c.air && !this.nearJump(c))) return;
     const track = this.ctx.track;
     const lift = ROAD_LIFT[c.path];
-    const ground = track.heightAt(c.x, c.z) + lift;
+    const h0 = track.heightAt(c.x, c.z);
+    const ground = h0 + lift;
     const sp = D.hypot(c.vx, c.vz);
     const ux = sp > 0.5 ? c.vx / sp : D.sin(c.yaw);
     const uz = sp > 0.5 ? c.vz / sp : D.cos(c.yaw);
-    const h0 = ground - lift;
     const hF = track.heightAt(c.x + ux * 1.5, c.z + uz * 1.5);
     const hB = track.heightAt(c.x - ux * 1.5, c.z - uz * 1.5);
     const slope = (hF - hB) / 3;
-    if (dt === 0) {
-      c.y = ground;
-      return;
-    }
     if (!c.air) {
       const curv = (hF - 2 * h0 + hB) / 2.25;
       if (sp > 8 && sp * sp * curv < -G && c.state !== 'retired') {
         c.air = true;
         c.airT = 0;
+        c.y = ground;
         c.vy = sp * slope;
       }
     }
@@ -941,12 +952,29 @@ export class RaceSim {
         c.compV += Math.min(4, impact) * 0.55;
         if (c.airT > 0.3) this.land(c, impact);
       }
-    } else c.y = ground;
+    }
+  }
 
-    // Suspension: a damped spring (compression in m).
-    c.compV += (-70 * c.comp - 10 * c.compV) * dt;
-    c.comp = clamp(c.comp + c.compV * dt, -0.08, 0.16);
+  /**
+   * Visual-only state, updated when a frame is recorded: ground height,
+   * suspension bounce, pitch, roll, the slide angle and front-wheel steer.
+   * None of it feeds back into the race.
+   */
+  private visuals(c: Car, dt: number) {
+    const track = this.ctx.track;
+    const sp = D.hypot(c.vx, c.vz);
+    const ux = sp > 0.5 ? c.vx / sp : D.sin(c.yaw);
+    const uz = sp > 0.5 ? c.vz / sp : D.cos(c.yaw);
+    const h0 = track.heightAt(c.x, c.z);
+    if (!c.air) c.y = h0 + ROAD_LIFT[c.path];
+    if (dt === 0) return;
+    const slope = (track.heightAt(c.x + ux * 1.5, c.z + uz * 1.5) - track.heightAt(c.x - ux * 1.5, c.z - uz * 1.5)) / 3;
 
+    // Suspension: a damped spring (compression in m), in two half steps for stability.
+    for (let k = 0; k < 2; k++) {
+      c.compV += (-70 * c.comp - 10 * c.compV) * (dt / 2);
+      c.comp = clamp(c.comp + c.compV * (dt / 2), -0.08, 0.16);
+    }
     // Pitch: the ground under the car, the trajectory in the air, a dip on landing.
     const pitchT = c.air ? D.atan2(c.vy, Math.max(4, sp)) * 0.75 : D.atan(slope) - c.comp * 0.6;
     c.pitch += (pitchT - c.pitch) * Math.min(1, dt / (c.air ? 0.35 : 0.08));
@@ -957,6 +985,20 @@ export class RaceSim {
     const lean = clamp(sp * c.yawRate * 0.006, -0.06, 0.06);
     const rollT = c.air ? c.roll * 0.98 : D.atan(cross) + (c.state === 'drive' ? lean : 0);
     c.roll += (rollT - c.roll) * Math.min(1, dt / 0.12);
+
+    if (c.state !== 'drive') return;
+    // Slide into corners (more on dirt), wobble when unsettled, steering with countersteer.
+    const line = this.line(c);
+    const kl = line.k[c.i];
+    const dirt = line.dirt[c.i] === 1;
+    const latAcc = c.v * c.v * Math.abs(kl);
+    let slideT = clamp((latAcc - 5) / 8, 0, 1) * (dirt ? this.k.dirtSlide : 0.1) * Math.sign(kl);
+    if (c.mistakeTimer > 0) slideT += c.mistakeDir * -0.25;
+    if (c.unsettleT > 0) slideT += D.sin(this.t * 11) * 0.18 * c.unsettleT;
+    if (c.puncture) slideT += D.sin(this.t * 7.3) * 0.04;
+    c.slide += (slideT - c.slide) * Math.min(1, dt / 0.3);
+    const yawFromLat = D.atan2(c.dDot, Math.max(2, c.v));
+    c.steer = clamp(-D.atan(WHEELBASE * kl) - yawFromLat * 0.6 + c.slide * 1.1, -0.55, 0.55);
   }
 
   private land(c: Car, impact: number) {
@@ -1158,8 +1200,15 @@ export class RaceSim {
     return c.progress;
   }
 
+  /**
+   * In, just out of, or lining up for the joker: position changes now come
+   * from the route, not from racing, so they are not overtakes.
+   */
   private jokerish(c: Car): boolean {
-    return c.path === 'joker' || this.t - c.jokerChangeT < 4;
+    if (c.path === 'joker' || this.t - c.jokerChangeT < 4) return true;
+    if (c.path !== 'main' || c.jokerDone || c.jokerLap !== c.lap) return false;
+    const toSplit = this.ctx.track.jokerOut.mainS - c.s;
+    return toSplit >= 0 && toSplit < 40;
   }
 
   private updateOrder() {
@@ -1177,9 +1226,9 @@ export class RaceSim {
           const A = this.cars[a];
           const B = this.cars[b];
           if (!this.racing(A) || !this.racing(B)) continue;
-          if (this.jokerish(A) || this.jokerish(B) || Math.abs(A.progress - B.progress) > 25) continue;
+          if (Math.abs(A.progress - B.progress) > 25) continue;
           if (this.pendingPasses.some((p) => p.a === a && p.b === b)) continue;
-          this.pendingPasses.push({ a, b, t: this.t });
+          this.pendingPasses.push({ a, b, t: this.t, joker: this.jokerish(A) || this.jokerish(B) });
         }
       }
     }
@@ -1199,6 +1248,8 @@ export class RaceSim {
       const loAheadBefore = this.pairAhead.get(key) ?? true;
       this.pairAhead.set(key, loAheadNow);
       if (loAheadBefore === loAheadNow) return false;
+      // Order changed by the joker: remember the new order without an overtake.
+      if (p.joker || this.jokerish(A) || this.jokerish(B)) return false;
       this.events.push({ t: p.t, type: 'overtake', cars: [p.a, p.b], value: this.order.indexOf(p.a) + 1 });
       return false;
     });
@@ -1232,8 +1283,9 @@ export class RaceSim {
     this.events.push({ t: this.t, type, cars, value, note });
   }
 
-  private record() {
+  private record(dt = SIM_DT * FRAME_EVERY) {
     for (const c of this.cars) {
+      this.visuals(c, dt);
       const spinning = c.state === 'spin' || c.state === 'recover';
       const yaw = spinning || c.state === 'retired' ? c.yaw : c.yaw + c.slide;
       let flags = 0;
