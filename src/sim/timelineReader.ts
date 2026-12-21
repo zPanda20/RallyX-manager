@@ -15,6 +15,9 @@ export interface CarSample {
   progress: number;
   lap: number;
   flags: number;
+  pitch: number;
+  roll: number;
+  smoke: number;
 }
 
 export interface Standing {
@@ -26,6 +29,7 @@ export interface Standing {
   onJoker: boolean;
   jokerDone: boolean;
   finished: boolean;
+  retired: boolean;
 }
 
 const lerpAngle = (a: number, b: number, t: number) => {
@@ -53,11 +57,14 @@ export function sampleCar(tl: RaceTimeline, t: number, car: number, out: CarSamp
   out.progress = L(F.progress);
   out.lap = fr[(a < 0.5 ? o0 : o1) + F.lap];
   out.flags = fr[(a < 0.5 ? o0 : o1) + F.flags];
+  out.pitch = L(F.pitch);
+  out.roll = L(F.roll);
+  out.smoke = L(F.smoke);
   return out;
 }
 
 function blank(): CarSample {
-  return { x: 0, y: 0, z: 0, yaw: 0, speed: 0, steer: 0, slide: 0, progress: 0, lap: 0, flags: 0 };
+  return { x: 0, y: 0, z: 0, yaw: 0, speed: 0, steer: 0, slide: 0, progress: 0, lap: 0, flags: 0, pitch: 0, roll: 0, smoke: 0 };
 }
 
 /** Time the first car reached a race distance (interpolated between split marks). */
@@ -87,7 +94,10 @@ export function standingsAt(tl: RaceTimeline, t: number): Standing[] {
   for (let c = 0; c < tl.carCount; c++) {
     sampleCar(tl, t, c, s);
     const finished = finishOrder.has(c);
-    const key = finished ? 1e9 - finishOrder.get(c)! : s.progress;
+    const retired = (s.flags & FLAG.retired) !== 0;
+    // Finished cars by total time (penalties included), retired cars last.
+    const total = tl.results.find((x) => x.car === c)?.totalTime ?? 0;
+    const key = finished ? 1e9 - total : retired ? -1e6 + s.progress : s.progress;
     rows.push({
       car: c,
       position: 0,
@@ -96,6 +106,7 @@ export function standingsAt(tl: RaceTimeline, t: number): Standing[] {
       onJoker: (s.flags & FLAG.onJoker) !== 0,
       jokerDone: (s.flags & FLAG.jokerDone) !== 0,
       finished,
+      retired,
       key,
     });
   }
@@ -106,7 +117,9 @@ export function standingsAt(tl: RaceTimeline, t: number): Standing[] {
     if (r.finished) {
       const me = tl.results.find((x) => x.car === r.car);
       const win = tl.results[0];
-      r.gap = me?.finishTime != null && win?.finishTime != null ? me.finishTime - win.finishTime : null;
+      r.gap = me?.totalTime != null && win?.totalTime != null ? me.totalTime - win.totalTime : null;
+    } else if (r.retired) {
+      r.gap = null;
     } else if (t > tl.startTime + 1) {
       const p = sampleCar(tl, t, r.car, s).progress;
       r.gap = Math.max(0, t - firstReachAt(tl, p));

@@ -4,7 +4,7 @@
  */
 import teamsJson from '../../data/teams.json';
 import { createRng } from './rng';
-import type { DriverDef, Entry, JokerPlan, RaceCalls, TeamDef } from './types';
+import type { AggressionCall, DriverDef, Entry, JokerPlan, RaceCalls, StartCall, TeamDef } from './types';
 
 const data = teamsJson as unknown as { teams: TeamDef[]; drivers: DriverDef[] };
 export const TEAMS: TeamDef[] = data.teams;
@@ -14,7 +14,10 @@ export function teamOf(driver: DriverDef): TeamDef | undefined {
   return TEAMS.find((t) => t.id === driver.team);
 }
 
-/** AI joker plan from personality: hot-heads go early, cool heads wait. */
+/**
+ * AI pre-race calls from personality: hot-heads go early on the joker, drive
+ * elbows-out and go for big launches; cool heads wait and keep it clean.
+ */
 export function aiCalls(driver: DriverDef, rng: () => number): RaceCalls {
   const r = driver.ratings;
   const w: [JokerPlan, number][] = [
@@ -25,10 +28,28 @@ export function aiCalls(driver: DriverDef, rng: () => number): RaceCalls {
   ];
   const total = w.reduce((a, [, v]) => a + v, 0);
   let x = rng() * total;
+  let joker: JokerPlan = 'mid';
   for (const [plan, v] of w) {
-    if ((x -= v) <= 0) return { joker: plan };
+    if ((x -= v) <= 0) {
+      joker = plan;
+      break;
+    }
   }
-  return { joker: 'mid' };
+  const aggr = r.aggression + (rng() - 0.5) * 20;
+  const aggression: AggressionCall = aggr > 78 ? 'elbows' : aggr < 58 ? 'clean' : 'balanced';
+  const st = r.starts + (rng() - 0.5) * 20;
+  const start: StartCall = st > 84 ? 'big' : st < 66 ? 'safe' : 'normal';
+  const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+  const setup = {
+    surfaceBias: Math.round(clamp((r.tarmac - r.gravel) / 25 + (rng() - 0.5) * 0.4) * 10) / 10,
+    suspension: Math.round(clamp((75 - r.jumps) / -25 + (rng() - 0.5) * 0.6) * 10) / 10,
+  };
+  return { joker, aggression, start, setup, tyres: 'dry' };
+}
+
+/** Sensible defaults (what management mode starts from). */
+export function defaultCalls(): RaceCalls {
+  return { joker: 'mid', aggression: 'balanced', start: 'normal', setup: { surfaceBias: 0, suspension: 0 }, tyres: 'dry' };
 }
 
 /**

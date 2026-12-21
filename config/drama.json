@@ -18,7 +18,18 @@
     "reactionSpread": 0.35,
     "launchSpread": 0.14,
     "jokerMissPenalty": 5,
-    "startHold": 2.5
+    "startHold": 2.5,
+    "spinChance": 0.5,
+    "mistakeSpinShare": 0.12,
+    "contactPunctureChance": 0.06,
+    "failureRate": 0.015,
+    "damageFailureFactor": 0.01,
+    "jumpStartChance": 0.012,
+    "jumpStartPenalty": 3,
+    "stallChance": 0.008,
+    "wheelspinChance": 0.12,
+    "badLandingChance": 0.08,
+    "dirtSlide": 0.32
   },
   "targets": {
     "overtakesPerRace": [3, 8],

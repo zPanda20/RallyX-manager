@@ -30,9 +30,24 @@ export interface TeamDef {
 
 export type JokerPlan = 'early' | 'mid' | 'late' | 'reactive';
 
-/** Pre-race calls. Only the joker plan matters in milestone 2; the rest arrive with the physics layer. */
+export type AggressionCall = 'clean' | 'balanced' | 'elbows';
+export type StartCall = 'safe' | 'normal' | 'big';
+export type TyreCall = 'dry' | 'wet';
+
+export interface SetupCall {
+  /** -1 = full gravel bias, +1 = full tarmac bias. */
+  surfaceBias: number;
+  /** -1 = soft (jumps), +1 = stiff (tarmac). */
+  suspension: number;
+}
+
+/** Pre-race calls (management mode sets these for your drivers; the AI picks its own). */
 export interface RaceCalls {
   joker: JokerPlan;
+  aggression: AggressionCall;
+  start: StartCall;
+  setup: SetupCall;
+  tyres: TyreCall;
 }
 
 export interface Entry {
@@ -66,6 +81,24 @@ export interface DramaKnobs {
   launchSpread: number;
   jokerMissPenalty: number;
   startHold: number;
+  /** Chance a hard hit to the rear quarter spins the car (scaled by impact and aggression). */
+  spinChance: number;
+  /** Share of mistakes on the dirt that become a spin. */
+  mistakeSpinShare: number;
+  /** Chance a hard hit gives a puncture. */
+  contactPunctureChance: number;
+  /** Per car per race chance of a mechanical failure, before damage and aggression. */
+  failureRate: number;
+  /** Failure chance added per point of damage. */
+  damageFailureFactor: number;
+  jumpStartChance: number;
+  jumpStartPenalty: number;
+  stallChance: number;
+  wheelspinChance: number;
+  /** Chance of a bad landing off a big jump, before the jumps rating and suspension. */
+  badLandingChance: number;
+  /** Extra cornering slide on dirt (visual, radians at the limit). */
+  dirtSlide: number;
 }
 
 export type RaceEventType =
@@ -78,7 +111,19 @@ export type RaceEventType =
   | 'contact'
   | 'fastest-lap'
   | 'finish'
-  | 'penalty';
+  | 'penalty'
+  /** Leader change: [new leader, old leader]. note 'joker' when the joker did it. */
+  | 'lead'
+  /** [spinner, caused by] (caused by is missing for a solo spin). */
+  | 'spin'
+  /** note: 'puncture' | 'engine' | 'retired'. */
+  | 'failure'
+  /** Airtime over a jump; value = seconds in the air. */
+  | 'jump'
+  /** A bad landing; value = speed lost (m/s). */
+  | 'landing'
+  | 'jump-start'
+  | 'stall';
 
 export interface RaceEvent {
   t: number;
@@ -100,6 +145,9 @@ export interface CarResult {
   bestLap: number | null;
   jokerLap: number | null;
   gridPosition: number;
+  /** 'dnf' after a retirement. */
+  status: 'finished' | 'dnf';
+  note?: string;
 }
 
 /**
@@ -144,12 +192,30 @@ export const F = {
   /** Laps started (0 on the grid, 1 after crossing the line the first time...). */
   lap: 8,
   flags: 9,
+  /** Body pitch, nose up positive (rad). Includes ground slope, airtime and landing bounce. */
+  pitch: 10,
+  /** Body roll, left side up positive (rad). */
+  roll: 11,
+  /** Smoke amount 0..1 (damage, engine failure). */
+  smoke: 12,
 } as const;
-export const FRAME_STRIDE = 10;
+export const FRAME_STRIDE = 13;
 
 export const FLAG = {
   onJoker: 1,
   jokerDone: 2,
   finished: 4,
   mistake: 8,
+  airborne: 16,
+  puncture: 32,
+  spinning: 64,
+  retired: 128,
+  /** Wheelspin or a big slide on tarmac: tyre smoke. */
+  tyreSmoke: 256,
+  /** On a dirt surface: dust. */
+  dirt: 512,
+  /** Scraping a wall or barrier: sparks. */
+  scrape: 1024,
+  /** Just landed hard: dust or sparks burst. */
+  landed: 2048,
 } as const;
