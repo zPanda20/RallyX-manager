@@ -1,0 +1,28 @@
+# The car model and what we change at load time
+
+`assets/cars/rally-car-01.glb` ("Rally Car 01" by vinish.dev, CC BY 4.0) is kept byte-for-byte unchanged. Everything below happens in code when the car loads (`src/car/bakedDetails.ts`, `src/car/carModel.ts`). Run `npx tsx scripts/inspect-car.ts` to print what the loader finds.
+
+## Orientation
+
+Metres, +Y up, front is +Z. `Wheel_FL` and `Wheel_RL` are at X = +0.79, so **the car's own left (driver's left) is +X** and its right is −X. That's just the right-handed axes: facing +Z with +Y up, +X is on your left.
+
+> CLAUDE.md says "left side panel for faces pointing −X, right for +X". On this model that would put the panel labelled LEFT on the car's right-hand side. The code follows the model's own wheel names: the **left** panel covers faces pointing **+X** and the **right** panel covers −X. If you want the spec's literal mapping, swap the `normal`/`uAxis` entries of `left` and `right` in `src/livery/layout.ts`; nothing else depends on it.
+
+## Baked details found
+
+The body mesh is split by material. Grouping each material's triangles into islands (triangles that share vertex positions) shows:
+
+| What | Material | Islands | Where (car space) | What we do |
+|---|---|---|---|---|
+| "0" and "7" digits, both doors | `Trim` | 4 (6 or 12 triangles each, 36 in total) | \|x\| ≈ 0.853–0.874, y 0.385–0.624, z −0.51 to −0.21 | **Hidden.** Their triangles are removed from the `Trim` index buffer. |
+| White door number board, both doors | `Stripe` | 2 (2 triangles each) | \|x\| ≈ 0.835–0.877, y 0.31–0.70, z −0.66 to −0.06, tilted about 5° (normal ±0.996, −0.089, 0.011) | **Kept and re-coloured.** The board is the door skin itself: there is no `Paint` behind it, so hiding it would leave a hole. It takes the projected livery like any `Stripe` face. The loader measures its centre and normal, and the runtime door number plate is placed on it. |
+| Twin white stripes over bonnet, roof and boot | `Stripe` | 4 | x ±0.075–0.25, full length | **Re-coloured** by the livery projection. The fallback livery paints them in the team's second colour. |
+| Small white rear rectangle (rear plate) | `Stripe` | 1 | y 0.56–0.68, z ≈ −2.05 | Re-coloured by the rear panel of the livery. |
+
+The digits are found by island bounds, not by triangle index, so the code doesn't depend on the order of faces in the file. It logs a warning if it doesn't find exactly 4 digit islands and 2 boards.
+
+## Other load-time changes
+
+- **Steering pivots:** `cloneCar()` wraps `Wheel_FL` and `Wheel_FR` in `Steer_FL` / `Steer_FR` groups at the wheel positions. Rotate a pivot on Y to steer; rotate a wheel on its local X to roll (the right wheels are already turned 180° about Y, so the same spin direction rolls forward on both sides).
+- **Livery materials:** each car gets its own copies of `Paint`, `Paint2` and `Stripe` with the projection shader. `Glass`, `Trim`, `Tyre`, `Rim`, `Headlight` and `Taillight` are shared and unchanged.
+- **Sharing:** the car is loaded once. Every car is a clone that shares all geometry.
