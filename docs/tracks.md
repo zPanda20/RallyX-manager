@@ -20,9 +20,11 @@ which has no three.js in it.
 | `paths.start` | The start spur holding the grid. It is open and ends on the start line. |
 | `width` | Road width per route (m). |
 | `surfaces.main` | `{from, to, type}` runs by distance along the lap (`asphalt` or `dirt`). Anything not listed is asphalt. |
-| `elevation` | `plane` (tilt) plus `bumps` (Gaussian hills and hollows, or crests for jumps). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
+| `elevation` | `plane` (tilt), `bumps` (Gaussian hills and hollows) and `ridges` (jumps). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
+| `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
+| `jumps` | `{path, s, note}` for each jump: where it is along a route. The sim only checks for take-off near these, and the TV director will use them in milestone 4. |
 | `grid` | Rows of `perRow` behind the start line on `grid.path`, staggered. `Track.gridSlots()` turns this into positions. |
-| `jumps`, `cameras`, `scenery` | Reserved for milestones 3, 4 and 6. |
+| `cameras`, `scenery` | Reserved for milestones 4 and 6. |
 
 ## Track 1: Serra Alta (placeholder name)
 
@@ -45,8 +47,8 @@ How the drawing was read:
   - The infield climbs back.
   - The dirt loop goes over the hill, then drops to the finish.
   - The total climb is 42 m. The steepest part is about 16%, on the dirt climb.
-  - There's a crest on the lower dirt straight, ready for a jump in milestone 3.
-- **Estimated lap:** about 49 s from a simple speed profile (curvature and surface grip, with acceleration and braking). The race sim will replace this.
+  - **The jump:** a 1.2 m ridge across the dirt back straight at s = 914 m, with an 8 m ramp and a 30 m landing slope that matches the drop beyond. It sits on the straight so cars land before the left-hander. Cars fly about 0.85–0.9 s at racing speed.
+- **Lap times:** about 47–48 s in the race sim.
 
 ## 3D build
 

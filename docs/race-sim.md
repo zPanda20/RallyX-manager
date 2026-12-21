@@ -1,8 +1,10 @@
-# Race simulation (milestone 2: scripted layer)
+# Race simulation (milestones 2–3: scripted layer and physics)
 
 The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSim.ts`) runs the whole race at a fixed 60 Hz and returns a `RaceTimeline`. The race view (`race.html`) only plays that timeline. Nothing under `src/sim` touches three.js, so the same code can later run in a worker or on a server.
 
 **Deterministic:** a race depends only on the seed, the entries (drivers plus pre-race calls) and `config/drama.json`. All randomness comes from one seeded generator, drawn in a fixed order, and `Math.random` is never used. `npm run race` runs each race twice and checks the two runs are identical.
+
+**The same in every browser:** a race is chaotic, so a difference in the last bit of one number becomes a different race a minute later. JavaScript engines don't agree on `Math.sin`, `cos`, `exp`, `atan2` and the like (Chrome and Node already differ). So the sim and the track geometry use `src/sim/dmath.ts`, which builds those functions from `+ − × ÷` and `sqrt` only, and IEEE 754 makes those exact everywhere. Rapier runs as WebAssembly, which is exact too. A race gives bit-identical frames in Node and in the browser, which is what multiplayer (one machine simulates, everyone plays the timeline) and the drama numbers both depend on. Don't use `Math.sin` and friends anywhere under `src/sim` or `src/track`.
 
 ## The field
 
@@ -14,7 +16,17 @@ Liveries come from `resolveLivery`: the driver's own livery first, then the team
 
 `drawGrid(drivers, seed)` (`src/sim/field.ts`):
 - shuffles the grid with the seed
-- gives every driver an AI joker plan, picked from their personality: aggressive drivers lean early, consistent ones lean late, and good racecraft leans reactive
+- gives every driver AI pre-race calls, picked from their personality (`aiCalls`):
+  - *joker plan:* aggressive drivers lean early, consistent ones lean late, and good racecraft leans reactive
+  - *aggression:* elbows-out for the most aggressive drivers, clean for the calmest, balanced otherwise
+  - *start:* big launch for the best starters, safe for the weakest, normal otherwise
+  - *setup:* surface bias toward the driver's better surface, and suspension softer for good jumpers
+  - *tyres:* dry (weather arrives in milestone 6)
+
+The calls the player will make in management mode are the same `RaceCalls`: joker, aggression, start, setup (surface bias gravel ↔ tarmac, suspension soft ↔ stiff) and tyres. Each has a trade-off:
+- **Aggression:** elbows-out passes and defends harder, but hits harder (more spins and damage) and fails more often. Clean is the opposite.
+- **Setup:** surface bias gains up to about 0.6% on one surface and loses it on the other. Soft suspension lands jumps better and is a touch slower on asphalt.
+- **Start:** a big launch is quicker off the line but risks wheelspin, a stall or a jump start. Safe is the opposite.
 
 ## How a car drives
 
@@ -34,7 +46,7 @@ Each car is on a route (the start spur, the main lap or the joker) at a centreli
   - *Defending:* the car ahead may cover that side.
   - *Spacing:* cars never steer into a car alongside.
 - **Mistakes:** at each corner entry there's a small chance of running wide. That costs speed and puts the car off line for about 2 s. The chance is higher on dirt, while passing, and for inconsistent or aggressive drivers (`mistakeRate`, `mistakeSpeedLoss`).
-- **Contact:** for now this is a simple no-overlap rule. Side-by-side cars lean on each other, and a car hitting another from behind loses speed. Both raise a `contact` event. Milestone 3 replaces this with Rapier physics, spins and damage.
+- **Contact, spins and damage:** see *The physics layer* below.
 - **Joker:** each lap, about 160 m before the split, a car decides whether this is its joker lap. That decision comes from its plan:
   - *early* = lap 1
   - *mid* = from the middle lap
@@ -44,26 +56,46 @@ Each car is on a route (the start spur, the main lap or the joker) at a centreli
   Every car takes it on the last lap at the latest. A car that never takes it gets `jokerMissPenalty` seconds. Cars going for the joker move left before the split.
 - **Start and laps:** the grid is on the start spur, with pole on the inside of the first corner (`grid.poleSide`). Lights go out at `startHold`. Crossing the line the first time starts lap 1, and lap 1 is timed from lights out. After the last lap a car slows down and stays out of the way.
 
+## The physics layer (milestone 3)
+
+The scripted layer still decides where each car wants to be and how fast. The physics layer makes the cars solid and adds the drama.
+
+- **Bodies:** every car is a Rapier box (4.25 × 1.95 m, 1300 kg) that can only slide and turn in plan view (`src/sim/physics.ts`). Each step the scripted layer sets the body's velocity: speed `v` along the route's direction half a step ahead, plus the lateral move. Rapier pushes touching cars apart, then the sim reads the body back and projects it onto the route. The body's velocity is the truth, so a shove stays a shove. A Rapier step costs about as much as the rest of the sim, so it only runs when two cars could touch (a box gap test). Free cars move directly.
+- **Barriers:** the road edge stops a car going wider. Hitting it costs speed once; staying on it only scrubs.
+- **Contact:** when Rapier reports two cars touching with a closing speed over `contactMinClosing`, the sim works out who hit whom and where (rear, front, side, or a punt on the rear quarter). Both cars lose a little speed and pick up damage, and the victim is unsettled for a moment.
+  - **Spin:** mostly from a punt. The chance rises with closing speed, the hitter's aggression (and call), dirt, and an inconsistent victim (`spinChance`). The hitter can spin too, rarely. A spinning car slides and rotates to a stop, turns back toward the road and rejoins its line.
+  - **Puncture:** a hard hit can puncture a tyre (`contactPunctureChance`).
+- **Mistakes** can end in a solo spin on the dirt (`mistakeSpinShare` of mistakes).
+- **Jumps:** cars take off over crests when the road falls away faster than gravity allows. They fly ballistically, land with a suspension bounce, and pitch with the trajectory. A **bad landing** costs 10–25% of speed, a wobble and some damage. Its chance rises with the impact, a low `jumps` rating and a stiff suspension setup (`badLandingChance`).
+- **Failures:** checked once a second. The hazard comes from `failureRate`, plus `damageFailureFactor` × damage, raised by aggression. Failures are a puncture (wobble, 16% slower), an engine problem (smoke, 6% slower) or a retirement (the car pulls over: DNF).
+- **Damage** is effects only, as decided: smoke once it builds up, and up to 3% of pace.
+- **Starts:** each car's reaction and launch come from `starts` and the start call. A launch can **wheelspin** (slow getaway, tyre smoke) or **stall** (1–3 s lost), and a car can **jump the start** (`jumpStartPenalty` seconds added to its race time). The chances are in `config/drama.json`.
+- **Slides:** a visual drift angle from lateral grip, much bigger on dirt (`dirtSlide`), plus wobbles when unsettled or punctured. Height, suspension, pitch, roll, slide and steer are worked out only when a frame is recorded; they don't feed back into the race.
+
 ## The timeline
 
 `RaceTimeline` (`src/sim/types.ts`) contains:
 
-- **Frames:** 30 Hz. Per car: x, y, z, yaw, speed, front-wheel steer, slide angle, race distance, lap and flags (on the joker, joker done, finished, mistake). It's one `Float32Array`, about 300 KB for a 5-lap race.
+- **Frames:** 30 Hz. Per car: x, y, z, yaw, speed, front-wheel steer, slide angle, race distance, lap, flags, pitch, roll and smoke. The flags are: on the joker, joker done, finished, mistake, airborne, puncture, spinning, retired, tyre smoke, on dirt, scraping a barrier and just landed. It's one `Float32Array`, about 400 KB for a 5-lap race.
 - **Events:**
   - `lights-out`, `lap` (leader), `fastest-lap`, `finish` and `penalty`
   - `overtake`: counted only once the pass has held for 2.5 s with daylight between the cars. Joker shuffles don't count.
-  - `contact`, `mistake`, `joker-in` and `joker-out`
-- **Results:** position, finish time, penalty, lap times, best lap, joker lap and grid position.
+  - `contact` (closing speed, and punt/rear/front/side), `mistake`, `joker-in` and `joker-out`
+  - `lead` (a new leader for at least 1.5 s; noted when it came through the joker)
+  - `spin` (who spun, and who caused it), `failure` (puncture, engine or retired), `jump` (airtime), `landing` (a bad landing), `jump-start` and `stall`
+- **Results:** position, status (finished or DNF), finish time, penalty, lap times, best lap, joker lap and grid position. Retired cars rank last.
 - **Splits:** the first time any car reached each 10 m of race distance. Live gaps are "how long ago the leader was here", the same way TV timing does it.
 
 `src/sim/timelineReader.ts` interpolates car states and works out standings and gaps at any playback time.
 
 ## Race view
 
-`race.html` simulates a race (about 0.4 s), then plays it:
+`race.html` simulates a race (about 0.7 s in desktop Chrome, so it starts playing within a second without a worker), then plays it:
 - **Controls:** 1×/2×/4×, pause (space), restart, skip to result and new race.
 - **Cameras:** a chase camera that follows the leader, or the car you click in the tower (or keys 1–0). Also a simple helicopter camera.
-- **Overlays:** a timing tower (position, team colour, number, code, joker used or on the joker, live gap), the lap counter and clock, start lights, event banners, an event ticker and a result card.
+- **Overlays:** a timing tower (position, team colour, number, code, joker used or on the joker, live gap, DNF), the lap counter and clock, start lights, event banners, an event ticker and a result card.
+- **Effects** (`src/render/effects.ts`, one pooled particle system): dust behind cars on the dirt and a cloud on landing, tyre smoke on asphalt slides and wheelspin, engine smoke from damage or an engine failure, sparks at contacts and barrier scrapes. Cars pitch, roll and fly from the frames, and a puncture adds a wobble. The chase camera follows the direction of travel through a spin instead of spinning with the car.
+- `race.play(seconds)` in the console steps playback synchronously, for tests and screenshots.
 
 URL parameters for repeatable views are `?seed=&laps=&t=&speed=&cam=chase|heli&car=&paused=1`.
 
@@ -71,14 +103,28 @@ The full TV director, replays and polished overlays come in milestone 4.
 
 ## Entertainment numbers
 
-`npm run drama -- 100` simulates seeded races and compares them with the targets in `config/drama.json`. This is an early version; the full harness comes with milestone 3. At the end of milestone 2, 100 races × 5 laps on track 1 gave:
+`npm run drama` simulates 1,000 seeded 5-lap races on track 1, spread over worker threads (about 2 minutes on 8 cores), and checks them against the targets in `config/drama.json`. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race.
+
+**Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
+
+At the end of milestone 3, 1,000 races gave:
 
 | Measure | Result | Target |
 |---|---|---|
-| Overtakes per race | 7.5 | 3–8 |
-| Races with a lead change | 70% (1.7 per race, 0.8 via the joker) | ≥ 40% |
-| Races with an incident | 100% (8 contacts, 10 mistakes per race) | ≥ 70% |
-| Wins by under 1.5 s | 65% (median 1.1 s) | about 50% |
-| Winner from pole | 75% | (not set) |
+| Overtakes per race (after the start) | 4.8 | 3–8 |
+| Races with a lead change | 76% (1.8 per race, 1.0 through the joker) | ≥ 40% |
+| Races with a notable incident | 95% | ≥ 70% |
+| Wins by under 1.5 s | 50% (mean 1.84 s, median 1.48 s) | about 50% |
+| Places changed at the start | 7.7 | (not set) |
+| Decided on the last lap | 34% | (not set) |
+| Joker decided the winner | 50% | (not set) |
+| Winner from pole | 38% (front row 74%) | (not set) |
+| Contacts per race | 5.2 (0.9 hard) | (not set) |
+| Spins per race | 0.8 | (not set) |
+| Failures per race | 0.36 (0.26 punctures, 0.07 engine, 0.03 retirements) | (not set) |
+| Jump starts / stalls per race | 0.17 / 0.09 | (not set) |
+| Bad landings per race | 1.0 | (not set) |
 
-Pole is too strong and finishes are slightly too close to call. Lap 1 settles the order too often. The contact, spin and start physics in milestone 3 should shake that up; tune again then. A race takes about 0.35 s to simulate. That's fine for the race view, but 1,000-race drama runs will want the sim to be faster, or to run in workers.
+A notable incident is a spin, a failure, a jump start, a stall, a bad landing or a hard contact (closing at 3 m/s or more). "Joker decided the winner" means the winner took the lead for good within a few seconds of a joker move. "Decided on the last lap" means the final lead change came on the last lap.
+
+What changed in tuning: spins came down (`spinChance` 0.5 → 0.3, `mistakeSpinShare` 0.12 → 0.06), along with mistakes (`mistakeRate` 0.012 → 0.009) and bad landings (`badLandingChance` 0.08 → 0.04). Each spin costs about 1.4 places, so spins were the biggest source of passes. Pole now wins 38% of the time, down from 75% in milestone 2.
