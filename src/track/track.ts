@@ -1,0 +1,175 @@
+/**
+ * A loaded track: its routes, the height field, surfaces, junctions and grid.
+ * No three.js here, so the race simulation can use it as is.
+ */
+import { TrackPath } from './trackPath';
+import type { PathId, SurfaceType, TrackDef } from './trackTypes';
+
+export interface GridSlot {
+  index: number;
+  x: number;
+  z: number;
+  /** Unit heading (direction the car faces). */
+  tx: number;
+  tz: number;
+}
+
+export interface Junction {
+  /** Distance along the main lap. */
+  mainS: number;
+}
+
+export class Track {
+  readonly def: TrackDef;
+  readonly paths: Record<PathId, TrackPath>;
+  /** Where the joker leaves and rejoins the main lap, and where the start spur joins it. */
+  readonly jokerOut: Junction;
+  readonly jokerIn: Junction;
+  readonly startJoin: Junction;
+
+  constructor(def: TrackDef) {
+    this.def = def;
+    this.paths = {
+      main: new TrackPath(def.paths.main),
+      joker: new TrackPath(def.paths.joker),
+      start: new TrackPath(def.paths.start),
+    };
+    const main = this.paths.main;
+    const joker = this.paths.joker;
+    const start = this.paths.start;
+    this.jokerOut = { mainS: main.project(joker.xs[0], joker.zs[0]).s };
+    this.jokerIn = { mainS: main.project(joker.xs[joker.count - 1], joker.zs[joker.count - 1]).s };
+    this.startJoin = { mainS: main.project(start.xs[start.count - 1], start.zs[start.count - 1]).s };
+  }
+
+  get lapLength(): number {
+    return this.paths.main.length;
+  }
+
+  /** Length of the main lap between the joker's split and merge (what the joker replaces). */
+  get jokerBypassedLength(): number {
+    const L = this.lapLength;
+    return (((this.jokerIn.mainS - this.jokerOut.mainS) % L) + L) % L;
+  }
+
+  /** Ground height (m) at a plan position. Smooth everywhere. */
+  heightAt(x: number, z: number): number {
+    const e = this.def.elevation;
+    let h = e.plane.h0 + e.plane.dhdx * x + e.plane.dhdz * z;
+    for (const b of e.bumps) {
+      const d2 = ((x - b.x) ** 2 + (z - b.z) ** 2) / (b.r * b.r);
+      if (d2 < 9) h += b.h * Math.exp(-d2);
+    }
+    return h;
+  }
+
+  /** Unit ground normal [x, y, z] from the height field's gradient. */
+  normalAt(x: number, z: number): [number, number, number] {
+    const e = 0.5;
+    const dhdx = (this.heightAt(x + e, z) - this.heightAt(x - e, z)) / (2 * e);
+    const dhdz = (this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e);
+    const l = Math.hypot(dhdx, 1, dhdz);
+    return [-dhdx / l, 1 / l, -dhdz / l];
+  }
+
+  surfaceAt(path: PathId, s: number): SurfaceType {
+    const runs = this.def.surfaces[path];
+    if (!runs) return path === 'joker' || path === 'start' ? 'asphalt' : 'asphalt';
+    for (const r of runs) if (s >= r.from && s <= r.to) return r.type;
+    // Small gaps between runs belong to the run before.
+    let last: SurfaceType = 'asphalt';
+    for (const r of runs) if (r.from <= s) last = r.type;
+    return last;
+  }
+
+  /** Grid boxes, pole first. Rows of `perRow` back from the start line, staggered. */
+  gridSlots(): GridSlot[] {
+    const g = this.def.grid;
+    const path = this.paths[g.path];
+    const slots: GridSlot[] = [];
+    for (let i = 0; i < g.slots; i++) {
+      const row = Math.floor(i / g.perRow);
+      const col = i % g.perRow;
+      const back = g.frontRowGap + row * g.rowSpacing + col * g.stagger;
+      const s = path.length - back;
+      const lateral = (col - (g.perRow - 1) / 2) * g.lateralSpacing;
+      const p = path.sample(s);
+      slots.push({ index: i, x: p.x - p.tz * lateral, z: p.z + p.tx * lateral, tx: p.tx, tz: p.tz });
+    }
+    return slots;
+  }
+
+  /** Plan-view bounds of every route, [minX, minZ, maxX, maxZ]. */
+  bounds(): [number, number, number, number] {
+    let minX = Infinity;
+    let minZ = Infinity;
+    let maxX = -Infinity;
+    let maxZ = -Infinity;
+    for (const p of Object.values(this.paths)) {
+      for (let i = 0; i < p.count; i++) {
+        minX = Math.min(minX, p.xs[i]);
+        maxX = Math.max(maxX, p.xs[i]);
+        minZ = Math.min(minZ, p.zs[i]);
+        maxZ = Math.max(maxZ, p.zs[i]);
+      }
+    }
+    return [minX, minZ, maxX, maxZ];
+  }
+
+  /**
+   * Distance from (x, z) to the nearest road edge (negative inside a road),
+   * over every route. Brute force over samples; fine for building scenery.
+   */
+  roadDistance(x: number, z: number): number {
+    let best = Infinity;
+    for (const p of Object.values(this.paths)) {
+      const hw = p.width / 2;
+      for (let i = 0; i < p.count; i += 2) {
+        const d = Math.hypot(p.xs[i] - x, p.zs[i] - z) - hw;
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+}
+
+/**
+ * A simple speed profile along a path: cornering limit from curvature and
+ * surface grip, then acceleration and braking passes. Used for the preview
+ * ride-along and as a first estimate of lap time; the race sim refines it.
+ */
+export function speedProfile(
+  track: Track,
+  pathId: PathId,
+  opts: { vMax?: number; accel?: number; brake?: number; gripAsphalt?: number; gripDirt?: number } = {},
+): { v: Float64Array; time: number } {
+  const { vMax = 38, accel = 6.5, brake = 10, gripAsphalt = 1.15, gripDirt = 0.9 } = opts;
+  const path = track.paths[pathId];
+  const n = path.count;
+  const v = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const mu = track.surfaceAt(pathId, path.ss[i]) === 'dirt' ? gripDirt : gripAsphalt;
+    const k = Math.abs(path.ks[i]);
+    v[i] = Math.min(vMax, k > 1e-4 ? Math.sqrt((mu * 9.81) / k) : vMax);
+  }
+  const ds = (i: number) => (i + 1 < n ? path.ss[i + 1] - path.ss[i] : path.length - path.ss[i]);
+  const passes = path.closed ? 2 : 1;
+  for (let p = 0; p < passes; p++) {
+    for (let j = 1; j <= n; j++) {
+      const i = j % n;
+      const prev = (i - 1 + n) % n;
+      if (!path.closed && j === n) break;
+      v[i] = Math.min(v[i], Math.sqrt(v[prev] ** 2 + 2 * accel * ds(prev)));
+    }
+    for (let j = n - 2; j >= -1; j--) {
+      const i = (j + n) % n;
+      const next = (i + 1) % n;
+      if (!path.closed && j < 0) break;
+      v[i] = Math.min(v[i], Math.sqrt(v[next] ** 2 + 2 * brake * ds(i)));
+    }
+  }
+  if (!path.closed) v[0] = Math.max(v[0], 1);
+  let time = 0;
+  for (let i = 0; i < (path.closed ? n : n - 1); i++) time += ds(i) / Math.max(1, (v[i] + v[(i + 1) % n]) / 2);
+  return { v, time };
+}
