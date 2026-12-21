@@ -1,0 +1,70 @@
+# Liveries
+
+Every car uses the same model. A livery is a 2048 × 1024 PNG painted on the template; the game projects it onto the car, so the model needs no UVs.
+
+## Painting one
+
+1. Open `liveries/template/livery-template.png` (rebuild it with `npm run template`).
+2. Paint over it on a new layer. Each of the five panels is an outside view of the car, drawn the way you'd see it standing on that side:
+   - **LEFT SIDE** is the driver's left (front of the car on the left of the panel).
+   - **RIGHT SIDE** is the driver's right (front on the right).
+   - **TOP** looks straight down, front to the right, driver's left at the top.
+   - **FRONT** is facing the car; **REAR** is standing behind it.
+   Text painted the right way round on a panel reads the right way round on the car.
+3. Every panel uses the same scale, 230 px per metre, so a stripe that runs from a side panel over the bonnet stays the same width.
+4. Shading in the template tells you where each panel ends up:
+   - white: painted from this panel
+   - light grey: angled faces that blend this panel with its neighbour
+   - mid grey: faces painted from another panel
+   - blue-grey glass and dark trim, lights and wheels are never painted
+5. The red dashed boxes are where the runtime number plates go (both doors and the roof). Anything painted there is covered.
+6. Transparent pixels show the livery's `paint` / `paint2` colours.
+7. Save it as `liveries/<liveryId>.png` (keep 2048 × 1024) and add an entry to `liveries/liveries.json`.
+
+Drop the PNG on the livery preview page (`npm run dev`, then `/livery-preview.html`) to check it on a turntable before adding it.
+
+## liveries.json
+
+```json
+{
+  "liveries": [
+    {
+      "id": "red-arrows",
+      "image": "red-arrows.png",
+      "team": "team-id",
+      "paint": "#c8102e",
+      "paint2": "#ffffff",
+      "number": { "plate": "white", "color": "#111214" }
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique name. |
+| `image` | PNG in `liveries/`. Optional: without it the game draws the two-colour fallback. |
+| `team` / `driver` | Who it belongs to. A driver's own livery wins over their team's. |
+| `paint`, `paint2` | Fallback colours: shown through transparent pixels, and the two colours of the generated design. |
+| `number.plate` | `white`, `black`, `yellow` or `none` (number straight on the paint, with a dark outline). |
+| `number.color` | Number colour. Defaults to black on white/yellow plates, white otherwise. |
+
+The race number itself isn't in the livery. It's drawn at runtime, so one livery can carry any number.
+
+**Fallback:** a driver with no matching entry gets a generated design from their team colours: the first colour as the base, the second as a side swoosh and twin stripes over the model's own stripe faces. The grid is never blank.
+
+## How the projection works
+
+`src/livery/liveryMaterial.ts` patches `MeshStandardMaterial` with `onBeforeCompile`. For each fragment it uses the object-space position and normal:
+
+- weight per panel = `max(0, dot(normal, panelDirection))^6`, then normalised, so a flat face mostly picks one panel and 45° faces blend two;
+- the position is projected onto that panel's image axes (from `src/livery/layout.ts`) and the template is sampled there;
+- faces that point down get no panel and keep the base colour.
+
+It applies to `Paint`, `Paint2` and `Stripe` only. All cars share one compiled shader; each car has its own materials and livery texture.
+
+The layout lives in one file, `src/livery/layout.ts`. The shader, the template generator, the test livery and the fallback design all read it, so they can't drift apart.
+
+## Checking orientation
+
+`npm run test-livery` writes `liveries/test-arrows.png`: a different colour per panel (left red, right blue, top green, front yellow, rear purple), the panel's name, arrows pointing to the front, and L/R marks. Screenshots from every side are in `docs/screenshots/`. In the dev preview, `await preview.captureAll('<name>')` in the console saves fresh ones.
