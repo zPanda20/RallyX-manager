@@ -1,26 +1,26 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import carUrl from '../../assets/cars/rally-car-01.glb?url';
-import trackJson from '../../tracks/track-01.json';
 import { loadCarTemplate } from '../car/carModel';
 import { RaceCar } from '../car/raceCar';
 import { LIVERIES, liveryById } from '../livery/liveries';
 import { placeOnGround } from '../track/carPose';
 import { Track, speedProfile } from '../track/track';
+import { readScenery } from '../track/scenery';
 import { buildTrackScene } from '../track/trackScene';
-import type { TrackDef } from '../track/trackTypes';
+import { TRACKS, trackDef } from '../track/tracks';
 
 /**
  * Track preview: the track with the grid filled, fixed views, and a car
  * riding the main lap at a simple speed profile (a stand-in until the race sim).
- * URL params: ?view=overview|top|grid|chase|straight|hill&s=<metres>&paused=1
+ * URL params: ?track=track-01&view=overview|top|grid|chase|straight|jump&s=<metres>&paused=1
  */
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const $ = (id: string) => document.getElementById(id)!;
 
-const track = new Track(trackJson as unknown as TrackDef);
+const track = new Track(trackDef(params.get('track')));
 const main = track.paths.main;
 
 // Ten painted liveries, one per grid slot (the test and fallback entries are left out).
@@ -41,12 +41,12 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-const SKY = '#c6d3dc';
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 500, 3300);
+const theme = readScenery(track.def).theme;
+scene.background = new THREE.Color(theme.sky);
+scene.fog = new THREE.Fog(theme.sky, 500, 3300);
 
-scene.add(new THREE.HemisphereLight('#e4edf5', '#7a6c4e', 1.25));
+scene.add(new THREE.HemisphereLight('#e4edf5', theme.bounce, 1.25));
 const sun = new THREE.DirectionalLight('#fff4e2', 2.4);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.4).normalize();
 sun.castShadow = true;
@@ -167,7 +167,7 @@ function updateRide(dt: number) {
 }
 
 // --- Views ---------------------------------------------------------------------------------
-type View = 'overview' | 'top' | 'grid' | 'chase' | 'straight' | 'hill';
+type View = 'overview' | 'top' | 'grid' | 'chase' | 'straight' | 'jump';
 let view: View = 'overview';
 const [bx0, bz0, bx1, bz1] = track.bounds();
 const centre = new THREE.Vector3((bx0 + bx1) / 2, 0, (bz0 + bz1) / 2);
@@ -210,12 +210,14 @@ function setView(v: View) {
     controls.target.copy(at(150, 0, 0));
     shadowFocus.copy(at(80, 0, 0));
     setShadowArea(140);
-  } else if (v === 'hill') {
-    const [x, z] = main.pointAt(470, 30);
-    camera.position.set(x, built.groundAt(x, z) + 14, z);
-    controls.target.copy(at(700, 0, 0));
-    shadowFocus.copy(at(650, 0, 0));
-    setShadowArea(180);
+  } else if (v === 'jump') {
+    // Beside the landing, looking back up at the crest.
+    const js = track.def.jumps[0]?.s ?? 0;
+    const [x, z] = main.pointAt(js + 24, -(main.width / 2 + 2));
+    camera.position.set(x, built.groundAt(x, z) + 4, z);
+    controls.target.copy(at(js, 0, 1));
+    shadowFocus.copy(at(js + 10, 0, 0));
+    setShadowArea(60);
   } else if (v === 'chase') {
     shadowFocus.copy(at(rideState.s, 0, 0));
     setShadowArea(60);
@@ -278,6 +280,13 @@ async function capture(name: string) {
 }
 
 setView((params.get('view') as View) ?? 'overview');
+
+// Track picker: reload with the chosen track.
+{
+  const sel = document.getElementById('track') as HTMLSelectElement;
+  for (const t of TRACKS) sel.add(new Option(t.name, t.id, false, t.id === track.def.id));
+  sel.onchange = () => (location.search = new URLSearchParams({ track: sel.value }).toString());
+}
 requestAnimationFrame(frame);
 loadCars().then(() => {
   if (view === 'chase') setView('chase');

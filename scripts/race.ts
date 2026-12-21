@@ -1,21 +1,22 @@
 /**
- * npm run race -- [seed] [laps]
- * Simulates one race on track 1 and prints the result, events and timing,
+ * npm run race -- [seed] [laps] [event types] [--track track-02]
+ * Simulates one race and prints the result, events and timing,
  * then runs it again to check it comes out identical (determinism).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { Track } from '../src/track/track';
-import type { TrackDef } from '../src/track/trackTypes';
+import { trackDef, trackName } from '../src/track/tracks';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
 import { initPhysics } from '../src/sim/physics';
 import { drawGrid, DRIVERS, pickField } from '../src/sim/field';
 import { KNOBS } from '../src/sim/knobs';
 import type { RaceTimeline } from '../src/sim/types';
 
+const argv = process.argv.slice(2);
+const ti = argv.indexOf('--track');
+const def = trackDef(ti >= 0 ? argv.splice(ti, 2)[1] : 'track-01');
+process.argv.splice(2, process.argv.length, ...argv);
 const seed = Number(process.argv[2] ?? 1);
 const laps = Number(process.argv[3] ?? 5);
-const def = JSON.parse(readFileSync(resolve(import.meta.dirname, '../tracks/track-01.json'), 'utf8')) as TrackDef;
 await initPhysics();
 const track = new Track(def);
 const ctx = createSimContext(track);
@@ -28,7 +29,7 @@ const tl2 = simulateRace(ctx, { seed, laps, entries }, KNOBS);
 
 const fmt = (v: number | null, d = 3) => (v === null ? '-' : v.toFixed(d));
 const code = (i: number) => entries[i].driver.code;
-console.log(`Track 1, seed ${seed}, ${laps} laps, ${entries.length} cars. Simulated in ${ms.toFixed(0)} ms (${tl.endTime.toFixed(0)} s of racing).`);
+console.log(`${trackName(def)}, seed ${seed}, ${laps} laps, ${entries.length} cars. Simulated in ${ms.toFixed(0)} ms (${tl.endTime.toFixed(0)} s of racing).`);
 console.log('\nPos  Car          Grid  Joker  Time       Best lap  Joker    Driving  Start');
 for (const r of tl.results) {
   const e = entries[r.car];

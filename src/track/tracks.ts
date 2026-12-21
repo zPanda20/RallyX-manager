@@ -1,0 +1,18 @@
+/**
+ * Every track in the game, by id. Static imports so Vite bundles them and the
+ * Node scripts (tsx) can use the same list.
+ */
+import track01 from '../../tracks/track-01.json';
+import track02 from '../../tracks/track-02.json';
+import type { TrackDef } from './trackTypes';
+
+export const TRACKS: TrackDef[] = [track01, track02] as unknown as TrackDef[];
+
+export function trackDef(id: string | null | undefined): TrackDef {
+  return TRACKS.find((t) => t.id === id) ?? TRACKS[0];
+}
+
+/** The display name without the "(placeholder name)" note. */
+export function trackName(def: TrackDef): string {
+  return def.name.replace(/\s*\(placeholder name\)\s*$/, '');
+}

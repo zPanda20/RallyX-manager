@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import carUrl from '../../assets/cars/rally-car-01.glb?url';
-import trackJson from '../../tracks/track-01.json';
 import { loadCarTemplate } from '../car/carModel';
 import { RaceCar } from '../car/raceCar';
 import { resolveLivery } from '../livery/liveries';
@@ -13,18 +12,19 @@ import { createSimContext, simulateRace } from '../sim/raceSim';
 import { leaderLap, sampleCar, standingsAt, type CarSample } from '../sim/timelineReader';
 import { FLAG, type Entry, type RaceEvent, type RaceTimeline } from '../sim/types';
 import { Track } from '../track/track';
-import type { TrackDef } from '../track/trackTypes';
+import { TRACKS, trackDef, trackName } from '../track/tracks';
 
 /**
  * Race view: simulates a race up front, then only plays the timeline back.
- * URL params: ?seed=1&laps=5&cars=10&t=<seconds>&speed=1|2|4&cam=chase|heli&car=<index>&paused=1
+ * URL params: ?track=track-01&seed=1&laps=5&cars=10&t=<seconds>&speed=1|2|4&cam=chase|heli&car=<index>&paused=1
  */
 
 const params = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view');
 
-const track = new Track(trackJson as unknown as TrackDef);
+const track = new Track(trackDef(params.get('track')));
+const TRACK_NAME = trackName(track.def);
 const teamColours = TEAMS.map((t) => t.colours);
 const stage = createStage(canvas, track, teamColours);
 const { renderer, scene, camera } = stage;
@@ -59,7 +59,7 @@ async function newRace(s: number) {
   tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);
   console.info(`race simulated in ${(performance.now() - t0).toFixed(0)} ms`);
   await placeCars();
-  $('race-name').textContent = `Serra Alta · Race ${seed}`;
+  $('race-name').textContent = `${TRACK_NAME} · Race ${seed}`;
   resultsShown = false;
   $('results').hidden = true;
   $('loading').hidden = true;
@@ -245,7 +245,7 @@ function showResults() {
       return `<tr><td>${r.position}</td><td>#${e.driver.number}</td><td>${e.driver.name}</td><td>${team?.name ?? ''}</td><td>${time}${pen}</td><td>${r.bestLap?.toFixed(3) ?? '-'}</td><td>L${r.jokerLap ?? '-'}</td><td>${moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '–'}</td></tr>`;
     })
     .join('');
-  $('results').innerHTML = `<div class="card"><h2>Result · Serra Alta · Race ${seed}</h2><table><tr><th>Pos</th><th>No</th><th>Driver</th><th>Team</th><th>Time</th><th>Best lap</th><th>Joker</th><th>Grid</th></tr>${rowsHtml}</table><button id="close-results">Close</button> <button id="again">New race</button></div>`;
+  $('results').innerHTML = `<div class="card"><h2>Result · ${TRACK_NAME} · Race ${seed}</h2><table><tr><th>Pos</th><th>No</th><th>Driver</th><th>Team</th><th>Time</th><th>Best lap</th><th>Joker</th><th>Grid</th></tr>${rowsHtml}</table><button id="close-results">Close</button> <button id="again">New race</button></div>`;
   $('results').hidden = false;
   $('close-results').onclick = () => ($('results').hidden = true);
   $('again').onclick = () => newRace(Math.floor(Math.random() * 1e6));
@@ -421,6 +421,17 @@ $('skip').onclick = () => {
   seeked = true;
   snap = true;
 };
+// Track picker: a different track is a different scene, so reload with it.
+{
+  const sel = $<HTMLSelectElement>('track');
+  for (const t of TRACKS) sel.add(new Option(trackName(t), t.id, false, t.id === track.def.id));
+  sel.onchange = () => {
+    const q = new URLSearchParams({ track: sel.value });
+    if (params.has('laps')) q.set('laps', String(laps));
+    location.search = q.toString();
+  };
+}
+
 $('new-race').onclick = () => {
   playT = 0;
   newRace(Math.floor(Math.random() * 1e6));

@@ -46,6 +46,7 @@ body.race { height: 100vh; overflow: hidden; margin: 0; font-family: system-ui, 
   background: rgba(10, 12, 16, 0.8); padding: 6px; border-radius: 8px; }
 #controls button { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 #controls button.active { background: #3a4757; border-color: #6aa9ff; }
+#controls select { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 5px 6px; }
 #controls .sep { width: 1px; height: 22px; background: #39424d; margin: 0 4px; }
 
 #results { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 10, 14, 0.55); }

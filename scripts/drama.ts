@@ -1,17 +1,15 @@
 /**
- * npm run drama -- [races] [laps] [--json] [--set knob=value ...]
+ * npm run drama -- [races] [laps] [--track track-02] [--json] [--set knob=value ...]
  *
- * Simulates seeded races (default 1,000 x 5 laps) on track 1, spread over
- * worker threads, and reports the entertainment numbers against the targets
- * in config/drama.json. Tune the knobs in that file until the numbers hit;
+ * Simulates seeded races (default 1,000 x 5 laps) on every track (or the one
+ * given), spread over worker threads, and reports the entertainment numbers
+ * per track against the targets in config/drama.json. Tune the knobs in that file until the numbers hit;
  * --set tries a knob value without editing the file.
  */
-import { readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { resolve } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Track } from '../src/track/track';
-import type { TrackDef } from '../src/track/trackTypes';
+import { TRACKS, trackDef, trackName } from '../src/track/tracks';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
 import { initPhysics } from '../src/sim/physics';
 import { drawGrid, DRIVERS, pickField } from '../src/sim/field';
@@ -51,8 +49,6 @@ interface RaceStats {
  * stats usually leave out the opening lap's shuffle the same way).
  */
 const START_WINDOW = (DRAMA.targets as { startWindow?: number }).startWindow ?? 20;
-
-const TRACK_FILE = resolve(import.meta.dirname, '../tracks/track-01.json');
 
 function statsOf(tl: RaceTimeline, ms: number): RaceStats {
   const ev = (type: string, note?: string) => tl.events.filter((e) => e.type === type && (note === undefined || e.note === note));
@@ -95,9 +91,9 @@ function statsOf(tl: RaceTimeline, ms: number): RaceStats {
 // --- Worker: simulate the seeds it is given ---------------------------------------------
 
 if (!isMainThread) {
-  const { seeds, laps, knobs } = workerData as { seeds: number[]; laps: number; knobs: DramaKnobs };
+  const { seeds, laps, knobs, track } = workerData as { seeds: number[]; laps: number; knobs: DramaKnobs; track: string };
   await initPhysics();
-  const ctx = createSimContext(new Track(JSON.parse(readFileSync(TRACK_FILE, 'utf8')) as TrackDef));
+  const ctx = createSimContext(new Track(trackDef(track)));
   const out: RaceStats[] = [];
   for (const seed of seeds) {
     const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
@@ -116,8 +112,12 @@ if (isMainThread) {
   const knobs: DramaKnobs = { ...KNOBS };
   const changed: string[] = [];
   const args: string[] = [];
+  let only: string | null = null;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--set') {
+    if (argv[i] === '--track') {
+      only = argv[++i];
+      if (!TRACKS.some((t) => t.id === only)) throw new Error(`--track: unknown track "${only}" (${TRACKS.map((t) => t.id).join(', ')})`);
+    } else if (argv[i] === '--set') {
       const [k, v] = argv[++i].split('=');
       if (!(k in knobs) || Number.isNaN(Number(v))) throw new Error(`--set: unknown knob or bad value "${argv[i]}"`);
       (knobs as unknown as Record<string, number>)[k] = Number(v);
@@ -128,39 +128,42 @@ if (isMainThread) {
   const races = Number(args[0] ?? 1000);
   const laps = Number(args[1] ?? 5);
   const threads = Math.max(1, Math.min(cpus().length, races));
-  const t0 = performance.now();
-  const all: RaceStats[] = [];
-  let done = 0;
-  await Promise.all(
-    Array.from({ length: threads }, (_, w) => {
-      const seeds = Array.from({ length: races }, (_, i) => i + 1).filter((s) => s % threads === w);
-      return new Promise<void>((ok, fail) => {
-        const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs } });
-        worker.on('message', (m: { progress?: number; done?: RaceStats[] }) => {
-          if (m.progress) {
-            done++;
-            if (!json && process.stdout.isTTY) process.stdout.write(`\r${done}/${races} races`);
-          }
-          if (m.done) {
-            all.push(...m.done);
-            ok();
-          }
+  const results: Record<string, RaceStats[]> = {};
+  for (const def of TRACKS.filter((t) => !only || t.id === only)) {
+    const t0 = performance.now();
+    const all: RaceStats[] = [];
+    let done = 0;
+    await Promise.all(
+      Array.from({ length: threads }, (_, w) => {
+        const seeds = Array.from({ length: races }, (_, i) => i + 1).filter((s) => s % threads === w);
+        return new Promise<void>((ok, fail) => {
+          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs, track: def.id } });
+          worker.on('message', (m: { progress?: number; done?: RaceStats[] }) => {
+            if (m.progress) {
+              done++;
+              if (!json && process.stdout.isTTY) process.stdout.write(`\r${trackName(def)}: ${done}/${races} races`);
+            }
+            if (m.done) {
+              all.push(...m.done);
+              ok();
+            }
+          });
+          worker.on('error', fail);
         });
-        worker.on('error', fail);
-      });
-    }),
-  );
-  all.sort((x, y) => x.seed - y.seed);
-  const wall = (performance.now() - t0) / 1000;
-  if (json) {
-    console.log(JSON.stringify(all));
-  } else {
-    if (process.stdout.isTTY) process.stdout.write('\r');
-    report(all, laps, wall, threads, changed);
+      }),
+    );
+    all.sort((x, y) => x.seed - y.seed);
+    const wall = (performance.now() - t0) / 1000;
+    results[def.id] = all;
+    if (!json) {
+      if (process.stdout.isTTY) process.stdout.write('\r\x1b[K');
+      report(trackName(def), all, laps, wall, threads, changed);
+    }
   }
+  if (json) console.log(JSON.stringify(results));
 }
 
-function report(all: RaceStats[], laps: number, wall: number, threads: number, changed: string[]) {
+function report(name: string, all: RaceStats[], laps: number, wall: number, threads: number, changed: string[]) {
   const T = DRAMA.targets as {
     overtakesPerRace: [number, number];
     leadChangeShare: number;
@@ -182,7 +185,7 @@ function report(all: RaceStats[], laps: number, wall: number, threads: number, c
   const notable = share((s) => s.notable);
   const ms = all.map((s) => s.ms).sort((a, b) => a - b);
 
-  console.log(`${n} races x ${laps} laps on track 1 · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
+  console.log(`${name}: ${n} races x ${laps} laps · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
   console.log(changed.length ? `Knobs changed for this run: ${changed.join(', ')}\n` : '');
   console.log('Targets (config/drama.json)');
   console.log(`  ${ok(overtakes >= T.overtakesPerRace[0] && overtakes <= T.overtakesPerRace[1])} overtakes per race         ${overtakes.toFixed(2)}   (target ${T.overtakesPerRace.join('-')}, after the start)`);
