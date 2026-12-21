@@ -1,26 +1,45 @@
 {
   "liveries": [
     {
+      "id": "veyra-motorsport-1",
+      "image": "veyra-motorsport-1.png",
+      "team": "veyra-motorsport",
+      "paint": "#F7F5F0",
+      "paint2": "#6026A0",
+      "number": {
+        "plate": "#F7F5F0",
+        "color": "#151519"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
       "paint": "#3a3f47",
       "paint2": "#3a3f47",
-      "number": { "plate": "white", "color": "#111214" }
+      "number": {
+        "plate": "white",
+        "color": "#111214"
+      }
     },
     {
       "id": "fallback-red-white",
       "team": "demo-red",
       "paint": "#c8102e",
       "paint2": "#f2f2f2",
-      "number": { "plate": "white" }
+      "number": {
+        "plate": "white"
+      }
     },
     {
       "id": "fallback-navy-orange",
       "driver": "demo-driver-07",
       "paint": "#0b2a6b",
       "paint2": "#ff6a13",
-      "number": { "plate": "black", "color": "#ff6a13" }
+      "number": {
+        "plate": "black",
+        "color": "#ff6a13"
+      }
     }
   ]
 }
