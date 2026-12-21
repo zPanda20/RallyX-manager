@@ -1,0 +1,5 @@
+:root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { margin: 0; height: 100%; background: #101317; color: #e8ebef; }
+a { color: #7cc4ff; }
+body.landing main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
+body.landing footer { margin-top: 3rem; font-size: 0.85rem; color: #9aa3ad; }
