@@ -39,6 +39,26 @@ export interface ElevationDef {
   plane: { h0: number; dhdx: number; dhdz: number };
   /** Smooth bumps (h > 0) or hollows (h < 0): h * exp(-(d / r)^2). */
   bumps: { x: number; z: number; r: number; h: number }[];
+  /** Jumps: a ridge across the road. */
+  ridges?: RidgeDef[];
+}
+
+/**
+ * A ridge across the road (a jump). Along the travel direction (dirX, dirZ)
+ * the ground rises over `up` m to the crest at (x, z), `h` m high, then falls
+ * back over `down` m (the landing slope). Full height within `halfWidth` of the
+ * crest point across the road, fading out over `edge` m beyond that.
+ */
+export interface RidgeDef {
+  x: number;
+  z: number;
+  dirX: number;
+  dirZ: number;
+  h: number;
+  up: number;
+  down: number;
+  halfWidth: number;
+  edge: number;
 }
 
 export interface GridDef {

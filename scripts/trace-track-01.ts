@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { catmullRom, colourAt, distAt, loadDrawing, polylineLength, snapSideways } from './lib/drawingTrace';
 import type { TrackDef } from '../src/track/trackTypes';
+import { TrackPath } from '../src/track/trackPath';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DRAWING = resolve(ROOT, 'tracks/source/track-01-layout.png');
@@ -143,8 +144,6 @@ const track: TrackDef = {
   elevation: {
     plane: { h0: 0, dhdx: 0.085, dhdz: -0.05 },
     bumps: [
-      // Crest on the dirt back straight, before the drop to the finish (jump, milestone 3).
-      { x: round((2840 - START_LINE_PX[0]) * SCALE), z: round((852 - START_LINE_PX[1]) * SCALE), r: 7, h: 1.4 },
       // The hill the dirt loop climbs over.
       { x: round((3330 - START_LINE_PX[0]) * SCALE), z: round((330 - START_LINE_PX[1]) * SCALE), r: 45, h: 4 },
       // Hollow at the bottom of the straight, so the hairpin sits in a dip.
@@ -157,6 +156,17 @@ const track: TrackDef = {
   cameras: [],
   scenery: [],
 };
+
+// The jump: a ridge across the dirt back straight, before the drop to the finish.
+const JUMP_S = 928;
+{
+  const main = new TrackPath(track.paths.main);
+  const p = main.sample(JUMP_S);
+  track.elevation.ridges = [
+    { x: round(p.x), z: round(p.z), dirX: Math.round(p.tx * 1000) / 1000, dirZ: Math.round(p.tz * 1000) / 1000, h: 2, up: 8, down: 20, halfWidth: 9, edge: 10 },
+  ];
+  track.jumps = [{ path: 'main', s: JUMP_S, note: 'Dirt crest' }];
+}
 
 writeFileSync(OUT, JSON.stringify(track, null, 1).replace(/\[\n\s+(-?[\d.]+),\n\s+(-?[\d.]+)\n\s+\]/g, '[$1, $2]') + '\n');
 console.log(`main ${polylineLength(mainCtrl, true).toFixed(0)} m, joker ${polylineLength(jokerCtrl, false).toFixed(0)} m, start ${polylineLength(startCtrl, false).toFixed(0)} m, scale ${SCALE.toFixed(4)} m/px, width ${track.paths.main.width} m`);

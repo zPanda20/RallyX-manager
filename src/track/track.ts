@@ -3,7 +3,23 @@
  * No three.js here, so the race simulation can use it as is.
  */
 import { TrackPath } from './trackPath';
-import type { PathId, SurfaceType, TrackDef } from './trackTypes';
+import type { PathId, RidgeDef, SurfaceType, TrackDef } from './trackTypes';
+import * as D from '../sim/dmath';
+
+const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/** Height a ridge (jump) adds at (x, z). Smooth, with a crest sharp enough to fly off at speed. */
+export function ridgeHeight(r: RidgeDef, x: number, z: number): number {
+  const dx = x - r.x;
+  const dz = z - r.z;
+  const u = dx * r.dirX + dz * r.dirZ;
+  if (u < -r.up || u > r.down) return 0;
+  const w = Math.abs(dx * -r.dirZ + dz * r.dirX);
+  const across = 1 - smoothstep((w - r.halfWidth) / r.edge);
+  if (across <= 0) return 0;
+  const along = u <= 0 ? smoothstep(1 + u / r.up) : 1 - smoothstep(u / r.down);
+  return r.h * along * across;
+}
 
 /** Road surface height above the ground field, per route (keeps overlapping roads from flickering). */
 export const ROAD_LIFT: Record<PathId, number> = { main: 0.16, joker: 0.13, start: 0.13 };
@@ -60,9 +76,10 @@ export class Track {
     const e = this.def.elevation;
     let h = e.plane.h0 + e.plane.dhdx * x + e.plane.dhdz * z;
     for (const b of e.bumps) {
-      const d2 = ((x - b.x) ** 2 + (z - b.z) ** 2) / (b.r * b.r);
-      if (d2 < 9) h += b.h * Math.exp(-d2);
+      const d2 = (D.sqr(x - b.x) + D.sqr(z - b.z)) / (b.r * b.r);
+      if (d2 < 9) h += b.h * D.exp(-d2);
     }
+    if (e.ridges) for (const r of e.ridges) h += ridgeHeight(r, x, z);
     return h;
   }
 
@@ -71,7 +88,7 @@ export class Track {
     const e = 0.5;
     const dhdx = (this.heightAt(x + e, z) - this.heightAt(x - e, z)) / (2 * e);
     const dhdz = (this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e);
-    const l = Math.hypot(dhdx, 1, dhdz);
+    const l = Math.sqrt(dhdx * dhdx + 1 + dhdz * dhdz);
     return [-dhdx / l, 1 / l, -dhdz / l];
   }
 
@@ -128,7 +145,7 @@ export class Track {
     for (const p of Object.values(this.paths)) {
       const hw = p.width / 2;
       for (let i = 0; i < p.count; i += 2) {
-        const d = Math.hypot(p.xs[i] - x, p.zs[i] - z) - hw;
+        const d = D.hypot(p.xs[i] - x, p.zs[i] - z) - hw;
         if (d < best) best = d;
       }
     }
@@ -162,13 +179,13 @@ export function speedProfile(
       const i = j % n;
       const prev = (i - 1 + n) % n;
       if (!path.closed && j === n) break;
-      v[i] = Math.min(v[i], Math.sqrt(v[prev] ** 2 + 2 * accel * ds(prev)));
+      v[i] = Math.min(v[i], Math.sqrt(D.sqr(v[prev]) + 2 * accel * ds(prev)));
     }
     for (let j = n - 2; j >= -1; j--) {
       const i = (j + n) % n;
       const next = (i + 1) % n;
       if (!path.closed && j < 0) break;
-      v[i] = Math.min(v[i], Math.sqrt(v[next] ** 2 + 2 * brake * ds(i)));
+      v[i] = Math.min(v[i], Math.sqrt(D.sqr(v[next]) + 2 * brake * ds(i)));
     }
   }
   if (!path.closed) v[0] = Math.max(v[0], 1);
