@@ -12,6 +12,41 @@
       }
     },
     {
+      "id": "veyra-motorsport-2",
+      "image": "veyra-motorsport-2.png",
+      "team": "veyra-motorsport",
+      "driver": "veyra-driver-2",
+      "paint": "#F7F5F0",
+      "paint2": "#FF5024",
+      "number": {
+        "plate": "#F7F5F0",
+        "color": "#151519"
+      }
+    },
+    {
+      "id": "toxiforge-racing-1",
+      "image": "toxiforge-racing-1.png",
+      "team": "toxiforge-racing",
+      "paint": "#532099",
+      "paint2": "#79ED18",
+      "number": {
+        "plate": "#79ED18",
+        "color": "#111111"
+      }
+    },
+    {
+      "id": "toxiforge-racing-2",
+      "image": "toxiforge-racing-2.png",
+      "team": "toxiforge-racing",
+      "driver": "toxiforge-driver-2",
+      "paint": "#79ED18",
+      "paint2": "#532099",
+      "number": {
+        "plate": "#532099",
+        "color": "#F7F5F0"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
