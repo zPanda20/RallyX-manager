@@ -93,6 +93,29 @@
       }
     },
     {
+      "id": "starforge-racing-1",
+      "image": "starforge-racing-1.png",
+      "team": "starforge-racing",
+      "paint": "#10246F",
+      "paint2": "#F5F3EB",
+      "number": {
+        "plate": "#F5F3EB",
+        "color": "#10246F"
+      }
+    },
+    {
+      "id": "starforge-racing-2",
+      "image": "starforge-racing-2.png",
+      "team": "starforge-racing",
+      "driver": "starforge-driver-2",
+      "paint": "#F5F3EB",
+      "paint2": "#10246F",
+      "number": {
+        "plate": "#10246F",
+        "color": "#F5F3EB"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
