@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
+import { readScenery } from '../track/scenery';
 import { buildTrackScene, type TrackScene } from '../track/trackScene';
 
 /** Renderer, scene, sky, lights and the built track: shared by the track preview and the race view. */
@@ -14,7 +15,6 @@ export interface Stage {
   resize(): void;
 }
 
-const SKY = '#c6d3dc';
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.4).normalize();
 
 export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours: [string, string][]): Stage {
@@ -26,9 +26,10 @@ export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 500, 3300);
-  scene.add(new THREE.HemisphereLight('#e4edf5', '#7a6c4e', 1.25));
+  const theme = readScenery(track.def).theme;
+  scene.background = new THREE.Color(theme.sky);
+  scene.fog = new THREE.Fog(theme.sky, 500, 3300);
+  scene.add(new THREE.HemisphereLight('#e4edf5', theme.bounce, 1.25));
   const sun = new THREE.DirectionalLight('#fff4e2', 2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);

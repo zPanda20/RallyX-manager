@@ -154,7 +154,13 @@ const track: TrackDef = {
   grid: { path: 'start', frontRowGap: 6, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'right', slots: 12 },
   jumps: [],
   cameras: [],
-  scenery: [],
+  scenery: [
+    { type: 'theme', name: 'highland' },
+    // Flat service area south of the start straight.
+    { type: 'paddock', x0: -20, z0: 24, x1: 118, z1: 50 },
+    // The main stand, on the outside of the start straight.
+    { type: 'grandstand', path: 'main', from: 45, to: 125, side: 'left', tiers: 7 },
+  ],
 };
 
 // The jump: a ridge across the dirt back straight, before the drop to the finish.
