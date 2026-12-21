@@ -116,6 +116,282 @@
       }
     },
     {
+      "id": "solvane-motorsport-1",
+      "image": "solvane-motorsport-1.png",
+      "team": "solvane-motorsport",
+      "paint": "#691B32",
+      "paint2": "#FAF2DF",
+      "number": {
+        "plate": "#FAF2DF",
+        "color": "#691B32"
+      }
+    },
+    {
+      "id": "solvane-motorsport-2",
+      "image": "solvane-motorsport-2.png",
+      "team": "solvane-motorsport",
+      "driver": "solvane-motorsport-driver-2",
+      "paint": "#FAF2DF",
+      "paint2": "#691B32",
+      "number": {
+        "plate": "#691B32",
+        "color": "#FAF2DF"
+      }
+    },
+    {
+      "id": "ironmile-racing-1",
+      "image": "ironmile-racing-1.png",
+      "team": "ironmile-racing",
+      "paint": "#ABB3BE",
+      "paint2": "#111318",
+      "number": {
+        "plate": "#F0F1F2",
+        "color": "#111318"
+      }
+    },
+    {
+      "id": "ironmile-racing-2",
+      "image": "ironmile-racing-2.png",
+      "team": "ironmile-racing",
+      "driver": "ironmile-racing-driver-2",
+      "paint": "#111318",
+      "paint2": "#ABB3BE",
+      "number": {
+        "plate": "#111318",
+        "color": "#F0F1F2"
+      }
+    },
+    {
+      "id": "chromapunk-racing-1",
+      "image": "chromapunk-racing-1.png",
+      "team": "chromapunk-racing",
+      "paint": "#191B20",
+      "paint2": "#FF267D",
+      "number": {
+        "plate": "#FF267D",
+        "color": "#191B20"
+      }
+    },
+    {
+      "id": "chromapunk-racing-2",
+      "image": "chromapunk-racing-2.png",
+      "team": "chromapunk-racing",
+      "driver": "chromapunk-racing-driver-2",
+      "paint": "#191B20",
+      "paint2": "#C9FA20",
+      "number": {
+        "plate": "#C9FA20",
+        "color": "#191B20"
+      }
+    },
+    {
+      "id": "prismarc-racing-1",
+      "image": "prismarc-racing-1.png",
+      "team": "prismarc-racing",
+      "paint": "#F8F8F5",
+      "paint2": "#0D1118",
+      "number": {
+        "plate": "#F8F8F5",
+        "color": "#0D1118"
+      }
+    },
+    {
+      "id": "prismarc-racing-2",
+      "image": "prismarc-racing-2.png",
+      "team": "prismarc-racing",
+      "driver": "prismarc-racing-driver-2",
+      "paint": "#0D1118",
+      "paint2": "#F8F8F5",
+      "number": {
+        "plate": "#0D1118",
+        "color": "#F8F8F5"
+      }
+    },
+    {
+      "id": "aureline-motorsport-1",
+      "image": "aureline-motorsport-1.png",
+      "team": "aureline-motorsport",
+      "paint": "#17171B",
+      "paint2": "#F0EDE7",
+      "number": {
+        "plate": "#F0EDE7",
+        "color": "#17171B"
+      }
+    },
+    {
+      "id": "aureline-motorsport-2",
+      "image": "aureline-motorsport-2.png",
+      "team": "aureline-motorsport",
+      "driver": "aureline-motorsport-driver-2",
+      "paint": "#F0EDE7",
+      "paint2": "#17171B",
+      "number": {
+        "plate": "#17171B",
+        "color": "#F0EDE7"
+      }
+    },
+    {
+      "id": "torque-union-racing-1",
+      "image": "torque-union-racing-1.png",
+      "team": "torque-union-racing",
+      "paint": "#182B68",
+      "paint2": "#FF902B",
+      "number": {
+        "plate": "#F7F4E9",
+        "color": "#182B68"
+      }
+    },
+    {
+      "id": "torque-union-racing-2",
+      "image": "torque-union-racing-2.png",
+      "team": "torque-union-racing",
+      "driver": "torque-union-racing-driver-2",
+      "paint": "#FF902B",
+      "paint2": "#182B68",
+      "number": {
+        "plate": "#182B68",
+        "color": "#F7F4E9"
+      }
+    },
+    {
+      "id": "riftline-motorsport-1",
+      "image": "riftline-motorsport-1.png",
+      "team": "riftline-motorsport",
+      "paint": "#F5F5F5",
+      "paint2": "#101112",
+      "number": {
+        "plate": "#101112",
+        "color": "#F5F5F5"
+      }
+    },
+    {
+      "id": "riftline-motorsport-2",
+      "image": "riftline-motorsport-2.png",
+      "team": "riftline-motorsport",
+      "driver": "riftline-motorsport-driver-2",
+      "paint": "#101112",
+      "paint2": "#F5F5F5",
+      "number": {
+        "plate": "#F5F5F5",
+        "color": "#101112"
+      }
+    },
+    {
+      "id": "tideglass-racing-1",
+      "image": "tideglass-racing-1.png",
+      "team": "tideglass-racing",
+      "paint": "#073D43",
+      "paint2": "#159D9B",
+      "number": {
+        "plate": "#F0E6D0",
+        "color": "#073D43"
+      }
+    },
+    {
+      "id": "tideglass-racing-2",
+      "image": "tideglass-racing-2.png",
+      "team": "tideglass-racing",
+      "driver": "tideglass-racing-driver-2",
+      "paint": "#159D9B",
+      "paint2": "#073D43",
+      "number": {
+        "plate": "#073D43",
+        "color": "#F0E6D0"
+      }
+    },
+    {
+      "id": "vantor-racing-1",
+      "image": "vantor-racing-1.png",
+      "team": "vantor-racing",
+      "paint": "#14171C",
+      "paint2": "#E2202E",
+      "number": {
+        "plate": "#F8F8F5",
+        "color": "#14171C"
+      }
+    },
+    {
+      "id": "vantor-racing-2",
+      "image": "vantor-racing-2.png",
+      "team": "vantor-racing",
+      "driver": "vantor-racing-driver-2",
+      "paint": "#E2202E",
+      "paint2": "#14171C",
+      "number": {
+        "plate": "#14171C",
+        "color": "#F8F8F5"
+      }
+    },
+    {
+      "id": "insurgent-motorsport-1",
+      "image": "insurgent-motorsport-1.png",
+      "team": "insurgent-motorsport",
+      "paint": "#14171C",
+      "paint2": "#D9DDE0",
+      "number": {
+        "plate": "#E2202E",
+        "color": "#F8F8F5"
+      }
+    },
+    {
+      "id": "insurgent-motorsport-2",
+      "image": "insurgent-motorsport-2.png",
+      "team": "insurgent-motorsport",
+      "driver": "insurgent-motorsport-driver-2",
+      "paint": "#D9DDE0",
+      "paint2": "#14171C",
+      "number": {
+        "plate": "#E2202E",
+        "color": "#F8F8F5"
+      }
+    },
+    {
+      "id": "paxon-racing-1",
+      "image": "paxon-racing-1.png",
+      "team": "paxon-racing",
+      "paint": "#FFD128",
+      "paint2": "#F8F8F5",
+      "number": {
+        "plate": "#14171C",
+        "color": "#FFD128"
+      }
+    },
+    {
+      "id": "paxon-racing-2",
+      "image": "paxon-racing-2.png",
+      "team": "paxon-racing",
+      "driver": "paxon-racing-driver-2",
+      "paint": "#F8F8F5",
+      "paint2": "#FFD128",
+      "number": {
+        "plate": "#FFD128",
+        "color": "#14171C"
+      }
+    },
+    {
+      "id": "monarch-works-1",
+      "image": "monarch-works-1.png",
+      "team": "monarch-works",
+      "paint": "#14171C",
+      "paint2": "#F8F8F5",
+      "number": {
+        "plate": "#E2202E",
+        "color": "#F8F8F5"
+      }
+    },
+    {
+      "id": "monarch-works-2",
+      "image": "monarch-works-2.png",
+      "team": "monarch-works",
+      "driver": "monarch-works-driver-2",
+      "paint": "#14171C",
+      "paint2": "#F8F8F5",
+      "number": {
+        "plate": "#F8F8F5",
+        "color": "#14171C"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
