@@ -1,0 +1,32 @@
+{
+  "note": "Placeholder teams and drivers (all fictional) until Luke names them. Ratings are 0-100.",
+  "teams": [
+    { "id": "veyra-motorsport", "name": "Veyra Motorsport", "short": "VEY", "colours": ["#6026A0", "#F7F5F0"] },
+    { "id": "toxiforge-racing", "name": "Toxiforge Racing", "short": "TOX", "colours": ["#79ED18", "#532099"] },
+    { "id": "kavant-works-racing", "name": "Kavant Works Racing", "short": "KAV", "colours": ["#484D5B", "#F5F5F5"] },
+    { "id": "nulltrace-motorsport", "name": "Nulltrace Motorsport", "short": "NUL", "colours": ["#C5F52D", "#151719"] },
+    { "id": "starforge-racing", "name": "Starforge Racing", "short": "STF", "colours": ["#10246F", "#F5F3EB"] }
+  ],
+  "drivers": [
+    { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Mateo Ferraz", "code": "FER", "number": 11,
+      "ratings": { "pace": 88, "racecraft": 82, "aggression": 64, "consistency": 80, "starts": 85, "gravel": 78, "tarmac": 90, "jumps": 74 } },
+    { "id": "veyra-driver-2", "team": "veyra-motorsport", "name": "Linnea Holt", "code": "HOL", "number": 12,
+      "ratings": { "pace": 81, "racecraft": 77, "aggression": 52, "consistency": 88, "starts": 72, "gravel": 84, "tarmac": 79, "jumps": 80 } },
+    { "id": "toxiforge-driver-1", "team": "toxiforge-racing", "name": "Dax Moreau", "code": "MOR", "number": 23,
+      "ratings": { "pace": 86, "racecraft": 70, "aggression": 91, "consistency": 64, "starts": 90, "gravel": 85, "tarmac": 80, "jumps": 88 } },
+    { "id": "toxiforge-driver-2", "team": "toxiforge-racing", "name": "Kira Vance", "code": "VAN", "number": 24,
+      "ratings": { "pace": 78, "racecraft": 74, "aggression": 70, "consistency": 76, "starts": 80, "gravel": 76, "tarmac": 82, "jumps": 70 } },
+    { "id": "kavant-driver-1", "team": "kavant-works-racing", "name": "Tomasz Wilk", "code": "WIL", "number": 31,
+      "ratings": { "pace": 84, "racecraft": 90, "aggression": 45, "consistency": 90, "starts": 74, "gravel": 82, "tarmac": 84, "jumps": 78 } },
+    { "id": "kavant-driver-2", "team": "kavant-works-racing", "name": "Sienna Rourke", "code": "ROU", "number": 32,
+      "ratings": { "pace": 80, "racecraft": 72, "aggression": 60, "consistency": 82, "starts": 86, "gravel": 70, "tarmac": 86, "jumps": 72 } },
+    { "id": "nulltrace-driver-1", "team": "nulltrace-motorsport", "name": "Henrik Saelen", "code": "SAE", "number": 44,
+      "ratings": { "pace": 90, "racecraft": 76, "aggression": 78, "consistency": 70, "starts": 78, "gravel": 92, "tarmac": 76, "jumps": 90 } },
+    { "id": "nulltrace-driver-2", "team": "nulltrace-motorsport", "name": "Ana Ribeiro", "code": "RIB", "number": 45,
+      "ratings": { "pace": 77, "racecraft": 80, "aggression": 55, "consistency": 85, "starts": 70, "gravel": 80, "tarmac": 74, "jumps": 76 } },
+    { "id": "starforge-driver-1", "team": "starforge-racing", "name": "Jules Okafor", "code": "OKA", "number": 57,
+      "ratings": { "pace": 85, "racecraft": 85, "aggression": 68, "consistency": 78, "starts": 82, "gravel": 80, "tarmac": 85, "jumps": 82 } },
+    { "id": "starforge-driver-2", "team": "starforge-racing", "name": "Marco Brandt", "code": "BRA", "number": 58,
+      "ratings": { "pace": 79, "racecraft": 68, "aggression": 84, "consistency": 68, "starts": 88, "gravel": 78, "tarmac": 78, "jumps": 84 } }
+  ]
+}

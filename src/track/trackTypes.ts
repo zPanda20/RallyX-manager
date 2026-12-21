@@ -50,6 +50,8 @@ export interface GridDef {
   lateralSpacing: number;
   /** Each column further across the grid sits this much further back (m). */
   stagger: number;
+  /** Which side of the grid pole is on (the inside of the first corner). */
+  poleSide: 'left' | 'right';
   slots: number;
 }
 

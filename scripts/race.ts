@@ -1,0 +1,50 @@
+/**
+ * npm run race -- [seed] [laps]
+ * Simulates one race on track 1 and prints the result, events and timing,
+ * then runs it again to check it comes out identical (determinism).
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Track } from '../src/track/track';
+import type { TrackDef } from '../src/track/trackTypes';
+import { createSimContext, simulateRace } from '../src/sim/raceSim';
+import { drawGrid, DRIVERS } from '../src/sim/field';
+import { KNOBS } from '../src/sim/knobs';
+import type { RaceTimeline } from '../src/sim/types';
+
+const seed = Number(process.argv[2] ?? 1);
+const laps = Number(process.argv[3] ?? 5);
+const def = JSON.parse(readFileSync(resolve(import.meta.dirname, '../tracks/track-01.json'), 'utf8')) as TrackDef;
+const track = new Track(def);
+const ctx = createSimContext(track);
+const entries = drawGrid(DRIVERS, seed);
+
+const t0 = performance.now();
+const tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);
+const ms = performance.now() - t0;
+const tl2 = simulateRace(ctx, { seed, laps, entries }, KNOBS);
+
+const fmt = (v: number | null, d = 3) => (v === null ? '-' : v.toFixed(d));
+const code = (i: number) => entries[i].driver.code;
+console.log(`Track 1, seed ${seed}, ${laps} laps, ${entries.length} cars. Simulated in ${ms.toFixed(0)} ms (${tl.endTime.toFixed(0)} s of racing).`);
+console.log('\nPos  Car          Grid  Joker  Time       Best lap  Plan');
+for (const r of tl.results) {
+  const e = entries[r.car];
+  const gap = r.position === 1 ? fmt(r.totalTime) : `+${fmt((r.totalTime ?? 0) - (tl.results[0].totalTime ?? 0))}`;
+  console.log(
+    `${String(r.position).padStart(2)}   #${String(e.driver.number).padEnd(3)} ${e.driver.code}     ${String(r.gridPosition).padStart(2)}    L${r.jokerLap ?? '-'}     ${gap.padEnd(10)} ${fmt(r.bestLap)}    ${e.calls.joker}${r.penalty ? `  +${r.penalty}s pen` : ''}`,
+  );
+}
+const counts: Record<string, number> = {};
+for (const e of tl.events) counts[e.type] = (counts[e.type] ?? 0) + 1;
+console.log('\nEvents:', counts);
+for (const e of tl.events.filter((e) => ['overtake', 'contact', 'mistake'].includes(e.type)).slice(0, 25)) {
+  console.log(`  ${e.t.toFixed(1).padStart(6)} s  ${e.type.padEnd(8)} ${e.cars.map(code).join(' -> ')}${e.note ? ` (${e.note})` : ''}`);
+}
+console.log(`\nDeterministic: ${same(tl, tl2) ? 'yes, two runs identical' : 'NO, runs differ'}`);
+
+function same(a: RaceTimeline, b: RaceTimeline) {
+  if (a.frames.length !== b.frames.length || a.events.length !== b.events.length) return false;
+  for (let i = 0; i < a.frames.length; i++) if (a.frames[i] !== b.frames[i]) return false;
+  return JSON.stringify(a.results) === JSON.stringify(b.results);
+}

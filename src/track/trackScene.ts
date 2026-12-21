@@ -9,11 +9,9 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
-import type { Track } from './track';
+import { ROAD_LIFT, type Track } from './track';
 import type { PathId } from './trackTypes';
 
-/** Road surface heights above the ground field, per route (keeps overlaps from flickering). */
-const ROAD_LIFT: Record<PathId, number> = { main: 0.16, joker: 0.13, start: 0.13 };
 
 const COL = {
   asphalt: '#4b4c4f',

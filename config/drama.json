@@ -1,0 +1,30 @@
+{
+  "note": "Race sim tuning knobs and the entertainment targets npm run drama reports against. See docs/race-sim.md.",
+  "knobs": {
+    "paceSpread": 0.028,
+    "surfaceSkillWeight": 0.4,
+    "lapVariation": 0.006,
+    "mistakeRate": 0.012,
+    "mistakeSpeedLoss": 0.2,
+    "overtakeAttemptPerSecond": 1.2,
+    "defendChance": 0.45,
+    "slipstream": 0.02,
+    "offLinePenaltyInside": 0.09,
+    "offLinePenaltyOutside": 0.05,
+    "outsideDirtBonus": 0.4,
+    "contactSpeedLoss": 0.12,
+    "contactMinClosing": 1.2,
+    "reactionBase": 0.16,
+    "reactionSpread": 0.35,
+    "launchSpread": 0.14,
+    "jokerMissPenalty": 5,
+    "startHold": 2.5
+  },
+  "targets": {
+    "overtakesPerRace": [3, 8],
+    "leadChangeShare": 0.4,
+    "incidentShare": 0.7,
+    "closeFinishShare": 0.5,
+    "closeFinishMargin": 1.5
+  }
+}

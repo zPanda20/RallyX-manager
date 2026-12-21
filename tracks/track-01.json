@@ -302,6 +302,7 @@
   "perRow": 3,
   "lateralSpacing": 4.4,
   "stagger": 1.5,
+  "poleSide": "right",
   "slots": 12
  },
  "jumps": [],

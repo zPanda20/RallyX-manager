@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "template": "tsx scripts/make-template.ts",
-    "test-livery": "tsx scripts/make-test-livery.ts"
+    "test-livery": "tsx scripts/make-test-livery.ts",
+    "race": "tsx scripts/race.ts",
+    "drama": "tsx scripts/drama.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

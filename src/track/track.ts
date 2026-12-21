@@ -5,6 +5,9 @@
 import { TrackPath } from './trackPath';
 import type { PathId, SurfaceType, TrackDef } from './trackTypes';
 
+/** Road surface height above the ground field, per route (keeps overlapping roads from flickering). */
+export const ROAD_LIFT: Record<PathId, number> = { main: 0.16, joker: 0.13, start: 0.13 };
+
 export interface GridSlot {
   index: number;
   x: number;
@@ -92,7 +95,7 @@ export class Track {
       const col = i % g.perRow;
       const back = g.frontRowGap + row * g.rowSpacing + col * g.stagger;
       const s = path.length - back;
-      const lateral = (col - (g.perRow - 1) / 2) * g.lateralSpacing;
+      const lateral = (g.poleSide === 'right' ? -1 : 1) * (col - (g.perRow - 1) / 2) * g.lateralSpacing;
       const p = path.sample(s);
       slots.push({ index: i, x: p.x - p.tz * lateral, z: p.z + p.tx * lateral, tx: p.tx, tz: p.tz });
     }

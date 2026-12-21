@@ -116,6 +116,11 @@ export class TrackPath {
     return [lo, hi, f];
   }
 
+  /** Index of the sample at or before s. */
+  indexAt(s: number): number {
+    return this.locate(s)[0];
+  }
+
   sample(s: number, out: PathSample = { x: 0, z: 0, tx: 1, tz: 0, k: 0 }): PathSample {
     const [a, b, f] = this.locate(s);
     out.x = this.xs[a] + (this.xs[b] - this.xs[a]) * f;
