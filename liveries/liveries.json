@@ -47,6 +47,52 @@
       }
     },
     {
+      "id": "kavant-works-racing-1",
+      "image": "kavant-works-racing-1.png",
+      "team": "kavant-works-racing",
+      "paint": "#F5F5F5",
+      "paint2": "#484D5B",
+      "number": {
+        "plate": "#F5F5F5",
+        "color": "#181A20"
+      }
+    },
+    {
+      "id": "kavant-works-racing-2",
+      "image": "kavant-works-racing-2.png",
+      "team": "kavant-works-racing",
+      "driver": "kavant-driver-2",
+      "paint": "#484D5B",
+      "paint2": "#F5F5F5",
+      "number": {
+        "plate": "#181A20",
+        "color": "#F5F5F5"
+      }
+    },
+    {
+      "id": "nulltrace-motorsport-1",
+      "image": "nulltrace-motorsport-1.png",
+      "team": "nulltrace-motorsport",
+      "paint": "#151719",
+      "paint2": "#C5F52D",
+      "number": {
+        "plate": "#151719",
+        "color": "#C5F52D"
+      }
+    },
+    {
+      "id": "nulltrace-motorsport-2",
+      "image": "nulltrace-motorsport-2.png",
+      "team": "nulltrace-motorsport",
+      "driver": "nulltrace-driver-2",
+      "paint": "#333638",
+      "paint2": "#C5F52D",
+      "number": {
+        "plate": "#C5F52D",
+        "color": "#151719"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
