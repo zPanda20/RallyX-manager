@@ -8,6 +8,7 @@
 import type { Track } from '../track/track';
 import type { TrackPath } from '../track/trackPath';
 import type { PathId, SurfaceType } from '../track/trackTypes';
+import * as D from './dmath';
 
 export const GRIP: Record<SurfaceType, number> = { asphalt: 1.2, dirt: 0.95 };
 export const BRAKE: Record<SurfaceType, number> = { asphalt: 10.5, dirt: 8.5 };
@@ -92,15 +93,15 @@ export function buildRacingLine(track: Track, pathId: PathId): RacingLine {
     const b = wrap(i + W);
     const a2 = wrap(a + 1);
     const b2 = wrap(b - 1);
-    const h0 = Math.atan2(pz[a2] - pz[a], px[a2] - px[a]);
-    const h1 = Math.atan2(pz[b] - pz[b2], px[b] - px[b2]);
+    const h0 = D.atan2(pz[a2] - pz[a], px[a2] - px[a]);
+    const h1 = D.atan2(pz[b] - pz[b2], px[b] - px[b2]);
     let dh = h1 - h0;
     while (dh > Math.PI) dh -= 2 * Math.PI;
     while (dh < -Math.PI) dh += 2 * Math.PI;
     let len = 0;
     for (let j = a; j !== b; j = wrap(j + 1)) {
       const j2 = wrap(j + 1);
-      len += Math.hypot(px[j2] - px[j], pz[j2] - pz[j]);
+      len += D.hypot(px[j2] - px[j], pz[j2] - pz[j]);
       if (!closed && j2 === n - 1) break;
     }
     k[i] = len > 0.5 ? dh / len : 0;
@@ -122,9 +123,9 @@ export function buildRacingLine(track: Track, pathId: PathId): RacingLine {
       const i = wrap(j);
       const next = wrap(i + 1);
       if (!closed && i === n - 1) continue;
-      const ds = Math.hypot(px[next] - px[i], pz[next] - pz[i]);
+      const ds = D.hypot(px[next] - px[i], pz[next] - pz[i]);
       const brake = dirt[i] ? BRAKE.dirt : BRAKE.asphalt;
-      vCap[i] = Math.min(vCap[i], Math.sqrt(vCap[next] ** 2 + 2 * brake * ds));
+      vCap[i] = Math.min(vCap[i], Math.sqrt(D.sqr(vCap[next]) + 2 * brake * ds));
     }
   }
 
@@ -167,7 +168,7 @@ export function estimateTime(line: RacingLine, accel = 7): number {
   for (let i = 0; i < n - (path.closed ? 0 : 1); i++) {
     const next = (i + 1) % n;
     const ds = (path.closed && next === 0 ? path.length : path.ss[next]) - path.ss[i];
-    const vNext = Math.min(vCap[next], Math.sqrt(v * v + 2 * accel * (1 - (v / V_MAX) ** 2) * ds));
+    const vNext = Math.min(vCap[next], Math.sqrt(v * v + 2 * accel * (1 - D.sqr(v / V_MAX)) * ds));
     t += ds / Math.max(1, (v + vNext) / 2);
     v = vNext;
   }

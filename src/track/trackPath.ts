@@ -9,6 +9,7 @@
  */
 import { catmullRom } from './spline';
 import type { TrackPathDef } from './trackTypes';
+import * as D from '../sim/dmath';
 
 export interface PathSample {
   x: number;
@@ -60,10 +61,10 @@ export class TrackPath {
     for (let i = 0; i < n; i++) {
       this.xs[i] = pts[i][0];
       this.zs[i] = pts[i][1];
-      if (i > 0) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (i > 0) s += D.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       this.ss[i] = s;
     }
-    this.length = this.closed ? s + Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) : s;
+    this.length = this.closed ? s + D.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) : s;
 
     const idx = (i: number) => (this.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
     for (let i = 0; i < n; i++) {
@@ -71,7 +72,7 @@ export class TrackPath {
       const b = idx(i + 1);
       const dx = this.xs[b] - this.xs[a];
       const dz = this.zs[b] - this.zs[a];
-      const l = Math.hypot(dx, dz) || 1;
+      const l = D.hypot(dx, dz) || 1;
       this.txs[i] = dx / l;
       this.tzs[i] = dz / l;
     }
@@ -80,8 +81,8 @@ export class TrackPath {
     for (let i = 0; i < n; i++) {
       const a = idx(i - W);
       const b = idx(i + W);
-      const h0 = Math.atan2(this.tzs[a], this.txs[a]);
-      const h1 = Math.atan2(this.tzs[b], this.txs[b]);
+      const h0 = D.atan2(this.tzs[a], this.txs[a]);
+      const h1 = D.atan2(this.tzs[b], this.txs[b]);
       let dh = h1 - h0;
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
@@ -127,7 +128,7 @@ export class TrackPath {
     out.z = this.zs[a] + (this.zs[b] - this.zs[a]) * f;
     let tx = this.txs[a] + (this.txs[b] - this.txs[a]) * f;
     let tz = this.tzs[a] + (this.tzs[b] - this.tzs[a]) * f;
-    const l = Math.hypot(tx, tz) || 1;
+    const l = D.hypot(tx, tz) || 1;
     tx /= l;
     tz /= l;
     out.tx = tx;
@@ -160,7 +161,7 @@ export class TrackPath {
     for (let j = from; j <= to; j++) {
       const i = this.closed ? ((j % n) + n) % n : j;
       if (i < 0 || i >= n) continue;
-      const d = (this.xs[i] - x) ** 2 + (this.zs[i] - z) ** 2;
+      const d = D.sqr(this.xs[i] - x) + D.sqr(this.zs[i] - z);
       if (d < bestD) {
         bestD = d;
         best = i;
@@ -182,7 +183,7 @@ export class TrackPath {
       const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2));
       const px = ax + bx * t;
       const pz = az + bz * t;
-      const d = Math.hypot(x - px, z - pz);
+      const d = D.hypot(x - px, z - pz);
       if (d <= bestDist) {
         bestDist = d;
         const L = Math.sqrt(L2);
