@@ -13,6 +13,8 @@ body.race { height: 100vh; overflow: hidden; margin: 0; font-family: system-ui, 
 #tower li { display: grid; grid-template-columns: 26px 5px 34px 1fr 18px 64px; align-items: center; height: 26px;
   background: rgba(10, 12, 16, 0.86); margin-bottom: 2px; border-radius: 3px; cursor: pointer; }
 #tower li.focus { background: rgba(40, 52, 66, 0.95); outline: 1px solid #6aa9ff; }
+#tower li.out { opacity: 0.45; }
+#tower li.out .gap { color: #ff6b6b; }
 #tower .pos { text-align: center; font-weight: 700; }
 #tower .bar { height: 18px; }
 #tower .num { text-align: center; color: #cfd6de; font-size: 0.75rem; }
@@ -35,7 +37,9 @@ body.race { height: 100vh; overflow: hidden; margin: 0; font-family: system-ui, 
 #ticker { position: absolute; right: 12px; top: 12px; margin: 0; padding: 0; list-style: none; width: 300px; font-size: 0.8rem; }
 #ticker li { background: rgba(10, 12, 16, 0.82); color: #e8ebef; padding: 5px 9px; border-radius: 4px; margin-bottom: 3px; }
 #ticker b { display: inline-block; min-width: 76px; font-size: 0.7rem; letter-spacing: 0.05em; color: #f2c230; }
-#ticker li.contact b, #ticker li.mistake b { color: #ff7a6b; }
+#ticker li.contact b, #ticker li.mistake b, #ticker li.spin b, #ticker li.landing b { color: #ff7a6b; }
+#ticker li.failure b, #ticker li.jump-start b, #ticker li.stall b, #ticker li.penalty b { color: #ff4d6d; }
+#ticker li.lead b { color: #6aa9ff; }
 #ticker li.overtake b { color: #7cd17c; }
 
 #controls { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
