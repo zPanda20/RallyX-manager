@@ -24,7 +24,10 @@ which has no three.js in it.
 | `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
 | `jumps` | `{path, s, note}` for each jump: where it is along a route. The sim only checks for take-off near these, and the TV director will use them in milestone 4. |
 | `grid` | Rows of `perRow` behind the start line on `grid.path`, staggered. `Track.gridSlots()` turns this into positions. |
-| `cameras`, `scenery` | Reserved for milestones 4 and 6. |
+| `scenery` | Tags for the 3D dressing (render only, the sim ignores them): `{type: 'theme', name}` picks the colours and plants (`highland` or `mediterranean`, in `src/track/scenery.ts`); `{type: 'paddock', x0, z0, x1, z1}` is a flat service area with the team trucks; `{type: 'grandstand', path, from, to, side, tiers}` is a covered stand with crowd beside a route (bays that would sit on another road are left out). |
+| `cameras` | Reserved for milestone 4. |
+
+Every track is listed in `src/track/tracks.ts`. The race view and track preview take `?track=track-02` and have a track picker; `npm run race` takes `--track track-02`; `npm run drama` runs every track (or `--track` for one).
 
 ## Track 1: Serra Alta (placeholder name)
 
@@ -50,6 +53,26 @@ How the drawing was read:
   - **The jump:** a 1.2 m ridge across the dirt back straight at s = 914 m, with an 8 m ramp and a 30 m landing slope that matches the drop beyond. It sits on the straight so cars land before the left-hander. Cars fly about 0.85–0.9 s at racing speed.
 - **Lap times:** about 47–48 s in the race sim.
 
+## Track 2: Vall d'Or (placeholder name)
+
+Based on the rallycross layout at Circuit de Barcelona-Catalunya. Traced from Luke's drawing,
+`tracks/source/track-02-layout.png`, by `scripts/trace-track-02.ts`, the same way as track 1:
+
+- The scale is set so that the main lap is **1130 m**.
+- Waypoints with a third value of `1` keep exactly where they were placed. That's for junctions, and for two corners where the drawing is tighter than a car can sensibly take: the hairpin back onto the diagonal and the exit of the joker link. Both are laid out as arcs of about 10 m radius. Every corner on the lap is now 8.9 m or more, and the joker's tightest is 8.6 m.
+- `tracks/source/track-02-trace-check.png` shows the traced lines over the drawing.
+
+How the drawing was read:
+
+- **Start:** the grid is on the long bottom straight. Cars run east, round the loop, and join the lap just before the line.
+- **The lap:** from the line, up the diagonal (asphalt), round the upper dirt loop and along the dirt jump straight, onto asphalt to the joker split, through the inner link, the big right sweep onto the top straight, the left sweeper, the lower dirt section, then the hairpin back onto the diagonal.
+- **Joker:** the outer box at the top right. The lap takes the inner link and the joker goes round the outside. The joker is 162 m long and replaces 61 m of the lap. A joker lap costs about 5.5 s, the same as on track 1.
+- **Surfaces:** 60% asphalt and 40% dirt (the upper loop with the jump, and the lower section before the hairpin).
+- **Elevation:** a gentle tilt with a rise under the upper dirt loop. The total climb is 7.5 m, so the track is much flatter than track 1.
+  - **The jump (Salto):** a 0.8 m ridge on the dirt straight at s = 324 m, with a 10 m ramp and a 26 m landing slope. Cars fly about 0.8 s.
+- **Scenery:** the `mediterranean` theme (dry grass, umbrella pines, hazy blue mountains), a big stand along the start straight, a long stand on the outside of the top straight, a stand in the infield beside the jump, and the paddock east of the start loop.
+- **Lap times:** about 48.5–50 s in the race sim.
+
 ## 3D build
 
 `buildTrackScene(track)` (`src/track/trackScene.ts`) builds the scene, flat-shaded with vertex colours to match the car:
@@ -59,8 +82,8 @@ How the drawing was read:
 - **Markings:** chequered start line and grid boxes.
 - **Kerbs:** red and white, on the inside of tight asphalt corners.
 - **Barriers and tyre stacks:** concrete walls along every route, with gaps where another road comes close. Tyre stacks on the outside of tight corners.
-- **Spectators and paddock:** start gantry, a grandstand with crowd on the start straight, and a paddock with one truck per car in team colours.
-- **Scenery:** pine trees, scrub, and distant hills.
+- **Spectators and paddock:** start gantry, grandstands with crowd and a paddock with one truck per car in team colours, all placed by the track's `scenery` tags.
+- **Scenery:** trees (cones for conifers, round crowns for pines and oaks), scrub and distant hills, coloured by the track's theme. Trees keep clear of the backs of the stands.
 
 All of it is seeded, so it comes out the same every time.
 

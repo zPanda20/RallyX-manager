@@ -97,17 +97,17 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 - **Effects** (`src/render/effects.ts`, one pooled particle system): dust behind cars on the dirt and a cloud on landing, tyre smoke on asphalt slides and wheelspin, engine smoke from damage or an engine failure, sparks at contacts and barrier scrapes. Cars pitch, roll and fly from the frames, and a puncture adds a wobble. The chase camera follows the direction of travel through a spin instead of spinning with the car.
 - `race.play(seconds)` in the console steps playback synchronously, for tests and screenshots.
 
-URL parameters for repeatable views are `?seed=&laps=&t=&speed=&cam=chase|heli&car=&paused=1`.
+URL parameters for repeatable views are `?track=&seed=&laps=&t=&speed=&cam=chase|heli&car=&paused=1`. The track picker in the controls reloads the page with another track.
 
 The full TV director, replays and polished overlays come in milestone 4.
 
 ## Entertainment numbers
 
-`npm run drama` simulates 1,000 seeded 5-lap races on track 1, spread over worker threads (about 2 minutes on 8 cores), and checks them against the targets in `config/drama.json`. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race.
+`npm run drama` simulates 1,000 seeded 5-lap races on each track, spread over worker threads (about 3.5 minutes for both tracks on 8 cores), and checks each track against the targets in `config/drama.json`. The knobs are shared by every track. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--track track-02` for one track, `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race.
 
 **Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
 
-At the end of milestone 3, 1,000 races gave:
+At the end of milestone 3, 1,000 races on track 1 gave:
 
 | Measure | Result | Target |
 |---|---|---|
@@ -126,5 +126,23 @@ At the end of milestone 3, 1,000 races gave:
 | Bad landings per race | 1.0 | (not set) |
 
 A notable incident is a spin, a failure, a jump start, a stall, a bad landing or a hard contact (closing at 3 m/s or more). "Joker decided the winner" means the winner took the lead for good within a few seconds of a joker move. "Decided on the last lap" means the final lead change came on the last lap.
+
+Track 2 (Vall d'Or), with the same knobs and no extra tuning, gave:
+
+| Measure | Result | Target |
+|---|---|---|
+| Overtakes per race (after the start) | 7.0 | 3–8 |
+| Races with a lead change | 73% (1.7 per race, 1.0 through the joker) | ≥ 40% |
+| Races with a notable incident | 97% | ≥ 70% |
+| Wins by under 1.5 s | 40% (mean 2.15 s, median 1.78 s) | about 50% |
+| Places changed at the start | 8.5 | (not set) |
+| Decided on the last lap | 33% | (not set) |
+| Joker decided the winner | 53% | (not set) |
+| Winner from pole | 45% (front row 77%) | (not set) |
+| Contacts per race | 6.2 (1.1 hard) | (not set) |
+| Spins per race | 0.67 | (not set) |
+| Bad landings per race | 1.3 | (not set) |
+
+Track 2 has more passing (longer lap, more corners, a long start run that funnels the field) and slightly wider winning margins.
 
 What changed in tuning: spins came down (`spinChance` 0.5 → 0.3, `mistakeSpinShare` 0.12 → 0.06), along with mistakes (`mistakeRate` 0.012 → 0.009) and bad landings (`badLandingChance` 0.08 → 0.04). Each spin costs about 1.4 places, so spins were the biggest source of passes. Pole now wins 38% of the time, down from 75% in milestone 2.

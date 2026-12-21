@@ -8,15 +8,15 @@ A browser rallycross series sim: big fields, mixed surfaces, jumps, a mandatory 
 npm install
 npm run dev          # http://localhost:5173: race view at /race.html, track at /track-preview.html, liveries at /livery-preview.html
 npm run build        # static build in dist/ for GitHub Pages
-npm run race -- 7    # simulate race seed 7 in the terminal (result, events, determinism check)
-npm run drama        # simulate 1,000 races and report the entertainment numbers against config/drama.json
+npm run race -- 7    # simulate race seed 7 in the terminal (result, events, determinism check); add --track track-02 for track 2
+npm run drama        # simulate 1,000 races per track and report the entertainment numbers against config/drama.json
 npm run template     # writes liveries/template/livery-template.png
 npm run test-livery  # writes liveries/test-arrows.png (the orientation test livery)
 ```
 
 ## Tracks and racing
 
-Tracks are data (`tracks/*.json`); see [docs/tracks.md](docs/tracks.md). The race sim runs first and records a timeline that the race view plays back; see [docs/race-sim.md](docs/race-sim.md).
+Tracks are data (`tracks/*.json`): Serra Alta (track 1) and Vall d'Or (track 2). Pick one with the track picker or `?track=track-02`. See [docs/tracks.md](docs/tracks.md). The race sim runs first and records a timeline that the race view plays back; see [docs/race-sim.md](docs/race-sim.md).
 
 ## Liveries
 
