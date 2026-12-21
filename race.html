@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Race · Rallycross Manager</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/race/race.css" />
+  </head>
+  <body class="race">
+    <canvas id="view"></canvas>
+    <div id="topbar">
+      <div id="race-name"></div>
+      <div id="lap"></div>
+      <div id="clock"></div>
+    </div>
+    <ol id="tower"></ol>
+    <div id="banner"></div>
+    <ul id="ticker"></ul>
+    <div id="controls">
+      <button id="restart" title="Restart">⏮</button>
+      <button id="play" title="Play/pause">⏸</button>
+      <button data-speed="1" class="active">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="4">4×</button>
+      <button id="skip">Skip to result</button>
+      <span class="sep"></span>
+      <button data-cam="chase" class="active">Chase</button>
+      <button data-cam="heli">Helicopter</button>
+      <span class="sep"></span>
+      <button id="new-race">New race</button>
+    </div>
+    <div id="results" hidden></div>
+    <div id="loading">Simulating race…</div>
+    <footer id="credit">"Rally Car 01" by vinish.dev, CC BY 4.0</footer>
+    <script type="module" src="/src/race/main.ts"></script>
+  </body>
+</html>
