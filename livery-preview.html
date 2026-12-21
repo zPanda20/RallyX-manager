@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Livery preview · Rallycross Manager</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/preview/preview.css" />
+  </head>
+  <body class="preview">
+    <div id="stage">
+      <canvas id="view"></canvas>
+      <div id="drop-hint">Drop a livery PNG (2048 × 1024) anywhere</div>
+      <div id="view-buttons">
+        <button data-view="three-quarter">¾</button>
+        <button data-view="left">Left</button>
+        <button data-view="right">Right</button>
+        <button data-view="front">Front</button>
+        <button data-view="rear">Rear</button>
+        <button data-view="top">Top</button>
+        <label><input type="checkbox" id="spin" checked /> Turntable</label>
+      </div>
+    </div>
+    <aside id="panel">
+      <h1>Livery preview</h1>
+      <label>Livery
+        <select id="livery"></select>
+      </label>
+      <div class="row">
+        <label>Paint <input type="color" id="paint" /></label>
+        <label>Paint2 <input type="color" id="paint2" /></label>
+      </div>
+      <div class="row">
+        <label>Number <input type="text" id="number" value="7" maxlength="3" size="3" /></label>
+        <label>Plate
+          <select id="plate">
+            <option value="white">white</option>
+            <option value="black">black</option>
+            <option value="yellow">yellow</option>
+            <option value="none">none</option>
+          </select>
+        </label>
+        <label>Colour <input type="color" id="number-color" value="#111214" /></label>
+      </div>
+      <div class="row">
+        <label><input type="radio" name="sheet" value="livery" checked /> Livery image</label>
+        <label><input type="radio" name="sheet" value="template" /> Template</label>
+      </div>
+      <figure id="sheet"><img id="sheet-img" alt="" /><figcaption id="sheet-caption"></figcaption></figure>
+      <p class="hint">Drag the car to orbit, scroll to zoom. Drop a PNG to try it; it isn't saved. To add it to the game, put it in <code>liveries/</code> and add an entry to <code>liveries/liveries.json</code>.</p>
+      <footer>"Rally Car 01" by vinish.dev, CC BY 4.0</footer>
+    </aside>
+    <script type="module" src="/src/preview/main.ts"></script>
+  </body>
+</html>

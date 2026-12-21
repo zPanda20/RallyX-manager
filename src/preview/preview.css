@@ -1,0 +1,21 @@
+body.preview { display: grid; grid-template-columns: 1fr 360px; height: 100vh; overflow: hidden; }
+#stage { position: relative; min-width: 0; }
+#view { display: block; width: 100%; height: 100%; }
+#drop-hint { position: absolute; inset: 16px; border: 3px dashed transparent; border-radius: 12px; display: grid; place-items: center;
+  font-size: 1.4rem; color: transparent; pointer-events: none; transition: all 0.15s; }
+body.dragging #drop-hint { border-color: #7cc4ff; color: #e8ebef; background: rgba(16, 19, 23, 0.6); }
+#view-buttons { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#view-buttons button { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+#view-buttons button:hover { background: #2a323c; }
+#view-buttons label { margin-left: 8px; font-size: 0.9rem; }
+#panel { background: #161a1f; border-left: 1px solid #262c34; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+#panel h1 { font-size: 1.1rem; margin: 0; }
+#panel label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: #b6bec8; }
+#panel .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+#panel .row label:has(input[type="radio"]) { flex-direction: row; align-items: center; }
+#panel select, #panel input[type="text"] { background: #0f1216; color: #e8ebef; border: 1px solid #39424d; border-radius: 4px; padding: 4px 6px; }
+#sheet { margin: 0; }
+#sheet img { width: 100%; background: repeating-conic-gradient(#2a2f36 0 25%, #1f2328 0 50%) 0 0 / 16px 16px; border-radius: 4px; display: block; }
+#sheet figcaption { font-size: 0.75rem; color: #9aa3ad; margin-top: 4px; }
+#panel .hint { font-size: 0.8rem; color: #9aa3ad; }
+#panel footer { margin-top: auto; font-size: 0.75rem; color: #7d8691; }
