@@ -41,6 +41,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         preview: resolve(import.meta.dirname, 'livery-preview.html'),
+        track: resolve(import.meta.dirname, 'track-preview.html'),
       },
     },
   },

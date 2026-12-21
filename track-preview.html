@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Track preview · Rallycross Manager</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/trackPreview/trackPreview.css" />
+  </head>
+  <body class="track-preview">
+    <canvas id="view"></canvas>
+    <div id="hud">
+      <h1 id="track-name"></h1>
+      <div id="track-stats"></div>
+      <div id="ride-stats"></div>
+    </div>
+    <div id="view-buttons">
+      <button data-view="overview">Overview</button>
+      <button data-view="top">Top (drawing)</button>
+      <button data-view="grid">Grid</button>
+      <button data-view="chase">Ride a lap</button>
+      <button data-view="straight">Start straight</button>
+      <button data-view="hill">Dirt hill</button>
+    </div>
+    <footer id="credit">"Rally Car 01" by vinish.dev, CC BY 4.0</footer>
+    <script type="module" src="/src/trackPreview/main.ts"></script>
+  </body>
+</html>

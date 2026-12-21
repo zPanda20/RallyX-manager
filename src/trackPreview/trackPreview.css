@@ -1,0 +1,11 @@
+body.track-preview { height: 100vh; overflow: hidden; margin: 0; }
+#view { display: block; width: 100vw; height: 100vh; }
+#hud { position: absolute; left: 14px; top: 12px; background: rgba(12, 15, 19, 0.78); border-radius: 8px; padding: 10px 14px;
+  font-size: 0.85rem; line-height: 1.45; color: #dfe4ea; min-width: 250px; pointer-events: none; }
+#hud h1 { font-size: 1rem; margin: 0 0 4px; }
+#ride-stats:empty { display: none; }
+#ride-stats { margin-top: 6px; padding-top: 6px; border-top: 1px solid #333b45; font-variant-numeric: tabular-nums; }
+#view-buttons { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+#view-buttons button { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+#view-buttons button:hover, #view-buttons button.active { background: #2f3945; }
+#credit { position: absolute; right: 12px; bottom: 10px; font-size: 0.72rem; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 2px #000; }
