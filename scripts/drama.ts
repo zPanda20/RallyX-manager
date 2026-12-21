@@ -1,82 +1,205 @@
 /**
- * npm run drama -- [races] [laps]
- * Simulates many seeded races on track 1 and reports the entertainment numbers
- * against the targets in config/drama.json. (Early version: the full harness,
- * with contact physics, spins and failures, comes with milestone 3.)
+ * npm run drama -- [races] [laps] [--json] [--set knob=value ...]
+ *
+ * Simulates seeded races (default 1,000 x 5 laps) on track 1, spread over
+ * worker threads, and reports the entertainment numbers against the targets
+ * in config/drama.json. Tune the knobs in that file until the numbers hit;
+ * --set tries a knob value without editing the file.
  */
 import { readFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { resolve } from 'node:path';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Track } from '../src/track/track';
 import type { TrackDef } from '../src/track/trackTypes';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
+import { initPhysics } from '../src/sim/physics';
 import { drawGrid, DRIVERS, pickField } from '../src/sim/field';
 import { DRAMA, KNOBS } from '../src/sim/knobs';
-import { F, FRAME_STRIDE, type RaceTimeline } from '../src/sim/types';
+import type { DramaKnobs, RaceTimeline } from '../src/sim/types';
 
-const races = Number(process.argv[2] ?? 100);
-const laps = Number(process.argv[3] ?? 5);
-const def = JSON.parse(readFileSync(resolve(import.meta.dirname, '../tracks/track-01.json'), 'utf8')) as TrackDef;
-const ctx = createSimContext(new Track(def));
-
-const stats = { overtakes: 0, leadChangeRaces: 0, leadChanges: 0, incidentRaces: 0, contacts: 0, mistakes: 0, margins: [] as number[], jokerLeadSwaps: 0, winnerFromGrid: [] as number[], time: 0 };
-const t0 = performance.now();
-for (let seed = 1; seed <= races; seed++) {
-  const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
-  const tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);
-  const count = (t: string) => tl.events.filter((e) => e.type === t).length;
-  stats.overtakes += count('overtake');
-  stats.contacts += count('contact');
-  stats.mistakes += count('mistake');
-  if (count('contact') + count('mistake') > 0) stats.incidentRaces++;
-  const lc = leadChanges(tl);
-  stats.leadChanges += lc.changes;
-  stats.jokerLeadSwaps += lc.viaJoker;
-  if (lc.changes > 0) stats.leadChangeRaces++;
-  const [a, b] = tl.results;
-  if (a?.totalTime != null && b?.totalTime != null) stats.margins.push(b.totalTime - a.totalTime);
-  stats.winnerFromGrid.push(a.gridPosition);
+interface RaceStats {
+  seed: number;
+  overtakes: number;
+  /** Overtakes in the start window after lights out (the scramble into the first corners). */
+  startOvertakes: number;
+  leadChanges: number;
+  leadViaJoker: number;
+  /** The last lead change came on the final lap. */
+  lastLapDecided: boolean;
+  /** The winner took the lead for good through the joker. */
+  jokerDecided: boolean;
+  contacts: number;
+  hardContacts: number;
+  spins: number;
+  punctures: number;
+  engines: number;
+  retirements: number;
+  jumpStarts: number;
+  stalls: number;
+  badLandings: number;
+  mistakes: number;
+  notable: boolean;
+  margin: number | null;
+  winnerGrid: number;
+  ms: number;
 }
-stats.time = performance.now() - t0;
 
-const T = DRAMA.targets as { overtakesPerRace: [number, number]; leadChangeShare: number; incidentShare: number; closeFinishShare: number; closeFinishMargin: number };
-const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
-const per = (v: number) => (v / races).toFixed(2);
-const close = stats.margins.filter((m) => m < T.closeFinishMargin).length / stats.margins.length;
-const sorted = [...stats.margins].sort((x, y) => x - y);
-const ok = (b: boolean) => (b ? 'ok ' : 'OFF');
-console.log(`${races} races x ${laps} laps on track 1 (${(stats.time / races).toFixed(0)} ms per race)\n`);
-console.log(`${ok(+per(stats.overtakes) >= T.overtakesPerRace[0] && +per(stats.overtakes) <= T.overtakesPerRace[1])} overtakes per race     ${per(stats.overtakes)}   (target ${T.overtakesPerRace.join('-')})`);
-console.log(`${ok(stats.leadChangeRaces / races >= T.leadChangeShare)} races with a lead change ${pct(stats.leadChangeRaces / races)}   (target >= ${pct(T.leadChangeShare)}; ${per(stats.leadChanges)} per race, ${per(stats.jokerLeadSwaps)} via the joker)`);
-console.log(`${ok(stats.incidentRaces / races >= T.incidentShare)} races with an incident   ${pct(stats.incidentRaces / races)}   (target >= ${pct(T.incidentShare)}; contacts ${per(stats.contacts)}, mistakes ${per(stats.mistakes)} per race)`);
-console.log(`${ok(Math.abs(close - T.closeFinishShare) < 0.15)} wins by < ${T.closeFinishMargin} s         ${pct(close)}   (target about ${pct(T.closeFinishShare)}; median margin ${sorted[Math.floor(sorted.length / 2)].toFixed(2)} s)`);
-const fromPole = stats.winnerFromGrid.filter((g) => g === 1).length / races;
-const fromFront = stats.winnerFromGrid.filter((g) => g <= 3).length / races;
-console.log(`    winner from pole ${pct(fromPole)}, from the front row ${pct(fromFront)}`);
+/**
+ * Overtake counts leave out the start window: the scramble off the grid and
+ * through the first corners is reported on its own (motorsport overtaking
+ * stats usually leave out the opening lap's shuffle the same way).
+ */
+const START_WINDOW = (DRAMA.targets as { startWindow?: number }).startWindow ?? 20;
 
-/** Leader changes from the frames (held for 2 s), and how many involved a joker. */
-function leadChanges(tl: RaceTimeline) {
-  const n = tl.carCount;
-  let leader = -1;
-  let candidate = -1;
-  let since = 0;
-  let changes = 0;
-  let viaJoker = 0;
-  for (let f = 0; f < tl.frameCount; f++) {
-    const t = f * tl.frameDt;
-    if (t < tl.startTime + 3) continue;
-    let best = 0;
-    for (let c = 1; c < n; c++) if (tl.frames[(f * n + c) * FRAME_STRIDE + F.progress] > tl.frames[(f * n + best) * FRAME_STRIDE + F.progress]) best = c;
-    if (leader < 0) leader = best;
-    if (best !== candidate) {
-      candidate = best;
-      since = t;
-    }
-    if (candidate !== leader && t - since > 2) {
-      changes++;
-      if (tl.events.some((e) => (e.type === 'joker-in' || e.type === 'joker-out') && Math.abs(e.t - since) < 4 && (e.cars[0] === leader || e.cars[0] === candidate))) viaJoker++;
-      leader = candidate;
-    }
-    if (tl.frames[(f * n + leader) * FRAME_STRIDE + F.lap] > tl.laps) break;
+const TRACK_FILE = resolve(import.meta.dirname, '../tracks/track-01.json');
+
+function statsOf(tl: RaceTimeline, ms: number): RaceStats {
+  const ev = (type: string, note?: string) => tl.events.filter((e) => e.type === type && (note === undefined || e.note === note));
+  const leads = ev('lead');
+  const lastLead = leads[leads.length - 1];
+  const winner = tl.results[0];
+  const contacts = ev('contact');
+  const hard = contacts.filter((e) => (e.value ?? 0) >= 3).length;
+  const spins = ev('spin').length;
+  const failures = ev('failure').length;
+  const jumpStarts = ev('jump-start').length;
+  const stalls = ev('stall').length;
+  const badLandings = ev('landing').length;
+  const [a, b] = tl.results;
+  return {
+    seed: tl.seed,
+    overtakes: ev('overtake').length,
+    startOvertakes: ev('overtake').filter((e) => e.t < tl.startTime + START_WINDOW).length,
+    leadChanges: leads.length,
+    leadViaJoker: leads.filter((e) => e.note === 'joker').length,
+    lastLapDecided: !!lastLead && (lastLead.value ?? 0) >= tl.laps,
+    jokerDecided: !!lastLead && lastLead.note === 'joker' && lastLead.cars[0] === winner.car,
+    contacts: contacts.length,
+    hardContacts: hard,
+    spins,
+    punctures: ev('failure', 'puncture').length,
+    engines: ev('failure', 'engine').length,
+    retirements: ev('failure', 'retired').length,
+    jumpStarts,
+    stalls,
+    badLandings,
+    mistakes: ev('mistake').length,
+    notable: spins + failures + jumpStarts + stalls + badLandings + hard > 0,
+    margin: a?.totalTime != null && b?.totalTime != null ? b.totalTime - a.totalTime : null,
+    winnerGrid: winner.gridPosition,
+    ms,
+  };
+}
+
+// --- Worker: simulate the seeds it is given ---------------------------------------------
+
+if (!isMainThread) {
+  const { seeds, laps, knobs } = workerData as { seeds: number[]; laps: number; knobs: DramaKnobs };
+  await initPhysics();
+  const ctx = createSimContext(new Track(JSON.parse(readFileSync(TRACK_FILE, 'utf8')) as TrackDef));
+  const out: RaceStats[] = [];
+  for (const seed of seeds) {
+    const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
+    const t0 = performance.now();
+    const tl = simulateRace(ctx, { seed, laps, entries }, knobs, { frames: false });
+    out.push(statsOf(tl, performance.now() - t0));
+    parentPort!.postMessage({ progress: 1 });
   }
-  return { changes, viaJoker };
+  parentPort!.postMessage({ done: out });
+}
+
+// --- Main: farm out, collect, report ------------------------------------------------------
+
+if (isMainThread) {
+  const argv = process.argv.slice(2);
+  const knobs: DramaKnobs = { ...KNOBS };
+  const changed: string[] = [];
+  const args: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--set') {
+      const [k, v] = argv[++i].split('=');
+      if (!(k in knobs) || Number.isNaN(Number(v))) throw new Error(`--set: unknown knob or bad value "${argv[i]}"`);
+      (knobs as unknown as Record<string, number>)[k] = Number(v);
+      changed.push(`${k}=${v}`);
+    } else if (!argv[i].startsWith('--')) args.push(argv[i]);
+  }
+  const json = argv.includes('--json');
+  const races = Number(args[0] ?? 1000);
+  const laps = Number(args[1] ?? 5);
+  const threads = Math.max(1, Math.min(cpus().length, races));
+  const t0 = performance.now();
+  const all: RaceStats[] = [];
+  let done = 0;
+  await Promise.all(
+    Array.from({ length: threads }, (_, w) => {
+      const seeds = Array.from({ length: races }, (_, i) => i + 1).filter((s) => s % threads === w);
+      return new Promise<void>((ok, fail) => {
+        const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs } });
+        worker.on('message', (m: { progress?: number; done?: RaceStats[] }) => {
+          if (m.progress) {
+            done++;
+            if (!json && process.stdout.isTTY) process.stdout.write(`\r${done}/${races} races`);
+          }
+          if (m.done) {
+            all.push(...m.done);
+            ok();
+          }
+        });
+        worker.on('error', fail);
+      });
+    }),
+  );
+  all.sort((x, y) => x.seed - y.seed);
+  const wall = (performance.now() - t0) / 1000;
+  if (json) {
+    console.log(JSON.stringify(all));
+  } else {
+    if (process.stdout.isTTY) process.stdout.write('\r');
+    report(all, laps, wall, threads, changed);
+  }
+}
+
+function report(all: RaceStats[], laps: number, wall: number, threads: number, changed: string[]) {
+  const T = DRAMA.targets as {
+    overtakesPerRace: [number, number];
+    leadChangeShare: number;
+    incidentShare: number;
+    closeFinishShare: number;
+    closeFinishMargin: number;
+  };
+  const n = all.length;
+  const sum = (f: (s: RaceStats) => number) => all.reduce((a, s) => a + f(s), 0);
+  const per = (f: (s: RaceStats) => number) => sum(f) / n;
+  const share = (f: (s: RaceStats) => boolean) => all.filter(f).length / n;
+  const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+  const ok = (b: boolean) => (b ? 'ok ' : 'OFF');
+  const margins = all.map((s) => s.margin).filter((m): m is number => m !== null).sort((a, b) => a - b);
+  const close = margins.filter((m) => m < T.closeFinishMargin).length / margins.length;
+  const meanMargin = margins.reduce((a, b) => a + b, 0) / margins.length;
+  const overtakes = per((s) => s.overtakes - s.startOvertakes);
+  const leadShare = share((s) => s.leadChanges > 0);
+  const notable = share((s) => s.notable);
+  const ms = all.map((s) => s.ms).sort((a, b) => a - b);
+
+  console.log(`${n} races x ${laps} laps on track 1 · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
+  console.log(changed.length ? `Knobs changed for this run: ${changed.join(', ')}\n` : '');
+  console.log('Targets (config/drama.json)');
+  console.log(`  ${ok(overtakes >= T.overtakesPerRace[0] && overtakes <= T.overtakesPerRace[1])} overtakes per race         ${overtakes.toFixed(2)}   (target ${T.overtakesPerRace.join('-')}, after the start)`);
+  console.log(`  ${ok(leadShare >= T.leadChangeShare)} races with a lead change   ${pct(leadShare)}   (target >= ${pct(T.leadChangeShare)})`);
+  console.log(`  ${ok(notable >= T.incidentShare)} races with an incident      ${pct(notable)}   (target >= ${pct(T.incidentShare)})`);
+  console.log(`  ${ok(Math.abs(close - T.closeFinishShare) <= 0.1)} won by < ${T.closeFinishMargin} s              ${pct(close)}   (target about ${pct(T.closeFinishShare)})`);
+  console.log('\nThe rest');
+  console.log(`  places changed at the start ${per((s) => s.startOvertakes).toFixed(2)} (first ${START_WINDOW} s after lights out)`);
+  console.log(`  lead changes per race       ${per((s) => s.leadChanges).toFixed(2)} (${per((s) => s.leadViaJoker).toFixed(2)} through the joker)`);
+  console.log(`  decided on the last lap     ${pct(share((s) => s.lastLapDecided))}`);
+  console.log(`  joker decided the winner    ${pct(share((s) => s.jokerDecided))}`);
+  console.log(`  winning margin              mean ${meanMargin.toFixed(2)} s, median ${margins[Math.floor(margins.length / 2)].toFixed(2)} s`);
+  console.log(`  winner from pole            ${pct(share((s) => s.winnerGrid === 1))}, from the front row ${pct(share((s) => s.winnerGrid <= 3))}`);
+  console.log(`  contacts per race           ${per((s) => s.contacts).toFixed(2)} (${per((s) => s.hardContacts).toFixed(2)} hard)`);
+  console.log(`  spins per race              ${per((s) => s.spins).toFixed(2)}`);
+  console.log(`  failures per race           ${per((s) => s.punctures + s.engines + s.retirements).toFixed(2)} (punctures ${per((s) => s.punctures).toFixed(2)}, engine ${per((s) => s.engines).toFixed(2)}, retirements ${per((s) => s.retirements).toFixed(2)})`);
+  console.log(`  starts                      jump starts ${per((s) => s.jumpStarts).toFixed(2)}, stalls ${per((s) => s.stalls).toFixed(2)} per race`);
+  console.log(`  bad landings per race       ${per((s) => s.badLandings).toFixed(2)}`);
+  console.log(`  mistakes per race           ${per((s) => s.mistakes).toFixed(2)}`);
 }
