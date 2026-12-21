@@ -158,12 +158,14 @@ const track: TrackDef = {
 };
 
 // The jump: a ridge across the dirt back straight, before the drop to the finish.
-const JUMP_S = 928;
+// It sits on the straight (s 905-935) so cars land before the left-hander; the
+// long landing slope matches the drop beyond, for about 0.9 s of airtime.
+const JUMP_S = 914;
 {
   const main = new TrackPath(track.paths.main);
   const p = main.sample(JUMP_S);
   track.elevation.ridges = [
-    { x: round(p.x), z: round(p.z), dirX: Math.round(p.tx * 1000) / 1000, dirZ: Math.round(p.tz * 1000) / 1000, h: 2, up: 8, down: 20, halfWidth: 9, edge: 10 },
+    { x: round(p.x), z: round(p.z), dirX: Math.round(p.tx * 1000) / 1000, dirZ: Math.round(p.tz * 1000) / 1000, h: 1.2, up: 8, down: 30, halfWidth: 9, edge: 10 },
   ];
   track.jumps = [{ path: 'main', s: JUMP_S, note: 'Dirt crest' }];
 }
