@@ -1,0 +1,13 @@
+# Credits
+
+## 3D models
+
+**Rally Car 01** — `assets/cars/rally-car-01.glb`
+
+"Rally Car 01" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+- Licence: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+- Source: https://vinish.dev/free-3d-models/low-poly-cars#rally-car-01
+- The file is kept unchanged. Any changes (liveries, hidden number board, steering pivots) are applied in code at load time.
+
+This credit must also appear on the in-game Credits screen.
