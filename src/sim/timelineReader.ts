@@ -122,7 +122,13 @@ export function standingsAt(tl: RaceTimeline, t: number): Standing[] {
       r.gap = null;
     } else if (t > tl.startTime + 1) {
       const p = sampleCar(tl, t, r.car, s).progress;
-      r.gap = Math.max(0, t - firstReachAt(tl, p));
+      if (p >= 0) r.gap = Math.max(0, t - firstReachAt(tl, p));
+      else {
+        // Still on the start run (before the line, where no split times are
+        // kept): the distance to the leader at the leader's speed.
+        const lead = sampleCar(tl, t, rows[0].car, blank());
+        r.gap = Math.max(0, (lead.progress - p) / Math.max(5, lead.speed));
+      }
     }
   });
   return rows.map(({ key: _k, ...r }) => r);
