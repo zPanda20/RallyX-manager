@@ -46,7 +46,7 @@ Drop the PNG on the livery preview page (`npm run dev`, then `/livery-preview.ht
 | `image` | PNG in `liveries/`. Optional: without it the game draws the two-colour fallback. |
 | `team` / `driver` | Who it belongs to. A driver's own livery wins over their team's. |
 | `paint`, `paint2` | Fallback colours: shown through transparent pixels, and the two colours of the generated design. |
-| `number.plate` | `white`, `black`, `yellow` or `none` (number straight on the paint, with a dark outline). |
+| `number.plate` | `white`, `black`, `yellow`, `none` (number straight on the paint, with a dark outline), or a hex colour such as `#F7F5F0`. |
 | `number.color` | Number colour. Defaults to black on white/yellow plates, white otherwise. |
 
 The race number itself isn't in the livery. It's drawn at runtime, so one livery can carry any number.

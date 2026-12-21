@@ -7,7 +7,8 @@ import { DOOR_PLATE, PLATE_ASPECT, ROOF_PLATE } from './layout';
  * plates (both doors and the roof). One livery can carry any number.
  */
 
-export type PlateStyle = 'white' | 'black' | 'yellow' | 'none';
+/** A named plate, 'none', or any CSS hex colour for the plate background. */
+export type PlateStyle = 'white' | 'black' | 'yellow' | 'none' | `#${string}`;
 
 export interface NumberStyle {
   /** Number colour, CSS. Defaults depend on the plate. */
@@ -16,12 +17,12 @@ export interface NumberStyle {
   plate?: PlateStyle;
 }
 
-const PLATE_BG: Record<Exclude<PlateStyle, 'none'>, string> = {
+const PLATE_BG: Record<'white' | 'black' | 'yellow', string> = {
   white: '#f4f4f1',
   black: '#111214',
   yellow: '#ffd21f',
 };
-const DEFAULT_NUMBER: Record<PlateStyle, string> = {
+const DEFAULT_NUMBER: Record<'white' | 'black' | 'yellow' | 'none', string> = {
   white: '#111214',
   black: '#f4f4f1',
   yellow: '#111214',
@@ -37,13 +38,15 @@ export function drawNumberPlate(
   style: NumberStyle = {},
 ) {
   const plate = style.plate ?? 'white';
-  const color = style.color ?? DEFAULT_NUMBER[plate];
+  const hex = plate.startsWith('#');
+  const background = hex ? plate : plate === 'none' ? '' : PLATE_BG[plate as keyof typeof PLATE_BG];
+  const color = style.color ?? (hex ? contrastingInk(plate) : DEFAULT_NUMBER[plate as keyof typeof DEFAULT_NUMBER]);
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   ctx.clearRect(0, 0, w, h);
   if (plate !== 'none') {
     const r = h * 0.12;
-    ctx.fillStyle = PLATE_BG[plate];
+    ctx.fillStyle = background;
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, r);
     ctx.fill();
@@ -72,6 +75,13 @@ export function drawNumberPlate(
   }
   ctx.fillStyle = color;
   ctx.fillText(text, w / 2, h * 0.54);
+}
+
+/** Black or white, whichever reads better on a hex background. */
+function contrastingInk(hexColour: string): string {
+  const n = parseInt(hexColour.slice(1, 7).padEnd(6, '0'), 16);
+  const lum = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  return lum > 140 ? DEFAULT_NUMBER.white : DEFAULT_NUMBER.black;
 }
 
 export class NumberPlates {

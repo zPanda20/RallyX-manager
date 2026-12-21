@@ -188,7 +188,14 @@ async function applySelection(fromColours = false) {
     } else {
       paintInput.value = l.paint;
       paint2Input.value = l.paint2;
-      plateSelect.value = l.number.plate ?? 'white';
+      const plate = l.number.plate ?? 'white';
+      if (![...plateSelect.options].some((o) => o.value === plate)) {
+        const o = document.createElement('option');
+        o.value = plate;
+        o.textContent = plate;
+        plateSelect.append(o);
+      }
+      plateSelect.value = plate;
       numberColor.value = l.number.color ?? (l.number.plate === 'black' || l.number.plate === 'none' ? '#f4f4f1' : '#111214');
     }
     current = l;
