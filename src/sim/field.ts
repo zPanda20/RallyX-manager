@@ -31,6 +31,20 @@ export function aiCalls(driver: DriverDef, rng: () => number): RaceCalls {
   return { joker: 'mid' };
 }
 
+/**
+ * A seeded selection of drivers for one race (until the event format picks
+ * heats from rankings in milestone 5).
+ */
+export function pickField(drivers: DriverDef[], count: number, seed: number): DriverDef[] {
+  const rng = createRng(seed ^ 0x5bd1e995);
+  const pool = [...drivers];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.min(count, pool.length));
+}
+
 /** A grid of the given drivers in a seeded random order, with AI calls. */
 export function drawGrid(drivers: DriverDef[], seed: number): Entry[] {
   const rng = createRng(seed ^ 0x9e3779b9);

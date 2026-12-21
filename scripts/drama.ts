@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { Track } from '../src/track/track';
 import type { TrackDef } from '../src/track/trackTypes';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
-import { drawGrid, DRIVERS } from '../src/sim/field';
+import { drawGrid, DRIVERS, pickField } from '../src/sim/field';
 import { DRAMA, KNOBS } from '../src/sim/knobs';
 import { F, FRAME_STRIDE, type RaceTimeline } from '../src/sim/types';
 
@@ -21,7 +21,7 @@ const ctx = createSimContext(new Track(def));
 const stats = { overtakes: 0, leadChangeRaces: 0, leadChanges: 0, incidentRaces: 0, contacts: 0, mistakes: 0, margins: [] as number[], jokerLeadSwaps: 0, winnerFromGrid: [] as number[], time: 0 };
 const t0 = performance.now();
 for (let seed = 1; seed <= races; seed++) {
-  const entries = drawGrid(DRIVERS, seed);
+  const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
   const tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);
   const count = (t: string) => tl.events.filter((e) => e.type === t).length;
   stats.overtakes += count('overtake');

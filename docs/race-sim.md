@@ -6,9 +6,9 @@ The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSi
 
 ## The field
 
-`data/teams.json` holds placeholder names until Luke picks real ones:
-- the five teams that have liveries
+`data/teams.json` holds the 17 teams that have liveries. Team names come from the liveries; the drivers are placeholders until Luke picks real ones:
 - two fictional drivers per team, each with a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
+- `pickField(drivers, 10, seed)` picks a seeded 10-car field for each race; the event format in milestone 5 will replace this
 
 Liveries come from `resolveLivery`: the driver's own livery first, then the team's.
 

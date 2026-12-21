@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { Track } from '../src/track/track';
 import type { TrackDef } from '../src/track/trackTypes';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
-import { drawGrid, DRIVERS } from '../src/sim/field';
+import { drawGrid, DRIVERS, pickField } from '../src/sim/field';
 import { KNOBS } from '../src/sim/knobs';
 import type { RaceTimeline } from '../src/sim/types';
 
@@ -17,7 +17,7 @@ const laps = Number(process.argv[3] ?? 5);
 const def = JSON.parse(readFileSync(resolve(import.meta.dirname, '../tracks/track-01.json'), 'utf8')) as TrackDef;
 const track = new Track(def);
 const ctx = createSimContext(track);
-const entries = drawGrid(DRIVERS, seed);
+const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
 
 const t0 = performance.now();
 const tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);

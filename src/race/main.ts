@@ -5,7 +5,7 @@ import { loadCarTemplate } from '../car/carModel';
 import { RaceCar } from '../car/raceCar';
 import { resolveLivery } from '../livery/liveries';
 import { captureCanvas, castShadows, createStage } from '../render/stage';
-import { DRIVERS, TEAMS, drawGrid, teamOf } from '../sim/field';
+import { DRIVERS, TEAMS, drawGrid, pickField, teamOf } from '../sim/field';
 import { KNOBS } from '../sim/knobs';
 import { createSimContext, simulateRace } from '../sim/raceSim';
 import { leaderLap, sampleCar, standingsAt, type CarSample } from '../sim/timelineReader';
@@ -16,7 +16,7 @@ import type { TrackDef } from '../track/trackTypes';
 
 /**
  * Race view: simulates a race up front, then only plays the timeline back.
- * URL params: ?seed=1&laps=5&t=<seconds>&speed=1|2|4&cam=chase|heli&car=<index>&paused=1
+ * URL params: ?seed=1&laps=5&cars=10&t=<seconds>&speed=1|2|4&cam=chase|heli&car=<index>&paused=1
  */
 
 const params = new URLSearchParams(location.search);
@@ -31,6 +31,7 @@ const ctx = createSimContext(track);
 
 let seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e6));
 const laps = Number(params.get('laps') ?? 5);
+const carCount = Math.min(12, Number(params.get('cars') ?? 10));
 let entries: Entry[] = [];
 let tl: RaceTimeline;
 let cars: RaceCar[] = [];
@@ -49,7 +50,7 @@ async function newRace(s: number) {
   seed = s;
   $('loading').hidden = false;
   await new Promise((r) => setTimeout(r, 30));
-  entries = drawGrid(DRIVERS, seed);
+  entries = drawGrid(pickField(DRIVERS, carCount, seed), seed);
   const t0 = performance.now();
   tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);
   console.info(`race simulated in ${(performance.now() - t0).toFixed(0)} ms`);
