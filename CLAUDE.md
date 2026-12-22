@@ -1,12 +1,12 @@
 # Rallycross Manager — 3D Racing Sim (working title)
 
-> **Parallel work:** several Claude Code sessions build this at once, each in its own **lane**. Before doing anything, read `docs/OWNERSHIP.md` (which files your lane may edit, git workflow) and `docs/CONTRACTS.md` (the hand-offs between lanes, code in `src/contracts/`). Milestones 1–3 and tracks 1–2 are done and on `main`. Current lanes: **World** (tracks, sim, scenery, sound), **Broadcast** (milestone 4), **Series** (milestone 5), **Liveries** (Luke's livery chat).
+> **Parallel work:** several Claude Code sessions build this at once, each in its own **lane**. Before doing anything, read `docs/OWNERSHIP.md` (which files your lane may edit, git workflow) and `docs/CONTRACTS.md` (the hand-offs between lanes, code in `src/contracts/`). Milestones 1–3, tracks 1–2, the Series format engine and Broadcast parts 1–2 are on `main`. Current lanes: **World** (tracks, sim, scenery, sound), **Broadcast** (milestone 4), **Series** (milestone 5), **Liveries** (Luke's livery chat).
 
 Read this first. It records the decisions already made. Ask before changing anything marked **Decided**.
 
 ## The game in one paragraph
 
-A browser rallycross series sim with big fields (32+ drivers), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Every car uses the same rally car model. What makes each one different is a livery that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
+A browser rallycross series sim with huge fields (60–75-car events from 27 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Every car uses the same rally car model. What makes each one different is a livery that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
 
 ## Decided
 
@@ -14,12 +14,12 @@ A browser rallycross series sim with big fields (32+ drivers), mixed tarmac/grav
 |---|---|
 | Player role | Management mode: **pre-race calls only, then watch**. Spectator mode: watch only. No live input during a race. |
 | Players | **Single-player first.** Structure everything so a shared multiplayer room can be added later without a rewrite (see Architecture). |
-| Event format | **Big grids:** 8–12-car races, heats, a last-chance race, knockouts. |
+| Event format | **60–75-car events:** 4 heat rounds, quarter-finals, semi-finals, a Last Chance Qualifier and a 13-car final (see Event format). Races of up to 15 cars. |
 | Excitement | All of: **contact and bumping, joker lap drama, jumps and big slides, mechanical failures.** |
 | Simulation | **Hybrid:** scripted racing lines and pace, plus a light physics layer for contact, spins, slides and jumps. |
 | Pre-race calls | **Joker lap timing, driver aggression, car setup/tyres, start strategy.** |
 | Management depth | **Light:** pick a team, make race calls, watch, score points. Seasons only. No budget, upgrades or contracts in v1. |
-| Field | **32 drivers** (16 two-car teams), all fictional, with ratings. |
+| Field | **27 teams × 4 cars = 108 drivers**, all fictional, with ratings (`data/teams.json`). 60–75 of them enter each event. |
 | Car | **One model for every car:** `rally-car-01.glb` (vinish.dev, CC BY 4.0). Same car for everyone, so the racing is close. |
 | Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. |
 | Tracks | **3–4 hand-designed** fictional circuits, defined as data. |
@@ -137,19 +137,26 @@ No rubber-banding. The drama comes from close car parity (everyone has the same 
 - Results screen after each race. Event standings between rounds.
 - Playback controls: 1×/2×/4×, skip to result, replay last incident.
 
-## Event format (tunable numbers in `config/format.json`)
+## Event format (tunable numbers in `config/format.json` and `config/points.json`)
 
-For 32 drivers:
-1. **Heats:** 2 rounds × 4 races × 8 cars, 4 laps. Drivers are ranked by combined heat points.
-2. **Last Chance Race:** ranks 17–28 (12 cars), 4 laps. The top 4 go through. Ranks 29–32 are out.
-3. **Semi-finals:** ranks 1–16 plus the 4 from the Last Chance Race (20 cars) split into 2 semis of 10, 5 laps. The top 5 from each go through.
-4. **Final:** 10 cars, 6 laps.
+Full details: `docs/series.md` (the Series lane owns the format). In short, for 60–75 cars:
 
-That's 12 races per event. Grid slots come from the earlier rankings. Championship points per event come from the final and the semis (put the table in config). A season is 8 events across the 3–4 tracks (some tracks run twice, maybe in different weather).
+| Stage | Races | Who goes through |
+|---|---|---|
+| Heats 1–4 | Everyone once per round, races of 10–15 cars, 4 laps | Top 48 on event points |
+| Quarter-finals | 4 × 12 cars, 4 laps | Top 6 of each |
+| Semi-finals | 2 × 12 cars, 5 laps | Top 5 of each go straight to the final |
+| Last Chance Qualifier | 14 cars (next 5 from each semi + 4 best on event points not yet through), 4 laps | Top 3 |
+| Final | 13 cars, 6 laps | — |
+
+- **Event points** come from the heats (top 10 in each heat race score). **Championship points** come from the semis and the final.
+- That's 24–28 races per event. Races are capped at each track's `grid.slots`. Tracks have 12 today (World is raising them to 15), so for now heats run at up to 12 cars and the final has 12.
+- The engine works for any field from 16 cars upwards.
+- A season is 8 events across the available tracks (tracks repeat, in different weather).
 
 ## Management mode (light)
 
-- New season: pick one of the 16 teams.
+- New season: pick one of the 27 teams. You manage all four of its cars.
 - Before each of your drivers' races, set:
   - **Joker plan:** early / mid / late / reactive (take it when it gains clear air or covers a rival).
   - **Aggression:** clean / balanced / elbows-out.
@@ -181,7 +188,7 @@ Pick a track (or a full event), pick the weather, and watch. You can also pick "
 
 ## Performance (laptop browser)
 
-- Up to 12 cars on track, about 2.7k triangles each.
+- Up to 15 cars on track, about 2.7k triangles each.
 - Pooled particles for dust, spray, smoke and sparks. A soft shadow blob or a single shadow-casting light.
 - 60 fps on a mid-range laptop at 1080p.
 - Load the car once and clone it per driver, sharing the geometry, with a livery material per car.
@@ -193,7 +200,7 @@ Pick a track (or a full event), pick the weather, and watch. You can also pick "
 2. **First track + core sim.** Track data format and one track. Scripted racing lines, 10 AI cars, laps, joker, timeline output and a simple chase cam for playback.
 3. **Physics and drama.** Rapier contact, spins, jumps, slides, failures, starts and effects. Build the `npm run drama` harness and tune to the targets.
 4. **Broadcast.** AI director, camera set, replays, overlays, playback speeds.
-5. **The series.** Event format, 32 drivers and 16 teams with fictional names and ratings, a season, management calls, spectator mode, save/load.
+5. **The series.** Event format (60–75-car events), 27 four-car teams with fictional names and ratings, a season, management calls, spectator mode, save/load.
 6. **Content and polish.** Tracks 2–4, weather, scenery, sound (engine drone, crowd, impacts), the credits screen.
 
 After each milestone, commit and push. Post screenshots or a short clip of the race view where you can.
