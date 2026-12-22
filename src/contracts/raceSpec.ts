@@ -43,7 +43,10 @@ export interface RaceSpec {
 
 export interface RaceOutcome {
   specId: string;
-  /** In entry order (results[i].car === i). Same type the sim returns. */
+  /**
+   * In entry order (results[i].car === i); `position` is the finishing place.
+   * The sim's RaceTimeline.results is in finishing order instead, so sort by `car` before filling this in.
+   */
   results: CarResult[];
   /** True if the viewer skipped to the result instead of watching to the end. */
   skipped: boolean;
