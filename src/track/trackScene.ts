@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
+import { buildBackdrop } from './backdrop';
 import { FlatBuilder } from './flatBuilder';
 import { buildLandmarks } from './landmarks';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
@@ -657,7 +658,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const tz0 = Math.min(bz0 - 300, ez0 - 150);
     const tz1 = Math.max(bz1 + 300, ez1 + 150);
     // Same density as around a bare track, however big the dressed area is.
-    const tries = Math.round((9000 * (tx1 - tx0) * (tz1 - tz0)) / ((bx1 - bx0 + 760) * (bz1 - bz0 + 600)));
+    const tries = Math.round((9000 * (theme.forest?.trees ?? 1) * (tx1 - tx0) * (tz1 - tz0)) / ((bx1 - bx0 + 760) * (bz1 - bz0 + 600)));
     const blocked = scenery.buildings.map((b) => ({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }));
     for (let k = 0; k < tries; k++) {
       const x = tx0 + rng() * (tx1 - tx0);
@@ -667,16 +668,17 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
       if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) || patchAt(x, z)) continue;
       const clump = 0.5 + 0.5 * Math.sin(x / 37 + 2) * Math.cos(z / 29 - 1);
+      // Thick forest has no bare patches between the clumps.
       const r = rng();
-      if (rd > 26 && r < 0.22 * clump * theme.treeDensity) trees.push(new THREE.Vector3(x, groundAt(x, z), z));
-      else if (r > 0.86) bushes.push(new THREE.Vector3(x, groundAt(x, z), z));
+      if (rd > 26 && r < 0.22 * (theme.forest ? 0.4 + 0.6 * clump : clump) * theme.treeDensity) trees.push(new THREE.Vector3(x, groundAt(x, z), z));
+      else if (r > (theme.forest ? 0.95 : 0.86)) bushes.push(new THREE.Vector3(x, groundAt(x, z), z));
     }
     // Cones for conifers; a flattened round crown on a short trunk for pines and oaks.
     const round = trees.filter((_, i) => hash2(i, 77) < theme.roundTrees);
     const cones = trees.filter((_, i) => hash2(i, 77) >= theme.roundTrees);
     trees.length = 0;
     trees.push(...cones);
-    const treeGeo = new THREE.ConeGeometry(2.1, 7, 6);
+    const treeGeo = new THREE.ConeGeometry(2.1, 7, 6, 1, !!theme.forest); // no undersides where there are this many
     treeGeo.translate(0, 4.2, 0);
     treeGeo.scale(1, theme.treeHeight ?? 1, 1);
     const trunkless = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 });
@@ -726,6 +728,34 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     group.add(treeMesh, crownMesh, trunkMesh, bushMesh);
   }
 
+  // --- Forest on the hills beyond the trees above: big plain cones, no shadows ------------
+  if (theme.forest) {
+    const { far, reach } = theme.forest;
+    const frng = createRng(2207);
+    const geo = new THREE.ConeGeometry(4.4, 17, 5, 1, true);
+    geo.translate(0, 7.5, 0);
+    const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 }), far);
+    const m4 = new THREE.Matrix4();
+    const [cx, cz] = [(ex0 + ex1) / 2, (ez0 + ez1) / 2];
+    const [hx, hz] = [(ex1 - ex0) / 2 + 200, (ez1 - ez0) / 2 + 160];
+    let n = 0;
+    for (let k = 0; k < far * 2 && n < far; k++) {
+      // Thinner further out.
+      const a = frng() * Math.PI * 2;
+      const edge = Math.min(hx / Math.max(1e-6, Math.abs(Math.cos(a))), hz / Math.max(1e-6, Math.abs(Math.sin(a))));
+      const d = edge + frng() * (reach - edge);
+      const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
+      if (paved(x, z, 10)) continue;
+      const s = 0.7 + frng() * 0.7;
+      m4.makeScale(s, s * (0.85 + frng() * 0.4), s).setPosition(x, groundAt(x, z), z);
+      inst.setMatrixAt(n, m4);
+      inst.setColorAt(n++, new THREE.Color(theme.trees[Math.floor(frng() * theme.trees.length)]));
+    }
+    inst.count = n;
+    inst.name = 'FarForest';
+    group.add(inst);
+  }
+
   // --- Distant hills ----------------------------------------------------------------------
   {
     const fb = new FlatBuilder();
@@ -754,6 +784,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     m.name = 'DistantHills';
     group.add(m);
   }
+
+  buildBackdrop(group, scenery.mountain, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
 
   return { group, groundAt, roadHeightAt };
 }

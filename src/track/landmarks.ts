@@ -59,7 +59,7 @@ export class Site {
     return new Site(f, this.fb);
   }
   /** A box centred on (u, v), `du` long and `dv` deep, its bottom at height y. */
-  box(u: number, v: number, y: number, du: number, dv: number, h: number, colour: string, top?: string) {
+  box(u: number, v: number, y: number, du: number, dv: number, h: number, colour: THREE.ColorRepresentation, top?: THREE.ColorRepresentation) {
     const [x, z] = this.at(u, v);
     this.fb.box(x, y, z, this.yaw, dv, h, du, colour, top);
   }
@@ -173,7 +173,31 @@ export function buildLandmarks(
       for (const u of [0.8, 3.3]) for (const v of [0, 2.4]) site.box(u, v, y, 1.2, 0.5, 1.2, '#1d1d1d');
       site.beam(3.6, 1.2, y + 1.6, 6, 1.2, y + 0.8, 0.35, YELLOW);
       site.box(6.3, 1.2, y + 0.2, 0.8, 2.8, 0.9, '#d9a510');
-    } else if (l.style === 'water') {
+    } else if (l.style === 'bleachers') {
+      bleachers(site, l.length, l.tiers ?? 9, ground, crowd, rng);
+    } else if (l.style === 'flags') {
+      // Tall feather flags in a row, leaning a little in the wind.
+      const cloth = ['#12606b', '#12606b', '#17808a', '#1b3f73'];
+      for (let u = 0, k = 0; u <= l.length; u += 9, k++) {
+        const y = ctx.groundAt(...site.at(u, 0));
+        const lean = 0.35 + hash2(k, 7) * 0.5;
+        site.beam(u, 0, y - 0.3, u + lean, 0, y + 6.2, 0.09, '#d5d7d8');
+        const c = cloth[k % cloth.length];
+        const q = (o: number, h: number): V3 => site.p(u + lean * (h / 6.2) + o, 0, y + h);
+        fb.quad(q(0.05, 1.7), q(1.05, 1.9), q(1.15, 5.4), q(0.05, 6.1), c);
+        fb.quad(q(0.3, 3), q(0.85, 3), q(0.85, 3.6), q(0.3, 3.6), '#e9d9a0');
+      }
+    } else if (l.style === 'screen') {
+      // The big black screen on the bank, on a scaffold, facing the track.
+      const g = ground(0, l.length);
+      const top = g.hi + 2.2;
+      for (const u of [0.4, l.length / 2, l.length - 0.4]) for (const v of [0.3, depth - 0.3]) site.box(u, v, g.lo - 0.5, 0.25, 0.25, top - g.lo + 0.5, '#6d7277');
+      site.box(l.length / 2, depth / 2, top, l.length, depth, l.length * 0.6, '#1c1e21', '#2a2d31');
+      site.box(l.length / 2, -0.08, top + 0.5, l.length - 1, 0.12, l.length * 0.6 - 1, '#2f5f86');
+    } else if (l.style === 'round-tower') roundTower(site, l.length, depth, ground);
+    else if (l.style === 'white-hall') whiteHall(site, l.length, depth, ground);
+    else if (l.style === 'mast') mast(site, l.length, ground);
+    else if (l.style === 'water') {
       // The stream itself: a strip of water between low stone walls. `points` is its course.
       const pts = l.points ?? [];
       for (let k = 0; k + 1 < pts.length; k++) {
@@ -346,6 +370,149 @@ function scaffoldStand(s: Site, length: number, tiers: number, ground: Ground, c
   for (let u = 0, k = 0; u < length - 5; u += 7, k++) s.box(u + 3.5, -0.25, front - 2.2, 6.6, 0.08, 1.05, cloth[k % cloth.length]);
 }
 
+/** An open concrete stand: rows of blue seats between white walls, stairs every 12 m, no roof. */
+function bleachers(s: Site, length: number, tiers: number, ground: Ground, crowd: CrowdSpot[], rng: () => number) {
+  const pitch = 0.95;
+  const rise = 0.42;
+  const depth = tiers * pitch;
+  const g = ground(0, length, 0, depth);
+  const lo = g.lo - 0.5;
+  const front = ground(0, length, 0, 1).hi + 0.9;
+  const bay = length / Math.max(1, Math.round(length / 12));
+  for (let t = 0; t < tiers; t++) {
+    const y = front + t * rise;
+    const v = t * pitch + pitch / 2;
+    s.box(length / 2, v, lo, length, pitch, y - lo, '#d9d6cd', '#c9c6bd');
+    for (let u = 0; u < length - 0.1; u += bay) s.box(u + bay / 2, v + 0.15, y, bay - 1.5, 0.45, 0.34, t % 2 ? '#1f62b4' : '#2a70c4');
+    for (let u = 1; u < length - 0.8; u += 0.62) {
+      if (u % bay < 0.9 || u % bay > bay - 0.9 || rng() < 0.6) continue;
+      const [x, z] = s.at(u, v);
+      crowd.push({ x, y: y + 0.1, z, yaw: s.yaw });
+    }
+  }
+  const top = front + tiers * rise;
+  s.box(length / 2, -0.12, lo, length + 0.6, 0.25, front - lo + 0.7, WHITE);
+  s.box(length / 2, depth + 0.15, lo, length + 0.6, 0.3, top - lo + 0.9, '#e6e3da', WHITE);
+  // Stepped end walls.
+  for (const u of [-0.15, length + 0.15]) for (let t = 0; t < tiers; t += 2) s.box(u, (t + 1) * pitch, lo, 0.3, pitch * 2, front + t * rise + 1 - lo, WHITE);
+}
+
+/** The round tower at Trois-Rivières: a wide cream drum under a dark skirt roof, a narrower glazed drum and a pointed roof on top. */
+function roundTower(s: Site, length: number, depth: number, ground: Ground) {
+  const g = ground(0, length);
+  const N = 20;
+  const R = Math.min(length, depth) / 2;
+  const [uc, vc] = [length / 2, depth / 2];
+  const at = (k: number, r: number, y: number): V3 => s.p(uc + Math.cos((k / N) * 2 * Math.PI) * r, vc + Math.sin((k / N) * 2 * Math.PI) * r, y);
+  /** One ring of the tower, from radius r0 at y0 to r1 at y1. */
+  const ring = (r0: number, y0: number, r1: number, y1: number, colour: (k: number) => string) => {
+    for (let k = 0; k < N; k++) s.fb.quad(at(k, r0, y0), at(k + 1, r0, y0), at(k + 1, r1, y1), at(k, r1, y1), colour(k));
+  };
+  const cream = (k: number) => (k % 2 ? '#e3d9c3' : '#ddd2ba');
+  const slate = (k: number) => (k % 2 ? '#3a3b3f' : '#424348');
+  const trim = () => '#f3efe4';
+  /** A band of windows: panes in red frames between cream piers. */
+  const windows = (r: number, y: number, h: number, frame: string) => {
+    for (let k = 0; k < N; k++) {
+      if (k % 2) continue;
+      s.fb.quad(at(k - 0.02, r + 0.06, y - 0.15), at(k + 1.02, r + 0.06, y - 0.15), at(k + 1.02, r + 0.06, y + h + 0.15), at(k - 0.02, r + 0.06, y + h + 0.15), frame);
+      s.fb.quad(at(k + 0.12, r + 0.12, y), at(k + 0.88, r + 0.12, y), at(k + 0.88, r + 0.12, y + h), at(k + 0.12, r + 0.12, y + h), GLASS);
+    }
+  };
+  const [r1, r2] = [R * 0.94, R * 0.7];
+  const y = g.hi;
+  ring(r1, g.lo - 0.5, r1, y + 11, cream);
+  for (const h of [1.2, 4.8, 8.2]) windows(r1, y + h, 1.8, '#a8322c');
+  ring(r1 + 0.15, y + 3.9, r1 + 0.15, y + 4.3, trim);
+  // The skirt roof, the upper drum, the pointed roof.
+  ring(R + 0.7, y + 10.7, R + 0.7, y + 11.2, trim);
+  ring(R + 0.7, y + 11.2, r2, y + 13.6, slate);
+  ring(r2, y + 13.4, r2, y + 17.2, cream);
+  windows(r2, y + 14.5, 1.7, '#5a4a3c');
+  ring(r2 + 0.9, y + 16.9, r2 + 0.9, y + 17.3, trim);
+  ring(r2 + 0.9, y + 17.3, 0.2, y + 22, slate);
+  s.box(uc, vc, y + 21.8, 0.2, 0.2, 2.6, '#d5d7d8');
+}
+
+/** The blocky white building on the back straight: long white boxes with groups of red windows, a taller entrance block with red panels, and flags on the roof. */
+function whiteHall(s: Site, length: number, depth: number, ground: Ground) {
+  const g = ground(0, length);
+  const y = g.hi;
+  // Its front never sees the sun, so its white is lifted to still read as white in the shade.
+  const lit = (c: string) => new THREE.Color(c).multiplyScalar(1.6);
+  const wall = lit('#eeeeea');
+  const red = lit('#b3262b');
+  /** A white block between u0 and u1, `set` m back from the front, with a parapet. */
+  const block = (u0: number, u1: number, set: number, h: number) => {
+    const [um, w] = [(u0 + u1) / 2, u1 - u0];
+    s.box(um, (set + depth) / 2, g.lo - 0.5, w, depth - set, y - g.lo + 0.5 + h, wall, '#b9bbbb');
+    s.box(um, set - 0.05, y + h - 0.7, w + 0.2, 0.3, 0.9, lit('#f8f8f5'));
+    s.box(um, set - 0.08, y + 3.9, w, 0.16, 0.3, lit('#c9cac7'));
+  };
+  const windows = (u0: number, u1: number, set: number, h: number, step: number) => {
+    for (let u = u0 + step / 2; u < u1 - 1; u += step) {
+      s.box(u, set - 0.05, y + h, step * 0.62, 0.2, 1.7, red);
+      for (const o of [-0.16, 0.16]) s.box(u + o * step, set - 0.12, y + h + 0.2, step * 0.24, 0.2, 1.3, GLASS);
+    }
+  };
+  const [a, b, c, d] = [length * 0.4, length * 0.54, length * 0.7, length * 0.86];
+  // Left wing, entrance block, middle, a lower wing and a square end block.
+  block(0, a, 1.5, 8.6);
+  windows(1, a - 1, 1.5, 5.2, 5.2);
+  windows(1, a - 1, 1.5, 1.2, 5.2);
+  s.box(a * 0.3, 1.35, y + 7.2, a * 0.3, 0.2, 1.1, DARK);
+  block(a, b, 0, 12);
+  for (const u of [a + 1.2, b - 1.2]) s.box(u, -0.06, y, 1.7, 0.2, 11, red);
+  s.box((a + b) / 2, -0.1, y + 8, (b - a) * 0.6, 0.2, 2, DARK);
+  s.box((a + b) / 2, -0.1, y + 0.2, (b - a) * 0.55, 0.2, 5.6, GLASS);
+  block(b, c, 2.5, 9.6);
+  windows(b + 0.5, c - 0.5, 2.5, 5.4, 4.6);
+  block(c, d, 1, 6.4);
+  windows(c + 0.5, d - 0.5, 1, 1.4, 5);
+  block(d, length, 0, 9.6);
+  windows(d + 0.5, length - 0.5, 0, 5.6, 4.4);
+  // Air handling on the roofs.
+  for (const [u, h] of [[a * 0.35, 8.6], [a * 0.7, 8.6], [(c + d) / 2, 6.4]]) s.box(u, depth * 0.6, y + h, 4, 3, 1.5, '#a4a8ab');
+  // Flags on the entrance block: Canada's red, white and red, and Quebec's blue with a white cross.
+  const flag = (u: number, canada: boolean) => {
+    const top = y + 18;
+    s.box(u, 1.2, y + 12, 0.14, 0.14, 6.2, '#d5d7d8');
+    if (canada) {
+      s.box(u + 1.5, 1.2, top - 1.6, 2.8, 0.06, 1.5, '#f4f4f1');
+      for (const o of [0.45, 2.55]) s.box(u + o, 1.2, top - 1.6, 0.7, 0.1, 1.5, '#d8232a');
+      s.box(u + 1.5, 1.2, top - 1.2, 0.6, 0.1, 0.7, '#d8232a');
+    } else {
+      s.box(u + 1.4, 1.2, top - 1.6, 2.6, 0.06, 1.5, '#1f4f9e');
+      s.box(u + 1.4, 1.2, top - 1.0, 2.6, 0.1, 0.3, '#f4f4f1');
+      s.box(u + 1.4, 1.2, top - 1.6, 0.3, 0.1, 1.5, '#f4f4f1');
+    }
+  };
+  flag(a + 2, false);
+  flag(b - 5, true);
+}
+
+/** A tall steel lattice mast with aerials. */
+function mast(s: Site, w: number, ground: Ground) {
+  const y = ground(0, w, 0, w).lo - 0.5;
+  const H = 46;
+  const steel = '#8b9094';
+  const n = 12;
+  // Half-width at a share of the height.
+  const hw = (f: number) => (w / 2) * (1 - 0.72 * f);
+  const c = w / 2;
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (let k = 0; k < n; k++) {
+    const [f0, f1] = [k / n, (k + 1) / n];
+    for (let i = 0; i < 4; i++) {
+      const [[a, b], [d, e]] = [corners[i], corners[(i + 1) % 4]];
+      s.beam(c + a * hw(f0), c + b * hw(f0), y + f0 * H, c + a * hw(f1), c + b * hw(f1), y + f1 * H, 0.2, steel);
+      s.beam(c + a * hw(f0), c + b * hw(f0), y + f0 * H, c + d * hw(f1), c + e * hw(f1), y + f1 * H, 0.1, steel);
+      s.beam(c + a * hw(f1), c + b * hw(f1), y + f1 * H, c + d * hw(f1), c + e * hw(f1), y + f1 * H, 0.1, steel);
+    }
+  }
+  for (const [h, o] of [[H - 3, 0.9], [H - 5, -0.9], [H - 13, 1.1]]) s.box(c + o, c, y + h, 0.5, 0.5, 2.6, '#e4e6e7');
+}
+
 /** The modern Formula 1 pits up on the hill behind: long, grey, with a white wave of roofs and red stair towers. */
 function modernPits(s: Site, length: number, depth: number, ground: Ground) {
   const seg = 24;
@@ -393,7 +560,7 @@ const PAINT: Record<string, string> = { red: RED, yellow: YELLOW, black: '#26272
 /**
  * Barriers beside a route: `tyres` are painted tyre stacks two deep in long
  * blocks of colour, `concrete` is a white block wall (with sponsor cloths if
- * `banners`), `pitwall` is a wall with a green fence on top, `shared` is the one
+ * `banners`), `blocks` are red and white plastic blocks end to end, `pitwall` is a wall with a green fence on top, `shared` is the one
  * wall between two roads side by side (`gap` is half the room between them), its
  * far end capped with a tyre stack, `armco` is three steel rails with the top one painted, and `none` just leaves the default wall out.
  */
@@ -466,7 +633,13 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
       if (ok && prev) {
         const [ya, yb] = [ctx.groundAt(prev[0], prev[1]), ctx.groundAt(q[0], q[1])];
         const shade = k % 2 ? CONCRETE : '#c6c3bb';
-        fb.wall(prev[0], prev[1], ya, q[0], q[1], yb, 1.05, 0.55, shade, CONCRETE_TOP);
+        if (b.style === 'blocks') {
+          // One block per step: a wide foot, a narrower top, and a gap to the next.
+          const c = (b.colours ?? ['red', 'white']).map((v) => PAINT[v] ?? v)[k % (b.colours?.length ?? 2)];
+          const e: [number, number] = [prev[0] + (q[0] - prev[0]) * 0.96, prev[1] + (q[1] - prev[1]) * 0.96];
+          fb.wall(prev[0], prev[1], ya, e[0], e[1], yb, 0.32, 0.62, c, c);
+          fb.wall(prev[0], prev[1], ya + 0.32, e[0], e[1], yb + 0.32, 0.6, 0.36, c, c, 0);
+        } else fb.wall(prev[0], prev[1], ya, q[0], q[1], yb, 1.05, 0.55, shade, CONCRETE_TOP);
         const d = Math.hypot(q[0] - prev[0], q[1] - prev[1]) || 1;
         // Unit vector from the wall towards the road.
         const [nx, nz] = [((q[1] - prev[1]) / d) * sign, (-(q[0] - prev[0]) / d) * sign];
@@ -475,6 +648,15 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
           for (const f of [0.31, -0.31]) {
             const [ox, oz] = [nx * f, nz * f];
             fb.wall(prev[0] + ox, prev[1] + oz, ya + 0.14, q[0] + ox, q[1] + oz, yb + 0.14, 0.78, 0.05, c, c, 0);
+          }
+        }
+        if (b.fence) {
+          // A wire fence 2 m further back: posts, and three wires.
+          const [f0, f1] = [path.pointAt(s - 2, lat + sign * 2), path.pointAt(s, lat + sign * 2)];
+          if (ctx.drivableDist(f1[0], f1[1]) > 1.5 && ctx.drivableDist(f0[0], f0[1]) > 1.5) {
+            const [g0, g1] = [ctx.groundAt(f0[0], f0[1]), ctx.groundAt(f1[0], f1[1])];
+            if (k % 2 === 0) fb.box(f1[0], g1 - 0.3, f1[1], 0, 0.08, 2.9, 0.08, '#a9adb0');
+            for (const h of [0.9, 1.7, 2.5]) fb.wall(f0[0], f0[1], g0 + h, f1[0], f1[1], g1 + h, 0.035, 0.03, '#b4b8bb', '#b4b8bb', 0);
           }
         }
         if (b.style === 'pitwall') {
