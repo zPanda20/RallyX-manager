@@ -5,6 +5,8 @@ body.race { height: 100vh; overflow: hidden; margin: 0; font-family: system-ui, 
   background: rgba(10, 12, 16, 0.88); border-radius: 6px; overflow: hidden; color: #fff; font-weight: 600; font-size: 0.9rem; }
 #topbar > div { padding: 6px 14px; }
 #race-name { background: #c8262c; letter-spacing: 0.04em; text-transform: uppercase; }
+#event-name { background: #232a33; }
+#weather { background: #3a4757; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.06em; line-height: 1.6; }
 #lap { font-variant-numeric: tabular-nums; }
 #clock { color: #b9c2cc; font-variant-numeric: tabular-nums; border-left: 1px solid #333; }
 
@@ -42,11 +44,13 @@ body.race { height: 100vh; overflow: hidden; margin: 0; font-family: system-ui, 
 #ticker li.lead b { color: #6aa9ff; }
 #ticker li.overtake b { color: #7cd17c; }
 
-#controls { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+#controls { width: max-content; white-space: nowrap; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
   background: rgba(10, 12, 16, 0.8); padding: 6px; border-radius: 8px; }
 #controls button { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 #controls button.active { background: #3a4757; border-color: #6aa9ff; }
 #controls select { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 5px 6px; }
+#quick-race { display: contents; }
+#quick-race[hidden] { display: none; }
 #controls .sep { width: 1px; height: 22px; background: #39424d; margin: 0 4px; }
 
 #results { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 10, 14, 0.55); }
