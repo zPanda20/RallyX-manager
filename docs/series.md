@@ -70,7 +70,8 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 | `season.html?slot=1` | Event hub, pre-race calls, race results and standings |
 
 - **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
-- **Skip rest of event** uses those same calls for your drivers without asking.
+- **Your entries** show on the event hub before the first race, with buttons to add cars when fewer than 2 got in.
+- **Skip round** runs the rest of a heat or the quarter-finals. **Skip rest of event** runs everything. Both use those same calls for your drivers without asking.
 - **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
 - **Skipped races** run in a Web Worker (`simWorker.ts`).
 - The pages live in `src/series/ui/`, with their styles in `series.css`.

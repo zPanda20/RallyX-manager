@@ -46,8 +46,19 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 .panel.scroll { overflow-x: auto; }
 .columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .schedule { display: grid; gap: 12px; }
-.stage h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1rem; padding: 10px 16px; background: var(--raised); }
-.stage h2 small { font-weight: 500; font-size: 0.85rem; color: var(--muted); }
+.stage summary { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; background: var(--raised); cursor: pointer; list-style: none; }
+.stage summary::-webkit-details-marker { display: none; }
+.stage summary::before { content: '▸'; color: var(--muted); width: 0.8em; }
+.stage[open] summary::before { content: '▾'; }
+.stage summary:hover { background: #28313b; }
+.stage h2 { font-size: 1rem; }
+.stage summary small { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
+.entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 14px 18px; margin-bottom: 20px; border-left: 5px solid var(--line); }
+.entry.needs { border-left-color: var(--yellow); }
+.entry h2 { font-size: 1.05rem; }
+.entry p { color: var(--muted); }
+.entry .names { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 8px; font-weight: 600; }
+.entry .add { display: flex; flex-wrap: wrap; gap: 8px; }
 .race { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 46px; padding: 6px 12px 6px 16px; border-top: 1px solid var(--line); }
 .race.next { background: #2a2113; }
 .race.next > b { color: var(--yellow); }
@@ -73,7 +84,7 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 .series tr.cut span { display: block; padding: 4px 14px; background: #33290f; color: var(--yellow); font-size: 0.82rem; font-weight: 700; }
 .series td.wide { color: var(--muted); }
 .driver { display: inline-flex; align-items: center; gap: 8px; }
-.driver .no { color: var(--muted); min-width: 1.4em; text-align: right; font-weight: 500; }
+.driver .no { color: var(--muted); min-width: 1.9em; text-align: right; font-weight: 500; }
 .up { color: var(--green); } .down { color: #ff8a80; } .same { color: var(--muted); }
 .pen { color: #ff8a80; font-size: 0.84rem; margin-right: 6px; }
 

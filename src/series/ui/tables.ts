@@ -30,19 +30,17 @@ const cutAfter = (after: number, position: number, label: string) => (position =
 
 export function heatRankingTable(s: SeasonRecord, e: EventState): HTMLElement {
   const mine = new Set(playerDrivers(s));
-  const { direct, lcrSize } = e.shape;
   return table(
     [POS, { label: 'Driver' }, ...e.stages.filter((x) => x.round === 'heat').map((x) => ({ label: x.name.replace('Heat ', 'H'), cls: NUM })), { label: 'Pts', cls: NUM }],
     e.heatRanking.map((r) => ({
       mine: mine.has(r.driverId),
-      cut: r.rank === 1 ? 'To the semi-finals'
-        : lcrSize ? (cutAfter(direct, r.rank, 'To the Last Chance Race') ?? cutAfter(direct + lcrSize, r.rank, 'Out')) : undefined,
+      cut: r.rank === 1 ? 'To the quarter-finals' : cutAfter(e.shape.quarterCars, r.rank, 'Out'),
       cells: [r.rank, driverCell(s, r.driverId), ...r.rounds.map((x) => (x === null ? '–' : x.dnf ? 'DNF' : `P${x.position}`)), h('b', {}, r.points)],
     })),
   );
 }
 
-const REACHED: Record<Reached, string> = { final: 'Final', semi: 'Semi-final', lcr: 'Last Chance', heats: 'Heats' };
+const REACHED: Record<Reached, string> = { final: 'Final', lcq: 'Last Chance', semi: 'Semi-final', quarter: 'Quarter-final', heats: 'Heats' };
 
 export function classificationTable(s: SeasonRecord, rows: Classified[]): HTMLElement {
   const mine = new Set(playerDrivers(s));
@@ -66,16 +64,24 @@ export function standingsTable(s: SeasonRecord, st: SeasonState, kind: 'drivers'
   })));
 }
 
-/** What a finishing position in this race leads to. */
-function advance(race: RacePlan, e: EventState): { places: number; label: string } | null {
-  if (race.round === 'lcr') return { places: e.shape.lcrAdvance, label: 'Through to the semi-finals' };
-  if (race.round === 'semi') return { places: e.shape.semiAdvance, label: 'Through to the final' };
-  return null;
+/** Where each finishing position leads: the label drawn above that position. */
+function cutLines(race: RacePlan, e: EventState): Record<number, string> {
+  const { quarterAdvance, semiAdvance, lcqFromEachSemi, lcqAdvance } = e.shape;
+  if (race.round === 'quarter') return { 1: 'Through to the semi-finals', [quarterAdvance + 1]: 'Out, unless their event points earn a Last Chance place' };
+  if (race.round === 'semi') {
+    return {
+      1: 'Through to the final',
+      [semiAdvance + 1]: 'To the Last Chance Qualifier',
+      [semiAdvance + lcqFromEachSemi + 1]: 'Out, unless their event points earn a Last Chance place',
+    };
+  }
+  if (race.round === 'lcr') return { 1: 'Through to the final', [lcqAdvance + 1]: 'Out' };
+  return {};
 }
 
 export function raceResultTable(s: SeasonRecord, e: EventState, race: RacePlan): HTMLElement {
   const mine = new Set(playerDrivers(s));
-  const adv = advance(race, e);
+  const cuts = cutLines(race, e);
   const points = race.round === 'heat' ? s.points.heat : race.round === 'semi' ? s.points.championship.semi : race.round === 'final' ? s.points.championship.final : null;
   const win = race.result![0].time;
   const gap = (r: RaceRow) => (r.dnf ? 'DNF' : r.position === 1 || win === null ? seconds(r.time) : `+${(r.time! - win).toFixed(3)}`);
@@ -85,10 +91,10 @@ export function raceResultTable(s: SeasonRecord, e: EventState, race: RacePlan):
   };
   return table(
     [POS, { label: 'Driver' }, { label: 'Team', cls: 'wide' }, { label: 'From grid', cls: NUM }, { label: 'Best lap', cls: NUM }, { label: 'Joker', cls: NUM }, { label: 'Time', cls: NUM },
-      ...(points ? [{ label: race.round === 'heat' ? 'Heat pts' : 'Champ pts', cls: NUM }] : [])],
+      ...(points ? [{ label: race.round === 'heat' ? 'Event pts' : 'Champ pts', cls: NUM }] : [])],
     race.result!.map((r) => ({
       mine: mine.has(r.driverId),
-      cut: adv && r.position === 1 ? adv.label : adv ? cutAfter(adv.places, r.position, 'Out') : undefined,
+      cut: cuts[r.position],
       cells: [
         r.position, driverCell(s, r.driverId), seasonTeam(s, seasonDriver(s, r.driverId).team).name, gained(r), seconds(r.bestLap),
         r.jokerLap === null ? '–' : `Lap ${r.jokerLap}`,
