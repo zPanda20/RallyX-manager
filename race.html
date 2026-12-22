@@ -40,6 +40,9 @@
       <button id="replay" title="Replay the last incident (R)">Replay</button>
       <button id="skip">Skip to result</button>
       <span class="sep"></span>
+      <button id="mute" title="Sound on/off (M)">🔊</button>
+      <input id="volume" type="range" min="0" max="1" step="0.05" title="Volume" aria-label="Volume" />
+      <span class="sep"></span>
       <select id="cam" title="Camera">
         <option value="tv">TV director</option>
         <option value="chase">Chase</option>
@@ -57,6 +60,7 @@
         <button id="new-race">New race</button>
       </span>
     </div>
+    <div id="sound-hint" hidden>Click anywhere for sound</div>
     <div id="results" hidden></div>
     <div id="loading">Simulating race…</div>
     <script type="module" src="/src/race/main.ts"></script>

@@ -10,13 +10,14 @@ npm run dev          # http://localhost:5173: race view at /race.html, track at 
 npm run build        # static build in dist/ for GitHub Pages
 npm run race -- 7    # simulate race seed 7 in the terminal (result, events, determinism check); add --track track-02 for track 2
 npm run drama        # simulate 1,000 races per track and report the entertainment numbers against config/drama.json
+npm run sound        # write every sound in the game as WAV files in sounds/ (see docs/sound.md)
 npm run template     # writes liveries/template/livery-template.png
 npm run test-livery  # writes liveries/test-arrows.png (the orientation test livery)
 ```
 
 ## Tracks and racing
 
-Tracks are data (`tracks/*.json`): Serra Alta (track 1), Vall d'Or (track 2), Hell-Lanke (track 3), Spa-Francorchamps (track 4), Cape Town (track 5), Istanbul Park (track 6), Trois-Rivières (track 7), Argentina (track 8), Hong Kong (track 9), Abu Dhabi (track 10), Switzerland (track 11), Angola (track 12), Australia (track 13), India (track 14), Iceland (track 15) and Mexico (track 16). Pick one with the track picker or `?track=track-02`. See [docs/tracks.md](docs/tracks.md). The race sim runs first and records a timeline that the race view plays back; see [docs/race-sim.md](docs/race-sim.md).
+Tracks are data (`tracks/*.json`): Serra Alta (track 1), Vall d'Or (track 2), Hell-Lanke (track 3), Spa-Francorchamps (track 4), Cape Town (track 5), Istanbul Park (track 6), Trois-Rivières (track 7), Argentina (track 8), Hong Kong (track 9), Abu Dhabi (track 10), Switzerland (track 11), Angola (track 12), Australia (track 13), India (track 14), Iceland (track 15) and Mexico (track 16). Pick one with the track picker or `?track=track-02`. See [docs/tracks.md](docs/tracks.md). The race sim runs first and records a timeline that the race view plays back; see [docs/race-sim.md](docs/race-sim.md). How the sound works is in [docs/sound.md](docs/sound.md).
 
 ## Liveries
 

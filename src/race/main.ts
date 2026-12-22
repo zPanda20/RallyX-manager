@@ -9,6 +9,9 @@
  * Both take ?t=<seconds>&speed=1|2|4&cam=tv|<one of CAM_MODES>&car=<index>&paused=1
  * and ?director=debug to see what the director is thinking.
  */
+import { Vector3 } from 'three';
+import { SoundPlayer } from '../audio/player';
+import { RaceSound } from '../audio/raceSound';
 import { AdaptiveResolution } from '../broadcast/adaptive';
 import { CAM_MODES, CameraRig, type CamMode } from '../broadcast/cameraRig';
 import { CarField } from '../broadcast/carField';
@@ -55,6 +58,8 @@ clock.speed = Number(params.get('speed') ?? 1);
 clock.paused = params.get('paused') === '1';
 const field = new CarField(scene, effects, track);
 const rig = new CameraRig(stage, effects, track);
+const speaker = new SoundPlayer();
+const sound = new RaceSound(track, (m) => speaker.send(m));
 let session: RaceSession;
 let tl: RaceTimeline;
 let director: Director;
@@ -104,6 +109,7 @@ async function loadRace(s: RaceSession, from = 0) {
   director = new Director(tl, track, rig.spots, s.setup.entries.flatMap((e, i) => (s.focusDriverIds.includes(e.driver.id) ? [i] : [])));
   replays = new Replays(tl, track, rig.spots, director.moments);
   onAir = false;
+  sound.setRace(tl, s.setup.entries);
   overlays.setRace(session, tl);
   overlays.setLoading(false);
 }
@@ -209,6 +215,20 @@ if (pending) {
   $('new-race').onclick = startNewRace;
 }
 
+// Sound: a button and a slider. It stays off until the browser allows it, which takes a click on this site.
+const muteButton = $<HTMLButtonElement>('mute');
+const volume = $<HTMLInputElement>('volume');
+speaker.onChange = () => {
+  muteButton.textContent = speaker.muted ? '🔇' : '🔊';
+  volume.value = String(speaker.volume);
+  $('sound-hint').hidden = speaker.muted || !speaker.blocked;
+};
+speaker.onChange();
+muteButton.onclick = () => speaker.toggleMute();
+volume.oninput = () => speaker.setVolume(Number(volume.value));
+// Let go of the slider, so the controls can fade and the keys work.
+volume.onchange = () => volume.blur();
+
 // The controls fade out while the mouse is still.
 let idle = 0;
 function wake() {
@@ -226,6 +246,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     setPaused(!clock.paused);
   }
+  if (e.key === 'm' || e.key === 'M') speaker.toggleMute();
   if (e.key === 'r' || e.key === 'R') replayLast();
   if (e.key === 'Escape' && replays.active) endReplay();
   const n = '1234567890'.indexOf(e.key);
@@ -271,6 +292,14 @@ function followLeader() {
   }
 }
 
+/** What this moment sounds like from where the camera is. */
+function hear(t: number, passed: number, dt: number, car: number) {
+  camera.getWorldDirection(looking);
+  const { x, y, z } = camera.position;
+  sound.update(t, passed, dt, passed > 0 && dt > 0 ? passed / dt : 1, car, { x, y, z, fx: looking.x, fy: looking.y, fz: looking.z, fov: camera.fov });
+}
+const looking = new Vector3();
+
 /** One frame of a replay. False when there is nothing (more) to replay. */
 function stepReplay(dt: number): boolean {
   const now = replays.update(dt);
@@ -281,6 +310,7 @@ function stepReplay(dt: number): boolean {
   }
   field.update(tl, now.t, now.passed);
   rig.update(tl, now.t, now.shot.car, dt);
+  if (dt > 0) hear(now.t, now.passed, dt, now.shot.car);
   overlays.replay(replays.clip, reel);
   return true;
 }
@@ -318,6 +348,8 @@ function step(dt: number, play: boolean) {
   const passed = clock.advance(dt, play);
   field.update(tl, clock.t, passed);
   const car = aimCamera(dt);
+  // Paused, or over with the results up: silence.
+  if (passed > 0) hear(clock.t, passed, dt, car);
   overlays.update({ t: clock.t, dt, speed: clock.speed, car, picked: pickedCar, results: clock.finished && reelDone });
   if (clock.finished && !reelDone && !behindWipe) startReplay(replays.top, true);
   debug?.update(director, clock.t, clock.speed, pickedCar, session.setup.entries);
@@ -361,6 +393,8 @@ const api = {
     for (let i = 0; i < n; i++) step(1 / 30, true);
   },
   rig,
+  sound,
+  speaker,
   /** Draw calls and triangles in the last frame. */
   info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
   get replays() {

@@ -124,7 +124,7 @@ Colours mean something everywhere: team colours for cars, yellow for the joker, 
 
 ## Playback controls
 
-Restart, pause (space), 1x/2x/4x, Replay (R), Skip to result, and the camera menu. Escape leaves a replay. The number keys pick a car, like a click in the tower.
+Restart, pause (space), 1x/2x/4x, Replay (R), Skip to result, the volume and mute (M), and the camera menu. The sound itself is in [sound.md](sound.md). Escape leaves a replay. The number keys pick a car, like a click in the tower.
 
 ## Dust
 
