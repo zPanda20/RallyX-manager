@@ -1,9 +1,10 @@
 /**
- * npm run drama -- [races] [laps] [--track track-02] [--json] [--set knob=value ...]
+ * npm run drama -- [races] [laps] [--track track-02] [--cars 15] [--json] [--set knob=value ...]
  *
  * Simulates seeded races (default 1,000 x 5 laps) on every track (or the one
  * given), spread over worker threads, and reports the entertainment numbers
- * per track against the targets in config/drama.json. Tune the knobs in that file until the numbers hit;
+ * per track against the targets in config/drama.json. --cars sets the field
+ * size (default 10, at most the track's grid boxes). Tune the knobs in that file until the numbers hit;
  * --set tries a knob value without editing the file.
  */
 import { cpus } from 'node:os';
@@ -40,6 +41,8 @@ interface RaceStats {
   notable: boolean;
   margin: number | null;
   winnerGrid: number;
+  /** Cars that finished far behind (over STUCK_GAP s) with no failure, spin or penalty to explain it. */
+  stuck: number;
   ms: number;
 }
 
@@ -49,6 +52,8 @@ interface RaceStats {
  * stats usually leave out the opening lap's shuffle the same way).
  */
 const START_WINDOW = (DRAMA.targets as { startWindow?: number }).startWindow ?? 20;
+/** A car this far behind the winner with nothing in the events to explain it was probably trapped. */
+const STUCK_GAP = 30;
 
 function statsOf(tl: RaceTimeline, ms: number): RaceStats {
   const ev = (type: string, note?: string) => tl.events.filter((e) => e.type === type && (note === undefined || e.note === note));
@@ -63,6 +68,8 @@ function statsOf(tl: RaceTimeline, ms: number): RaceStats {
   const stalls = ev('stall').length;
   const badLandings = ev('landing').length;
   const [a, b] = tl.results;
+  const explained = new Set(tl.events.filter((e) => e.type === 'failure' || e.type === 'spin' || e.type === 'penalty' || e.type === 'stall').map((e) => e.cars[0]));
+  const stuck = tl.results.filter((r) => !explained.has(r.car) && (r.totalTime == null || (a.totalTime != null && r.totalTime - a.totalTime > STUCK_GAP))).length;
   return {
     seed: tl.seed,
     overtakes: ev('overtake').length,
@@ -84,6 +91,7 @@ function statsOf(tl: RaceTimeline, ms: number): RaceStats {
     notable: spins + failures + jumpStarts + stalls + badLandings + hard > 0,
     margin: a?.totalTime != null && b?.totalTime != null ? b.totalTime - a.totalTime : null,
     winnerGrid: winner.gridPosition,
+    stuck,
     ms,
   };
 }
@@ -91,12 +99,12 @@ function statsOf(tl: RaceTimeline, ms: number): RaceStats {
 // --- Worker: simulate the seeds it is given ---------------------------------------------
 
 if (!isMainThread) {
-  const { seeds, laps, knobs, track } = workerData as { seeds: number[]; laps: number; knobs: DramaKnobs; track: string };
+  const { seeds, laps, knobs, track, cars } = workerData as { seeds: number[]; laps: number; knobs: DramaKnobs; track: string; cars: number };
   await initPhysics();
   const ctx = createSimContext(new Track(trackDef(track)));
   const out: RaceStats[] = [];
   for (const seed of seeds) {
-    const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
+    const entries = drawGrid(pickField(DRIVERS, cars, seed), seed);
     const t0 = performance.now();
     const tl = simulateRace(ctx, { seed, laps, entries }, knobs, { frames: false });
     out.push(statsOf(tl, performance.now() - t0));
@@ -113,10 +121,14 @@ if (isMainThread) {
   const changed: string[] = [];
   const args: string[] = [];
   let only: string | null = null;
+  let cars = 10;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--track') {
       only = argv[++i];
       if (!TRACKS.some((t) => t.id === only)) throw new Error(`--track: unknown track "${only}" (${TRACKS.map((t) => t.id).join(', ')})`);
+    } else if (argv[i] === '--cars') {
+      cars = Number(argv[++i]);
+      if (!(cars >= 2)) throw new Error(`--cars: bad number "${argv[i]}"`);
     } else if (argv[i] === '--set') {
       const [k, v] = argv[++i].split('=');
       if (!(k in knobs) || Number.isNaN(Number(v))) throw new Error(`--set: unknown knob or bad value "${argv[i]}"`);
@@ -130,6 +142,7 @@ if (isMainThread) {
   const threads = Math.max(1, Math.min(cpus().length, races));
   const results: Record<string, RaceStats[]> = {};
   for (const def of TRACKS.filter((t) => !only || t.id === only)) {
+    if (cars > def.grid.slots) throw new Error(`--cars ${cars}: ${trackName(def)} has ${def.grid.slots} grid boxes`);
     const t0 = performance.now();
     const all: RaceStats[] = [];
     let done = 0;
@@ -137,7 +150,7 @@ if (isMainThread) {
       Array.from({ length: threads }, (_, w) => {
         const seeds = Array.from({ length: races }, (_, i) => i + 1).filter((s) => s % threads === w);
         return new Promise<void>((ok, fail) => {
-          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs, track: def.id } });
+          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs, track: def.id, cars } });
           worker.on('message', (m: { progress?: number; done?: RaceStats[] }) => {
             if (m.progress) {
               done++;
@@ -157,13 +170,13 @@ if (isMainThread) {
     results[def.id] = all;
     if (!json) {
       if (process.stdout.isTTY) process.stdout.write('\r\x1b[K');
-      report(trackName(def), all, laps, wall, threads, changed);
+      report(trackName(def), all, laps, cars, wall, threads, changed);
     }
   }
   if (json) console.log(JSON.stringify(results));
 }
 
-function report(name: string, all: RaceStats[], laps: number, wall: number, threads: number, changed: string[]) {
+function report(name: string, all: RaceStats[], laps: number, cars: number, wall: number, threads: number, changed: string[]) {
   const T = DRAMA.targets as {
     overtakesPerRace: [number, number];
     leadChangeShare: number;
@@ -185,7 +198,7 @@ function report(name: string, all: RaceStats[], laps: number, wall: number, thre
   const notable = share((s) => s.notable);
   const ms = all.map((s) => s.ms).sort((a, b) => a - b);
 
-  console.log(`${name}: ${n} races x ${laps} laps · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
+  console.log(`${name}: ${n} races x ${laps} laps x ${cars} cars · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
   console.log(changed.length ? `Knobs changed for this run: ${changed.join(', ')}\n` : '');
   console.log('Targets (config/drama.json)');
   console.log(`  ${ok(overtakes >= T.overtakesPerRace[0] && overtakes <= T.overtakesPerRace[1])} overtakes per race         ${overtakes.toFixed(2)}   (target ${T.overtakesPerRace.join('-')}, after the start)`);
@@ -205,4 +218,5 @@ function report(name: string, all: RaceStats[], laps: number, wall: number, thre
   console.log(`  starts                      jump starts ${per((s) => s.jumpStarts).toFixed(2)}, stalls ${per((s) => s.stalls).toFixed(2)} per race`);
   console.log(`  bad landings per race       ${per((s) => s.badLandings).toFixed(2)}`);
   console.log(`  mistakes per race           ${per((s) => s.mistakes).toFixed(2)}`);
+  console.log(`  trapped cars                ${sum((s) => s.stuck)} in ${all.filter((s) => s.stuck > 0).length} races (over ${STUCK_GAP} s behind with no failure, spin, stall or penalty)`);
 }
