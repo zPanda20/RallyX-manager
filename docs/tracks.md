@@ -134,7 +134,7 @@ How the drawing was read:
 - **Joker (6a):** the long asphalt loop outside the dirt loop, then dirt to the merge. It is 371 m long and replaces 278 m of the lap. A joker lap costs about 4 s.
 - **Surfaces:** 61% asphalt and 39% dirt, as drawn (the real one is 60/40).
 - **Elevation:** almost flat, 2.3 m in all.
-  - **The jump:** a 0.65 m ridge on the dirt after turn 3 at s = 349 m, where the real track has its jump. Cars fly about 0.4 s.
+  - **The jump:** a 0.93 m ridge on the dirt after turn 3 at s = 349 m, where the real track has its jump. Cars fly about 0.75 s (Luke asked for 0.7 to 0.8 s).
 - **Scenery:** the `cape` theme (green and straw grass, orange sand, a few flat-topped trees, a deep blue sky).
   - Table Mountain stands up and to the left of the drawing with cloud along its top, and Lion's Head to the right of it. It is drawn larger than life, so it reads in the TV cameras.
   - The grass bank along the back straight is full of spectators, with teal flags along the top and the big screen. Blue open stands are outside the joker and turn 1.
