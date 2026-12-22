@@ -149,6 +149,7 @@ Full details: `docs/series.md` (the Series lane owns the format). In short, for 
 | Last Chance Qualifier | 14 cars (next 5 from each semi + 4 best on event points not yet through), 4 laps | Top 3 |
 | Final | 13 cars, 6 laps | — |
 
+- **Entries:** the top 30 in season points are in automatically. The rest are drawn at random from the remaining drivers. A team can have anywhere from none to all four of its cars at an event. The player follows the same rules, but can bring their team up to 2 cars if fewer get in. Later, richer teams will be more likely to be drawn.
 - **Event points** come from the heats (top 10 in each heat race score). **Championship points** come from the semis and the final.
 - That's 24–28 races per event. Races are capped at each track's `grid.slots`. Tracks have 12 today (World is raising them to 15), so for now heats run at up to 12 cars and the final has 12.
 - The engine works for any field from 16 cars upwards.

@@ -1,7 +1,7 @@
 {
   "note": "Placeholder teams and drivers (all fictional) until Luke names them. Team names come from Luke's liveries. Ratings are 0-100.",
   "teams": [
-    { "id": "veyra-motorsport", "name": "Veyra Motorsport", "short": "VEY", "colours": ["#6026A0", "#F7F5F0"] },
+    { "id": "veyra-motorsport", "name": "Veyra Korvex", "short": "VEY", "colours": ["#6026A0", "#F7F5F0"] },
     { "id": "toxiforge-racing", "name": "Toxiforge Racing", "short": "TOX", "colours": ["#79ED18", "#532099"] },
     { "id": "kavant-works-racing", "name": "Kavant Works Racing", "short": "KAV", "colours": ["#484D5B", "#F5F5F5"] },
     { "id": "nulltrace-motorsport", "name": "Nulltrace Motorsport", "short": "NUL", "colours": ["#C5F52D", "#151719"] },
