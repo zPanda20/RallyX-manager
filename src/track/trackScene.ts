@@ -77,6 +77,14 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     ...circuits.map((d) => ({ p: d.path, half: d.half })),
   ];
   const nearDist = makeRoadDistanceField(roads, ex0 - 300, ez0 - 300, ex1 + 300, ez1 + 300, 4);
+  // Distance to the drivable roads alone (where a decorative circuit meets them, its walls open up).
+  const rxField = circuits.length ? makeRoadDistanceField(roads.slice(0, Object.keys(track.paths).length), bx0 - 60, bz0 - 60, bx1 + 60, bz1 + 60, 4) : null;
+  const rxDist = (x: number, z: number) => {
+    if (!rxField) return 1e9;
+    const cx = Math.max(bx0 - 60, Math.min(bx1 + 60, x));
+    const cz = Math.max(bz0 - 60, Math.min(bz1 + 60, z));
+    return rxField(cx, cz) + Math.hypot(x - cx, z - cz);
+  };
   const roadDist = (x: number, z: number) => {
     // Outside the lookup grid: distance to the grid edge plus what the edge holds.
     const cx = Math.max(ex0 - 300, Math.min(ex1 + 300, x));
@@ -446,13 +454,13 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const band = c.green ? 2 : 0;
     // Strips across the road: [inner, outer, colour, lift], mirrored to both sides.
     const strips: [number, number, string, number][] = [
-      [0, hw * 0.5, '#454649', 0.08],
-      [hw * 0.5, hw - 0.45, '#4b4c4f', 0.08],
-      [hw - 0.45, hw - 0.2, COL.line, 0.085],
-      [hw - 0.2, hw, '#4b4c4f', 0.08],
+      [0, hw * 0.5, '#454649', 0.05],
+      [hw * 0.5, hw - 0.45, '#4b4c4f', 0.05],
+      [hw - 0.45, hw - 0.2, COL.line, 0.055],
+      [hw - 0.2, hw, '#4b4c4f', 0.05],
     ];
-    if (band) strips.push([hw, hw + band, '#3f9b4c', 0.07]);
-    if (c.runoff) strips.push([hw + band, half, '#8f8f8c', 0.06]);
+    if (band) strips.push([hw, hw + band, '#3f9b4c', 0.04]);
+    if (c.runoff) strips.push([hw + band, half, '#8f8f8c', 0.03]);
     const y = (q: [number, number], lift: number) => groundAt(q[0], q[1]) + lift;
     const step = 2;
     const n = Math.ceil(path.length / step);
@@ -477,7 +485,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
           const b = path.pointAt(s1, side * (hw - 0.6));
           const d = path.pointAt(s1, side * (hw + 1.0));
           const e = path.pointAt(s0, side * (hw + 1.0));
-          fb.quad([a[0], y(a, 0.13), a[1]], [b[0], y(b, 0.13), b[1]], [d[0], y(d, 0.09), d[1]], [e[0], y(e, 0.09), e[1]], k % 2 ? COL.kerbRed : COL.kerbWhite);
+          if (rxDist(a[0], a[1]) < 1 || rxDist(d[0], d[1]) < 1) continue;
+          fb.quad([a[0], y(a, 0.1), a[1]], [b[0], y(b, 0.1), b[1]], [d[0], y(d, 0.06), d[1]], [e[0], y(e, 0.06), e[1]], k % 2 ? COL.kerbRed : COL.kerbWhite);
         }
       }
     }
@@ -488,7 +497,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         let prev: [number, number] | null = null;
         for (let k = 0; k <= Math.floor(path.length / 3); k++) {
           const q = path.pointAt(Math.min(path.length, k * 3), side * (half + 0.8));
-          const clear = !paved(q[0], q[1], -1);
+          const clear = !paved(q[0], q[1], -1) && rxDist(q[0], q[1]) > 4;
           if (clear && prev) {
             const panel = k % 7 < 3 ? banners[Math.floor(k / 7) % banners.length] : COL.concreteTop;
             fb.wall(prev[0], prev[1], groundAt(prev[0], prev[1]), q[0], q[1], groundAt(q[0], q[1]), 1.1, 0.5, COL.concrete, panel);
@@ -532,6 +541,21 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         fb.box(cx, y0 + 18.6, topZ + (out * d) / 2, 0, w - 1, 2.6, 0.4, '#2c3a47');
         fb.box(cx, y0 + 17, topZ, 0, w + 0.3, 0.7, d + 0.3, '#f1f1ee');
         fb.box(cx, y0 + 22.3, topZ, 0, w + 0.3, 0.7, d + 0.3, '#f1f1ee');
+      } else if (b.style === 'bridge') {
+        // A red bridge across the track (the track runs along x through the rect),
+        // two storeys glazed on both faces, on red legs, with a stair tower on the 'face' side.
+        const deck = 7.5;
+        for (const z of [b.z0 + 1.5, b.z1 - 1.5]) for (const x of [b.x0 + 1.5, b.x1 - 1.5]) fb.box(x, y0, z, 0, 1.6, deck + 0.5, 1.6, '#c8262c');
+        fb.box(cx, y0 + deck, cz, 0, w, 6.5, d, '#d22c31', '#f1f1ee');
+        fb.box(cx, y0 + deck, cz, 0, w + 0.3, 0.8, d + 0.3, '#f1f1ee');
+        fb.box(cx, y0 + deck + 6.5, cz, 0, w + 0.6, 0.6, d + 0.6, '#f1f1ee', '#e9e9e6');
+        for (const x of [b.x0 - 0.05, b.x1 + 0.05]) fb.box(x, y0 + deck + 1.8, cz, 0, 0.3, 2.8, d - 3, '#2c3a47');
+        // Name band facing each way down the track.
+        for (const x of [b.x0 - 0.1, b.x1 + 0.1]) fb.box(x, y0 + deck + 5.0, cz, 0, 0.3, 0.9, d * 0.6, '#f1f1ee');
+        const tz = front + out * 6.5;
+        fb.box(cx, y0, tz, 0, w, deck + 9, 12, '#c8262c', '#b31f25');
+        for (let k = 0; k < 4; k++) fb.box(cx, y0 + 3 + k * 3.6, tz, 0, w + 0.2, 0.6, 12.2, '#f1f1ee');
+        fb.box(cx, y0 + deck + 9, tz, 0, w + 0.4, 0.6, 12.4, '#f1f1ee');
       } else {
         // Rows of motorhomes and trucks in a paved paddock.
         const liveries = ['#f1f1ee', '#dfe1e3', '#2d2f33', '#c8262c', '#1f5fae', '#f2c230', '#3c8d4a', '#7a3fa0'];

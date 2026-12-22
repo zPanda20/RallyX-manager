@@ -146,18 +146,29 @@ const jokerCtrl = controlPoints(jokerPx, 6, false);
 const startCtrl = controlPoints(startPx, 6, false);
 const startLen = polylineLength(startCtrl, false);
 
-// The surrounding third of the Grand Prix circuit, as scenery: in from the
-// north-east, along the back of the stadium section, round the long last corner
-// at the west end, then the main straight (pits and main grandstand on its far
-// side) and on into turn 1. In track metres; no car drives it.
-const F1: [number, number][] = [
-  [600, -560], [530, -480], [465, -410], [400, -355], [330, -312], [250, -288], [160, -280], [70, -280], [-20, -282], [-110, -280],
-  [-180, -270], [-232, -248], [-266, -210], [-284, -155], [-290, -90], [-286, -25], [-270, 35], [-240, 82], [-190, 108], [-120, 117],
-  [-40, 118], [60, 118], [160, 118], [260, 118], [360, 118], [460, 118], [560, 118], [650, 120], [715, 138], [752, 180], [768, 240], [772, 310],
+// The Grand Prix circuit's final sector, as scenery (no car drives it). The
+// rallycross grid sits on the F1 straight that runs from turn 10 to the last
+// corner: behind the grid that straight carries on west and round the turn 10
+// hairpin; where the rallycross turns off north, the F1 track carries on east
+// into the last corner and comes back west along the main straight, with the
+// pits between the two straights. Both pieces join the start spur exactly, so
+// the spur reads as part of the F1 track. In track metres.
+const spurStart = startCtrl[0];
+// The last spur point that is still on the straight, and the direction there.
+const spurStraight = startCtrl.reduce((best, q) => (Math.abs(q[0] - 4) < Math.abs(best[0] - 4) ? q : best));
+const F1_WEST: [number, number][] = [
+  [-40, -372], [-120, -338], [-205, -302], [-292, -266], [-380, -229], [-465, -193], [-540, -160], [-596, -126], [-622, -94],
+  [-616, -64], [-588, -46], [-545, -38], [-490, -24], [-420, -2], [-350, 19], [-288, 36], [-230, 45.5], [-178, 49.3], spurStart,
 ];
-const f1Path = new TrackPath({ closed: false, width: 13, points: F1 });
-/** Distance along the F1 ribbon nearest a point (for placing its grandstands). */
-const f1S = (x: number, z: number) => Math.round(f1Path.project(x, z).s);
+const F1_EAST: [number, number][] = [
+  spurStraight, [spurStraight[0] + 14, spurStraight[1] + 0.2], [34, 50.8], [56, 51.6], [80, 53.5], [104, 59], [126, 71], [142, 90],
+  [150, 113], [147, 137], [134, 155], [112, 166], [84, 170], [50, 170], [0, 170], [-80, 170], [-180, 170], [-280, 170], [-380, 170],
+  [-480, 170], [-580, 170], [-680, 170], [-780, 170], [-880, 170],
+];
+const f1West = new TrackPath({ closed: false, width: 15, points: F1_WEST });
+const f1East = new TrackPath({ closed: false, width: 15, points: F1_EAST });
+/** Distance along an F1 piece nearest a point (for placing its grandstands). */
+const sOn = (path: TrackPath, x: number, z: number) => Math.round(path.project(x, z).s);
 
 /** A drawing position in track metres (for elevation features and scenery). */
 const at = (x: number, y: number) => toM([x, y]);
@@ -194,26 +205,29 @@ const track: TrackDef = {
   cameras: [],
   scenery: [
     { type: 'theme', name: 'mediterranean' },
-    // East of the start loop.
-    { type: 'paddock', x0: 48, z0: 8, x1: 136, z1: 40 },
+    // East of the start loop, clear of the F1 last corner.
+    { type: 'paddock', x0: 182, z0: -14, x1: 282, z1: 18 },
     // The big stand along the start spur, looking over the grid and the lower dirt.
     { type: 'grandstand', path: 'start', from: 12, to: 132, side: 'right', tiers: 10 },
     // Along the top straight, on the outside.
     { type: 'grandstand', path: 'main', from: 600, to: 772, side: 'right', tiers: 9 },
     // In the infield beside the Salto (jump).
     { type: 'grandstand', path: 'main', from: 296, to: 368, side: 'right', tiers: 6 },
-    // The Grand Prix circuit around it all, with its pit lane, buildings and stands.
-    { type: 'circuit', id: 'f1', points: F1, width: 13, runoff: 9, green: true, kerbs: true, walls: true },
-    { type: 'circuit', id: 'pitlane', points: [[-96, 141], [-50, 148], [420, 148], [470, 141]], width: 10, runoff: 0 },
-    { type: 'apron', x0: -60, z0: 154, x1: 430, z1: 232 },
-    { type: 'building', style: 'pits', x0: -30, z0: 156, x1: 402, z1: 174, face: 'north' },
-    { type: 'building', style: 'tower', x0: -86, z0: 156, x1: -64, z1: 170, face: 'north' },
-    { type: 'building', style: 'motorhomes', x0: -20, z0: 186, x1: 420, z1: 230 },
-    // Main grandstand, red and white, out of the last corner.
-    { type: 'grandstand', path: 'f1', from: f1S(-212, 98), to: f1S(-104, 117), side: 'right', tiers: 16, seats: ['#c8262c', '#c8262c', '#f1f1ee'] },
-    // Stadium-section stands behind the back straight and round the last corner.
-    { type: 'grandstand', path: 'f1', from: f1S(150, -280), to: f1S(-90, -280), side: 'right', tiers: 12, seats: ['#c9c2b2', '#bdb5a4'] },
-    { type: 'grandstand', path: 'f1', from: f1S(-286, -140), to: f1S(-287, -20), side: 'right', tiers: 10, seats: ['#c9c2b2', '#bdb5a4'] },
+    // The Grand Prix circuit's final sector around it, joined to the start spur.
+    { type: 'circuit', id: 'f1-west', points: F1_WEST, width: 15, runoff: 9, green: true, kerbs: true, walls: true },
+    { type: 'circuit', id: 'f1-east', points: F1_EAST, width: 15, runoff: 9, green: true, kerbs: true, walls: true },
+    // The red bridge over the track just behind the grid, with its stair tower on the pit side.
+    { type: 'building', style: 'bridge', x0: -170, z0: 24, x1: -155, z1: 76, face: 'south' },
+    // Pits between the two straights, facing the main straight; the paddock behind them.
+    { type: 'circuit', id: 'pitlane', points: [[-575, 156], [-530, 142], [-150, 142], [-105, 156]], width: 10, runoff: 0 },
+    { type: 'apron', x0: -535, z0: 84, x1: -140, z1: 136 },
+    { type: 'building', style: 'pits', x0: -520, z0: 106, x1: -150, z1: 130, face: 'south' },
+    { type: 'building', style: 'motorhomes', x0: -515, z0: 84, x1: -160, z1: 104 },
+    // Main grandstand, red and white, opposite the pits.
+    { type: 'grandstand', path: 'f1-east', from: sOn(f1East, -150, 170), to: sOn(f1East, -500, 170), side: 'left', tiers: 16, seats: ['#c8262c', '#c8262c', '#f1f1ee'] },
+    // Round the outside of the last corner, and at the turn 10 hairpin.
+    { type: 'grandstand', path: 'f1-east', from: sOn(f1East, 112, 60), to: sOn(f1East, 146, 136), side: 'left', tiers: 10, seats: ['#c9c2b2', '#bdb5a4'] },
+    { type: 'grandstand', path: 'f1-west', from: sOn(f1West, -560, -150), to: sOn(f1West, -590, -48), side: 'right', tiers: 10, seats: ['#c9c2b2', '#bdb5a4'] },
   ],
 };
 

@@ -10,7 +10,7 @@
  *   { "type": "circuit", "id": "f1", "points": [[x, z], ...], "width": 13,
  *     "runoff": 9, "green"?: true, "kerbs"?: true, "walls"?: true }      a decorative race track nobody drives on
  *   { "type": "apron", "x0": .., "z0": .., "x1": .., "z1": .. }        flat paved ground (no trucks)
- *   { "type": "building", "style": "pits" | "tower" | "motorhomes",
+ *   { "type": "building", "style": "pits" | "tower" | "bridge" | "motorhomes",
  *     "x0": .., "z0": .., "x1": .., "z1": .., "face"?: "north" | "south" }  boxes in the low-poly style
  */
 import type { PathId, TrackDef } from './trackTypes';
@@ -111,7 +111,7 @@ export interface Circuit {
 }
 
 export interface Building extends Rect {
-  style: 'pits' | 'tower' | 'motorhomes';
+  style: 'pits' | 'tower' | 'bridge' | 'motorhomes';
   face: 'north' | 'south';
 }
 
