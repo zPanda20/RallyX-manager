@@ -8,6 +8,7 @@ import { listSlots, writeSlot } from '../saves';
 import { createSeason, type CalendarEntry } from '../season';
 import { simulateInWorker } from '../simClient';
 import { trackFacts } from './callsView';
+import { conditionsAt } from '../conditions';
 import { button, flag, h, logo, seconds, weatherChip, WEATHER_NAME } from './dom';
 import { table } from './tables';
 
@@ -45,7 +46,7 @@ function quickSpec(): RaceSpec {
     trackId: quick.trackId,
     seed,
     laps: quick.laps,
-    entries: drawGrid(pickField(DRIVERS, quick.cars, seed), seed),
+    entries: drawGrid(pickField(DRIVERS, quick.cars, seed), seed, conditionsAt(quick.trackId, quick.weather)),
     weather: quick.weather,
     round: 'exhibition',
     raceName: 'Quick race',
@@ -152,7 +153,7 @@ function render() {
           h('div', { class: 'go' }, button('Start event', () => begin([event]), 'primary'))),
         h('section', { class: 'panel mode' }, h('h2', {}, 'Random season'), h('p', {}, `A whole championship of ${FORMAT.season.events} events, with tracks and weather drawn at random. Drop in for the races you want to see.`),
           h('div', { class: 'go' }, button('Start season', () => begin(), 'primary')))),
-      h('p', { class: 'muted note' }, 'Weather doesn’t change the racing yet: every race still runs on a dry track. Events and seasons are saved on the main menu.')));
+      h('p', { class: 'muted note' }, 'A damp or wet track has less grip, so races are slower and wilder. Events and seasons are saved on the main menu.')));
 }
 
 render();

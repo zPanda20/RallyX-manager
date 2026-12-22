@@ -1,5 +1,5 @@
 /**
- * npm run drama -- [races] [laps] [--track track-02] [--cars 15] [--json] [--set knob=value ...]
+ * npm run drama -- [races] [laps] [--track track-02] [--cars 15] [--weather wet] [--json] [--set knob=value ...]
  *
  * Simulates seeded races (default 1,000 x 5 laps) on every track (or the one
  * given), spread over worker threads, and reports the entertainment numbers
@@ -15,7 +15,8 @@ import { createSimContext, simulateRace } from '../src/sim/raceSim';
 import { initPhysics } from '../src/sim/physics';
 import { drawGrid, DRIVERS, pickField } from '../src/sim/field';
 import { DRAMA, KNOBS } from '../src/sim/knobs';
-import type { DramaKnobs, RaceTimeline } from '../src/sim/types';
+import { dirtShare } from '../src/sim/weather';
+import type { DramaKnobs, RaceTimeline, Weather } from '../src/sim/types';
 
 interface RaceStats {
   seed: number;
@@ -99,14 +100,16 @@ function statsOf(tl: RaceTimeline, ms: number): RaceStats {
 // --- Worker: simulate the seeds it is given ---------------------------------------------
 
 if (!isMainThread) {
-  const { seeds, laps, knobs, track, cars } = workerData as { seeds: number[]; laps: number; knobs: DramaKnobs; track: string; cars: number };
+  const { seeds, laps, knobs, track, cars, weather } = workerData as { seeds: number[]; weather: Weather; laps: number; knobs: DramaKnobs; track: string; cars: number };
   await initPhysics();
-  const ctx = createSimContext(new Track(trackDef(track)));
+  const built = new Track(trackDef(track));
+  const ctx = createSimContext(built);
+  const on = { weather, dirt: dirtShare(built) };
   const out: RaceStats[] = [];
   for (const seed of seeds) {
-    const entries = drawGrid(pickField(DRIVERS, cars, seed), seed);
+    const entries = drawGrid(pickField(DRIVERS, cars, seed), seed, on);
     const t0 = performance.now();
-    const tl = simulateRace(ctx, { seed, laps, entries }, knobs, { frames: false });
+    const tl = simulateRace(ctx, { seed, laps, entries, weather }, knobs, { frames: false });
     out.push(statsOf(tl, performance.now() - t0));
     parentPort!.postMessage({ progress: 1 });
   }
@@ -122,6 +125,7 @@ if (isMainThread) {
   const args: string[] = [];
   let only: string | null = null;
   let cars = 10;
+  let weather: Weather = 'dry';
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--track') {
       only = argv[++i];
@@ -129,6 +133,9 @@ if (isMainThread) {
     } else if (argv[i] === '--cars') {
       cars = Number(argv[++i]);
       if (!(cars >= 2)) throw new Error(`--cars: bad number "${argv[i]}"`);
+    } else if (argv[i] === '--weather') {
+      weather = argv[++i] as Weather;
+      if (!['dry', 'damp', 'wet'].includes(weather)) throw new Error(`--weather: dry, damp or wet, not "${argv[i]}"`);
     } else if (argv[i] === '--set') {
       const [k, v] = argv[++i].split('=');
       if (!(k in knobs) || Number.isNaN(Number(v))) throw new Error(`--set: unknown knob or bad value "${argv[i]}"`);
@@ -150,7 +157,7 @@ if (isMainThread) {
       Array.from({ length: threads }, (_, w) => {
         const seeds = Array.from({ length: races }, (_, i) => i + 1).filter((s) => s % threads === w);
         return new Promise<void>((ok, fail) => {
-          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs, track: def.id, cars } });
+          const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, laps, knobs, track: def.id, cars, weather } });
           worker.on('message', (m: { progress?: number; done?: RaceStats[] }) => {
             if (m.progress) {
               done++;
@@ -170,13 +177,13 @@ if (isMainThread) {
     results[def.id] = all;
     if (!json) {
       if (process.stdout.isTTY) process.stdout.write('\r\x1b[K');
-      report(trackName(def), all, laps, cars, wall, threads, changed);
+      report(trackName(def), all, laps, cars, weather, wall, threads, changed);
     }
   }
   if (json) console.log(JSON.stringify(results));
 }
 
-function report(name: string, all: RaceStats[], laps: number, cars: number, wall: number, threads: number, changed: string[]) {
+function report(name: string, all: RaceStats[], laps: number, cars: number, weather: Weather, wall: number, threads: number, changed: string[]) {
   const T = DRAMA.targets as {
     overtakesPerRace: [number, number];
     leadChangeShare: number;
@@ -198,7 +205,7 @@ function report(name: string, all: RaceStats[], laps: number, cars: number, wall
   const notable = share((s) => s.notable);
   const ms = all.map((s) => s.ms).sort((a, b) => a - b);
 
-  console.log(`${name}: ${n} races x ${laps} laps x ${cars} cars · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
+  console.log(`${name}: ${n} races x ${laps} laps x ${cars} cars, ${weather} · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
   console.log(changed.length ? `Knobs changed for this run: ${changed.join(', ')}\n` : '');
   console.log('Targets (config/drama.json)');
   console.log(`  ${ok(overtakes >= T.overtakesPerRace[0] && overtakes <= T.overtakesPerRace[1])} overtakes per race         ${overtakes.toFixed(2)}   (target ${T.overtakesPerRace.join('-')}, after the start)`);

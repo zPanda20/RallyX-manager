@@ -5,6 +5,8 @@
 import { finishRace, readPendingRace, sendRaceToBroadcast, setupFromSpec, type RaceOutcome, type RaceSpec, type Weather } from '../contracts/raceSpec';
 import { DRIVERS, drawGrid, pickField } from '../sim/field';
 import type { RaceSetup, RaceTimeline } from '../sim/types';
+import { dirtShare } from '../sim/weather';
+import type { Track } from '../track/track';
 
 export interface RaceSession {
   trackId: string | null;
@@ -36,12 +38,13 @@ export function pendingSession(params: URLSearchParams): RaceSession | null {
 }
 
 /** A quick random race for development. */
-export function quickSession(opts: { trackId: string | null; trackName: string; seed: number; laps: number; cars: number }): RaceSession {
-  const { trackId, trackName, seed, laps, cars } = opts;
+export function quickSession(opts: { track: Track; trackName: string; seed: number; laps: number; cars: number; weather: Weather }): RaceSession {
+  const { track, trackName, seed, laps, cars, weather } = opts;
   return {
-    trackId,
+    trackId: track.def.id,
     spec: null,
-    setup: { seed, laps, entries: drawGrid(pickField(DRIVERS, cars, seed), seed) },
+    setup: { seed, laps, weather, entries: drawGrid(pickField(DRIVERS, cars, seed), seed, { weather, dirt: dirtShare(track) }) },
+    weather,
     raceName: `${trackName} · Race ${seed}`,
     focusDriverIds: [],
   };
@@ -50,7 +53,7 @@ export function quickSession(opts: { trackId: string | null; trackName: string; 
 /** Hand ourselves a sample race the way the Series lane does (race.html?spec=demo), to try the hand-off without it. */
 export function sendDemoRace() {
   const seed = 11;
-  const entries = drawGrid(pickField(DRIVERS, 8, seed), seed);
+  const entries = drawGrid(pickField(DRIVERS, 8, seed), seed, { weather: 'wet', dirt: 0.4 });
   sendRaceToBroadcast({
     id: 'demo-heat2-r1',
     trackId: 'track-02',

@@ -41,6 +41,13 @@ const WEATHER_SVG: Record<Weather, string> = {
 };
 export const WEATHER_NAME: Record<Weather, string> = { dry: 'Dry', damp: 'Damp', wet: 'Wet' };
 
+/** What it means for the race, in one line. */
+export const WEATHER_NOTE: Record<Weather, string> = {
+  dry: 'Full grip.',
+  damp: 'The rain has stopped. A bit less grip, and which tyres are quicker depends on the track.',
+  wet: 'Raining. Much less grip, longer braking, and more mistakes and spins. Good gravel drivers gain.',
+};
+
 export function weatherChip(w: Weather): HTMLElement {
   const el = h('span', { class: `weather ${w}` });
   el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WEATHER_SVG[w]}</svg>`;

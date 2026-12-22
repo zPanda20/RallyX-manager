@@ -2,7 +2,7 @@
 
 The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSim.ts`) runs the whole race at a fixed 60 Hz and returns a `RaceTimeline`. The race view (`race.html`) only plays that timeline. Nothing under `src/sim` touches three.js, so the same code can later run in a worker or on a server.
 
-**Deterministic:** a race depends only on the seed, the entries (drivers plus pre-race calls) and `config/drama.json`. All randomness comes from one seeded generator, drawn in a fixed order, and `Math.random` is never used. `npm run race` runs each race twice and checks the two runs are identical.
+**Deterministic:** a race depends only on the seed, the weather, the entries (drivers plus pre-race calls) and `config/drama.json`. All randomness comes from one seeded generator, drawn in a fixed order, and `Math.random` is never used. `npm run race` runs each race twice and checks the two runs are identical.
 
 **The same in every browser:** a race is chaotic, so a difference in the last bit of one number becomes a different race a minute later. JavaScript engines don't agree on `Math.sin`, `cos`, `exp`, `atan2` and the like (Chrome and Node already differ). So the sim and the track geometry use `src/sim/dmath.ts`, which builds those functions from `+ − × ÷` and `sqrt` only, and IEEE 754 makes those exact everywhere. Rapier runs as WebAssembly, which is exact too. A race gives bit-identical frames in Node and in the browser, which is what multiplayer (one machine simulates, everyone plays the timeline) and the drama numbers both depend on. Don't use `Math.sin` and friends anywhere under `src/sim` or `src/track`.
 
@@ -23,7 +23,7 @@ Liveries come from `resolveLivery`: the driver's own livery first, then the team
   - *aggression:* elbows-out for the most aggressive drivers, clean for the calmest, balanced otherwise
   - *start:* big launch for the best starters, safe for the weakest, normal otherwise
   - *setup:* surface bias toward the driver's better surface, and suspension softer for good jumpers
-  - *tyres:* dry (weather arrives in milestone 6)
+  - *tyres:* the ones for the weather. On a damp track it depends on how much of the lap is dirt, and teams misjudge that a little, so a close call splits the grid
 
 The calls the player will make in management mode are the same `RaceCalls`: joker, aggression, start, setup (surface bias gravel ↔ tarmac, suspension soft ↔ stiff) and tyres. Each has a trade-off:
 - **Aggression:** elbows-out passes and defends harder, but hits harder (more spins and damage) and fails more often. Clean is the opposite.
@@ -79,6 +79,42 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 ### Where the lap crosses over itself
 
 On a track with a bridge (`elevation.bridge`, track 16), a car's height comes from its place on the lap as well as its position: `Track.heightOn(path, s, x, z)`. Cars on the bridge and cars under it don't touch, don't see each other as traffic, and have their own collision groups in Rapier. On tracks without a bridge nothing changes: tracks 1 to 15 race exactly as before (same events, results and frames).
+
+## Weather
+
+A race is dry, damp or wet from start to finish (`src/sim/weather.ts`, numbers under `weather` in `config/drama.json`). It all follows from one table: the share of the dry grip each tyre finds on each surface.
+
+| Weather | Tyres | Asphalt | Dirt | Ice |
+|---|---|---|---|---|
+| Dry | dry | 1 | 1 | 1 |
+| Dry | wet | 0.94 | 0.96 | 1 |
+| Damp | dry | 0.89 | 0.88 | 0.9 |
+| Damp | wet | 0.85 | 0.94 | 0.94 |
+| Wet | dry | 0.68 | 0.74 | 0.78 |
+| Wet | wet | 0.76 | 0.83 | 0.86 |
+
+- **Speed:** the racing lines stay where they are, but their speeds are worked out again for the grip: slower corners and earlier braking. Pulling away is weaker too. The speeds are kept with the track, so only the first race in new conditions pays for it.
+- **Things going wrong:** mistakes, spins, wheelspin off the line and slide angles all grow with the grip that is missing (`slip`, set per weather). On slippery asphalt a mistake can end in a spin, as it can on dirt.
+- **In the wet** `slip` is much stronger than on a damp track, so cars slide through fast corners too and spin about twice as often as they would with the damp numbers. The tail can also snap out at a corner (`snaps`): the car turns well past its direction of travel for about a second and the driver catches it. That costs very little time.
+- **Drivers:** part of a driver's asphalt pace comes from their `gravel` rating (`gravelFeel`), so good gravel drivers move up when it rains.
+- **Setup:** stiff suspension gains on dry asphalt, does nothing on damp, and costs on wet (`stiffness`).
+- **Tyres:** one car alone, average ratings, on all 16 tracks:
+  - in the wet, wet tyres are 2.2 to 3.8 s a lap quicker than dry ones
+  - in the dry they are 0.8 to 1.5 s a lap slower
+  - on a damp track it is close: dry tyres win where under about 40% of the lap is dirt (0.4 s a lap at Hell-Lanke), wet tyres above that (1.6 s in Angola). `dampWetTyresFrom` is that crossing point, so check it again after changing the grip numbers.
+- **Lap times:** about 3 to 6% slower when damp and 8 to 12% slower when wet, on the right tyres.
+- **Dry races** on dry tyres are bit-identical to races from before the weather was added.
+
+`npm run race` and `npm run drama` take `--weather damp` or `--weather wet`. With 10 cars and 5 laps:
+
+| Measure | Serra Alta dry / damp / wet | Cape Town dry / damp / wet | Angola dry / damp / wet |
+|---|---|---|---|
+| Overtakes per race | 2.8 / 3.6 / 6.3 | 4.3 / 4.6 / 5.7 | 4.4 / 4.1 / 5.5 |
+| Races with a lead change | 63 / 59 / 69% | 61 / 59 / 69% | 70 / 68 / 69% |
+| Spins per race | 0.9 / 1.6 / 4.6 | 0.3 / 0.6 / 2.1 | 1.0 / 1.1 / 2.5 |
+| Wins by under 1.5 s | 54 / 45 / 41% | 49 / 39 / 41% | 45 / 41 / 57% |
+
+(120 dry races and 80 damp and wet ones per track.)
 
 ## The timeline
 

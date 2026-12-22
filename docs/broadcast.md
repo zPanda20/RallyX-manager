@@ -26,6 +26,7 @@ Everything on screen is a function of the clock's time `t`, so any part can jump
 - `race.html?spec=pending` plays the race the Series lane saved with `sendRaceToBroadcast()`. The result card has a **Continue** button, which calls `finishRace()` and returns to the spec's `returnUrl`. The track picker and New race are hidden. If the page is reloaded, the same race starts again.
 - `race.html?spec=demo` hands itself a sample race the same way, to try the hand-off without the Series pages.
 - `race.html` on its own is a quick random race: `?track=track-01&seed=1&laps=5&cars=10`. A hand-off left unfinished in the same tab doesn't affect it.
+- A quick race also takes `&weather=dry|damp|wet`, and has a weather menu beside the track menu.
 - All of them take `?t=<seconds>&speed=1|2|4&cam=tv|<camera>&car=<index>&paused=1`, and `&director=debug`.
 
 `skipped` in the outcome is true when the viewer pressed **Skip to result**. Restarting and then watching to the end makes it false again. Results go back in entry order (`results[i].car === i`), as the contract says.
@@ -144,6 +145,17 @@ Dust is tan unless the track says otherwise. A track sets its own colour with `d
 - **Ice:** a car sliding on an `ice` surface kicks up low, thin ice dust instead of tyre smoke.
 - `wetSpots.ts` finds these places from the track file, so a new track gets both without extra work. The sim flags them as tyre smoke, and `carField.ts` draws the right thing instead.
 - Both use the same particle pool as the dust, so they add no draw calls.
+
+## Weather
+
+The page builds the scene for the race's weather when it loads. Dry races look exactly as they did before. Colours, sky and road are in `src/track/weatherLook.ts` (`LOOKS` holds every number), the rain in `src/render/rain.ts` and the spray in `carField.ts`.
+
+- **Wet:** low cloud, rain, haze that hides the mountains, a dark shining road with puddles and rain rings, and the cars' lamps lit. Cars trail a cloud of spray on asphalt and throw mud on the dirt instead of dust and tyre smoke.
+- **Damp:** grey sky and no rain. The middle of the road has dried and the edges are still wet, with a few puddles. A little spray, and hardly any dust.
+- **At night** (track 10) the floodlights stay as they are and the cloud glows faintly from the city.
+- Rain runs on race time: it stops when the race is paused and slows down in a slow-motion replay. At 2x and 4x it falls at normal speed.
+- The driver card and the results show each car's tyres when it isn't dry.
+- **Cost:** one draw call for the rain and one for the sky, plus a few lines in the road's shader, which mirrors the sky's colour rather than the scene.
 
 ## Performance
 

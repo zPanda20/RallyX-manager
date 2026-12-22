@@ -24,6 +24,8 @@ import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery'
 import { TrackPath } from './trackPath';
 import { bridgeHeight, ROAD_LIFT, type Track } from './track';
 import type { PathId } from './trackTypes';
+import { asphaltIn, buildOvercast, hazeBackdrop, SHINE, themeIn, wetRoad } from './weatherLook';
+import type { Weather } from '../sim/types';
 import { cityLights, floodlights, palms, streetLamps, type NightKit } from './yas';
 
 
@@ -53,7 +55,8 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function buildTrackScene(track: Track, opts: { teamColours?: [string, string][] } = {}): TrackScene {
+export function buildTrackScene(track: Track, opts: { teamColours?: [string, string][]; weather?: Weather } = {}): TrackScene {
+  const weather = opts.weather ?? 'dry';
   const group = new THREE.Group();
   group.name = 'Track';
   const rng = createRng(1301);
@@ -61,7 +64,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   const [bx0, bz0, bx1, bz1] = track.bounds();
   const main = track.paths.main;
   const scenery = readScenery(track.def);
-  const theme = scenery.theme;
+  const theme = themeIn(scenery.theme, weather);
 
   // Paddock: a flat service area (none if the track doesn't tag one).
   const paddock: Rect = scenery.paddock ?? { x0: 1e9, z0: 1e9, x1: 1e9, z1: 1e9 };
@@ -248,9 +251,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   }
 
   // --- Roads -------------------------------------------------------------------
+  const asphalt = { line: asphaltIn(COL.asphaltDark, weather), road: asphaltIn(COL.asphalt, weather) };
   for (const id of ['main', 'joker', 'start'] as PathId[]) {
     const path = track.paths[id];
     const fb = new FlatBuilder();
+    /** What wetRoad() needs to know about each vertex, in the order quad() makes them. */
+    const soak: number[] = [];
     const hw = path.width / 2;
     const lats = [-hw, -hw * 0.45, 0, hw * 0.45, hw];
     const step = 2;
@@ -270,20 +276,26 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       for (let c = 0; c < lats.length - 1; c++) {
         const centre = c === 1 || c === 2;
         const jitter = (hash2(k, c) - 0.5) * (surf === 'dirt' ? (theme.dirtGrain ?? 0.05) : 0.022);
-        const base = surf === 'ice' ? (centre ? COL.iceLine : COL.ice) : surf === 'dirt' ? (centre ? theme.dirtLine : theme.dirt) : centre ? COL.asphaltDark : COL.asphalt;
+        const base = surf === 'ice' ? (centre ? COL.iceLine : COL.ice) : surf === 'dirt' ? (centre ? theme.dirtLine : theme.dirt) : centre ? asphalt.line : asphalt.road;
         const colour = new THREE.Color(base).offsetHSL(0, 0, jitter);
         fb.quad(prev[c], cur[c], cur[c + 1], prev[c + 1], colour);
+        if (weather !== 'dry') for (const l of [lats[c], lats[c], lats[c + 1], lats[c], lats[c + 1], lats[c + 1]]) soak.push(SHINE[surf], Math.abs(l) / hw);
       }
       prev = cur;
       if (!path.closed && s >= path.length) break;
     }
     // A joker that runs along the start straight lies at the same height: draw it on top.
-    const own = id === 'joker' ? mat.clone() : mat;
+    const own = id === 'joker' || weather !== 'dry' ? mat.clone() : mat;
     if (id === 'joker') {
       own.polygonOffset = true;
       own.polygonOffsetUnits = -2;
     }
-    const road = new THREE.Mesh(fb.build(), own);
+    const geo = fb.build();
+    if (weather !== 'dry') {
+      geo.setAttribute('soak', new THREE.Float32BufferAttribute(soak, 2));
+      wetRoad(own, theme, weather);
+    }
+    const road = new THREE.Mesh(geo, own);
     road.name = `Road_${id}`;
     road.receiveShadow = true;
     group.add(road);
@@ -920,6 +932,9 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   }
 
   buildBackdrop(group, scenery.mountain, scenery.peaks, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
+
+  hazeBackdrop(group, theme.sky, weather);
+  buildOvercast(group, theme, weather, [(bx0 + bx1) / 2, 0, (bz0 + bz1) / 2]);
 
   // Cameras over the sea stay above the water.
   const surfaceAt = scenery.coast ? (x: number, z: number) => Math.max(scenery.coast!.level, groundAt(x, z)) : groundAt;

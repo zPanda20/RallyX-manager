@@ -31,6 +31,7 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 td .logo { margin: -4px 0; }
 .weather { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
 .weather svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.conditions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); padding-top: 6px; }
 .weather.dry { color: var(--yellow); }
 .weather.damp { color: #c3ccd6; }
 .weather.wet { color: var(--blue); }

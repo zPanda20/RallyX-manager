@@ -12,9 +12,9 @@
  * Series may also call simulateRace() itself with the same spec (e.g. "skip to result" for a whole
  * round); the result is identical to what Broadcast would show.
  */
-import type { CarResult, Entry, RaceSetup } from '../sim/types';
+import type { CarResult, Entry, RaceSetup, Weather } from '../sim/types';
 
-export type Weather = 'dry' | 'damp' | 'wet';
+export type { Weather };
 
 /** Which round of an event a race belongs to. Drives the on-screen race name and graphics. */
 export type RaceRound = 'heat' | 'lcr' | 'semi' | 'final' | 'exhibition';
@@ -28,7 +28,7 @@ export interface RaceSpec {
   laps: number;
   /** Grid order, pole first. Calls already filled in (player's calls or AI calls). */
   entries: Entry[];
-  /** Not simulated yet (the sim treats every race as dry); the Broadcast shows it. */
+  /** Changes the grip, so the race too (src/sim/weather.ts). The Broadcast shows it. */
   weather: Weather;
   round: RaceRound;
   /** Human name shown on screen, e.g. "Heat 2 · Race 1", "Semi-final 1", "Final". */
@@ -54,7 +54,7 @@ export interface RaceOutcome {
 
 /** The RaceSetup the sim needs, from a spec. */
 export function setupFromSpec(spec: RaceSpec): RaceSetup {
-  return { seed: spec.seed, laps: spec.laps, entries: spec.entries };
+  return { seed: spec.seed, laps: spec.laps, entries: spec.entries, weather: spec.weather };
 }
 
 const PENDING_KEY = 'rx.pendingRace';

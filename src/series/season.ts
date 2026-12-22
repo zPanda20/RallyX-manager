@@ -7,8 +7,10 @@ import type { RaceOutcome, RaceSpec, Weather } from '../contracts/raceSpec';
 import { defaultCalls, DRIVERS, TEAMS } from '../sim/field';
 import { createRng } from '../sim/rng';
 import type { DriverDef, RaceCalls, TeamDef } from '../sim/types';
+import { usualTyres } from '../sim/weather';
 import { TRACKS, trackDef, trackName } from '../track/tracks';
 import { FORMAT, POINTS, type FormatConfig, type PointsConfig } from './config';
+import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
 import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
@@ -66,9 +68,10 @@ export function drawCalendar(seed: number, format: FormatConfig = FORMAT, trackI
     if (round.length > 1 && round[0] === tracks[tracks.length - 1]) round.push(round.shift()!);
     tracks.push(...round);
   }
-  const weights = Object.entries(format.season.weather) as [Weather, number][];
-  const total = weights.reduce((a, [, w]) => a + w, 0);
+  const { desert, weather: usual } = format.season;
   return tracks.slice(0, format.season.events).map((trackId) => {
+    const weights = Object.entries(desert?.tracks.includes(trackId) ? desert.weather : usual) as [Weather, number][];
+    const total = weights.reduce((a, [, w]) => a + w, 0);
     let x = rng() * total;
     const weather = weights.find(([, w]) => (x -= w) < 0)?.[0] ?? weights[0][0];
     return { trackId, weather };
@@ -266,17 +269,22 @@ export function findRace(s: SeasonRecord, raceId: string): { event: number; race
 
 /**
  * The player's calls for a race: what they set for it, or else what they last
- * used for that driver. Tyres go back to dry each time: the sim runs every
- * race dry for now, so wet tyres only ever cost time.
+ * used for that driver. Tyres are the usual ones for the weather each time,
+ * except on a damp track, where the player's pick from earlier in the event stays.
  */
 export function callsFor(s: SeasonRecord, race: RacePlan): Record<string, RaceCalls> {
   const mine = playerDrivers(s).filter((id) => race.grid?.includes(id));
-  const earlier = Object.values(s.calls).reverse();
+  const earlier = Object.entries(s.calls).reverse();
+  const index = findRace(s, race.id)!.event;
+  const { trackId, weather } = s.calendar[index];
+  const usual = usualTyres(weather, conditionsAt(trackId, weather).dirt);
   return Object.fromEntries(mine.map((id) => {
     const set = s.calls[race.id]?.[id];
     if (set) return [id, set];
-    const last = earlier.find((c) => c[id])?.[id] ?? defaultCalls();
-    return [id, { ...last, setup: { ...last.setup }, tyres: 'dry' }];
+    const [lastRace, calls] = earlier.find(([, c]) => c[id]) ?? [];
+    const last = calls?.[id] ?? defaultCalls();
+    const keep = weather === 'damp' && lastRace?.startsWith(`${s.events[index].id}-`);
+    return [id, { ...last, setup: { ...last.setup }, tyres: keep ? last.tyres : usual }];
   }));
 }
 

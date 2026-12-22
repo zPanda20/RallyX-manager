@@ -47,4 +47,7 @@ Code: `src/contracts/raceSpec.ts`.
 
 ## 5. Weather
 
-`RaceSpec.weather` exists now. The sim doesn't use it yet; World will add it later (grip by surface, tyre choice). Until then Series passes it, Broadcast shows it and the race runs dry.
+- `Weather` is `'dry' | 'damp' | 'wet'` (`src/sim/types.ts`), the same for the whole race. Damp means the rain has stopped and the track is drying. Wet means it is raining.
+- Series sets `RaceSpec.weather`. `setupFromSpec()` passes it on as `RaceSetup.weather`, and the sim uses it (`docs/race-sim.md`, "Weather"). Left out means dry.
+- **To read it while a race plays:** `RaceTimeline.weather`. In the race view, `stage.rain` is null unless it is raining.
+- `aiCalls()` and `drawGrid()` take the conditions (`{ weather, dirt }`) as their last argument, so AI teams fit tyres to suit. Without it they assume dry.

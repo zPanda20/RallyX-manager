@@ -1,13 +1,13 @@
 /**
  * Pooled particles for the race view: dust on the dirt, tyre smoke, engine
- * smoke, sparks, and water and ice thrown up by the wheels. One THREE.Points draw call; soft round sprites sized in
+ * smoke, sparks, and water, mud and ice thrown up by the wheels. One THREE.Points draw call; soft round sprites sized in
  * world units. Visual only: the renderer emits them from the timeline as it
  * plays (the randomness here never touches the simulation).
  */
 import * as THREE from 'three';
 import { TAN } from './dust';
 
-export type ParticleKind = 'dust' | 'tyreSmoke' | 'smoke' | 'spark' | 'splash' | 'spray';
+export type ParticleKind = 'dust' | 'tyreSmoke' | 'smoke' | 'spark' | 'splash' | 'spray' | 'mist' | 'mud';
 
 interface KindDef {
   colour: [number, number, number];
@@ -35,6 +35,10 @@ const KINDS: Record<ParticleKind, KindDef> = {
   splash: { colour: [0.9, 0.95, 0.98], shade: 0.06, life: [0.7, 1.2], size: [0.2, 0.62], alpha: 0.75, gravity: -9.8, drag: 0.5, rise: 0 },
   /** The fine mist around them, and ice dust off a sliding tyre: low and soon gone. */
   spray: { colour: [0.86, 0.91, 0.95], shade: 0.05, life: [0.5, 1.0], size: [0.5, 2.6], alpha: 0.38, gravity: -2.5, drag: 1.8, rise: 0 },
+  /** The cloud a car drags along behind it on a wet road. */
+  mist: { colour: [0.8, 0.84, 0.88], shade: 0.05, life: [0.6, 1.3], size: [0.7, 4.4], alpha: 0.24, gravity: -0.3, drag: 1.5, rise: 0.5 },
+  /** Clods off wet dirt, in a darker shade of the track's dust. */
+  mud: { colour: rgb(TAN), shade: 0.12, life: [0.5, 1.0], size: [0.07, 0.17], alpha: 1, gravity: -9.8, drag: 0.4, rise: 0 },
   spark: { colour: [1.0, 0.78, 0.32], shade: 0.15, life: [0.25, 0.55], size: [0.28, 0.12], alpha: 1, gravity: -9.8, drag: 0.6, rise: 0 },
 };
 
@@ -80,10 +84,11 @@ export class Effects {
   private life: Float32Array;
   private kind: Uint8Array;
   private shade: Float32Array;
-  private readonly kindList: ParticleKind[] = ['dust', 'tyreSmoke', 'smoke', 'spark', 'splash', 'spray'];
+  private readonly kindList: ParticleKind[] = ['dust', 'tyreSmoke', 'smoke', 'spark', 'splash', 'spray', 'mist', 'mud'];
   private geo: THREE.BufferGeometry;
   private material: THREE.ShaderMaterial;
   private dustRgb = KINDS.dust.colour;
+  private mudRgb = KINDS.mud.colour;
 
   /** Brightness of the dust and smoke, which the scene's lights don't reach. */
   set light(v: number) {
@@ -93,6 +98,7 @@ export class Effects {
   /** Colour of the dust, as a hex string (see dust.ts). */
   set dust(hex: string) {
     this.dustRgb = rgb(hex);
+    this.mudRgb = [this.dustRgb[0] * 0.42, this.dustRgb[1] * 0.4, this.dustRgb[2] * 0.38];
   }
 
   constructor(max = 4000) {
@@ -199,7 +205,7 @@ export class Effects {
       size[i] = k.size[0] + (k.size[1] - k.size[0]) * Math.sqrt(f);
       alpha[i] = k.alpha * (1 - f) * Math.min(1, f * 8 + 0.2);
       const s = this.shade[i];
-      const colour = k === KINDS.dust ? this.dustRgb : k.colour;
+      const colour = k === KINDS.dust ? this.dustRgb : k === KINDS.mud ? this.mudRgb : k.colour;
       tint[i * 3] = Math.min(1, colour[0] * s);
       tint[i * 3 + 1] = Math.min(1, colour[1] * s);
       tint[i * 3 + 2] = Math.min(1, colour[2] * s);

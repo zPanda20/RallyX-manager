@@ -18,8 +18,15 @@ export interface FormatConfig {
   /** The next `fromEachSemi` finishers of every semi, plus the `fromPoints` best on event points not yet through. */
   lastChance: { fromEachSemi: number; fromPoints: number; advance: number; laps: number };
   final: { laps: number };
-  /** Number of events, and how likely each kind of weather is (relative weights). */
-  season: { events: number; weather: Record<Weather, number> };
+  /**
+   * Number of events, and how likely each kind of weather is (relative weights).
+   * The `desert` tracks have their own weights, as rain is rare there. Missing in older saved seasons.
+   */
+  season: {
+    events: number;
+    weather: Record<Weather, number>;
+    desert?: { tracks: string[]; weather: Record<Weather, number> };
+  };
   /** How likely a team that has one-off liveries is to run one at an event. Missing in older saved seasons. */
   oneOffLiveries?: { chance: number };
 }

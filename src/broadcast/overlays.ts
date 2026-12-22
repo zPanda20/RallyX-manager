@@ -141,7 +141,7 @@ export class Overlays {
     const done = t >= tl.endTime;
     // Not over the start, where the picture is of the whole grid.
     if (t < tl.startTime + 3 || done) this.nameCard.hide();
-    else this.nameCard.update(entries, car, standingsAt(tl, t).find((s) => s.car === car)!.position, dt);
+    else this.nameCard.update(entries, car, standingsAt(tl, t).find((s) => s.car === car)!.position, dt, tl.weather);
     if (results && !this.resultsShown) {
       this.resultsShown = true;
       showResults(this.session, tl, this.actions);

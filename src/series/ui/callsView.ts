@@ -1,5 +1,6 @@
 /** The pre-race calls screen: one card per driver, each call with its trade-off. */
-import type { RaceCalls } from '../../sim/types';
+import type { RaceCalls, Weather } from '../../sim/types';
+import { DAMP_WET_TYRES_FROM, type TrackConditions } from '../../sim/weather';
 import type { TrackDef } from '../../track/trackTypes';
 import { Track } from '../../track/track';
 import type { RacePlan } from '../format';
@@ -24,10 +25,19 @@ const START: Option<RaceCalls['start']>[] = [
   { value: 'normal', label: 'Normal', hint: 'A standard launch.' },
   { value: 'big', label: 'Big launch', hint: 'Quicker off the line, but wheelspin and a jump start (time penalty) are more than twice as likely.' },
 ];
-const TYRES: Option<RaceCalls['tyres']>[] = [
-  { value: 'dry', label: 'Dry', hint: 'The right choice for now: every race still runs on a dry track.' },
-  { value: 'wet', label: 'Wet', hint: 'About 1.5% slower for now, because rain does not change the grip yet.' },
-];
+/** Tyres are only a close call on a damp track, so the hints depend on the weather and the lap. */
+function tyreOptions({ weather, dirt }: TrackConditions): Option<RaceCalls['tyres']>[] {
+  const lap = `Wet tyres win once about ${Math.round(DAMP_WET_TYRES_FROM * 100)}% of a lap is off the tarmac. Here it is ${Math.round(dirt * 100)}%.`;
+  const hints = {
+    dry: { dry: 'The right tyres for a dry track.', wet: 'About a second a lap slower on a dry track.' },
+    damp: {
+      dry: `Better on damp tarmac, worse on damp dirt. ${lap}`,
+      wet: `Better on damp dirt, worse on damp tarmac. ${lap}`,
+    },
+    wet: { dry: '2 to 4 s a lap slower in the rain, with more mistakes and spins.', wet: 'The right tyres for the rain.' },
+  }[weather];
+  return [{ value: 'dry', label: 'Dry', hint: hints.dry }, { value: 'wet', label: 'Wet', hint: hints.wet }];
+}
 const BIAS: Option<number>[] = [
   { value: -1, label: 'Gravel', hint: 'Fastest on the gravel, slowest on the tarmac.' },
   { value: -0.5, label: '–', hint: 'Leans to gravel: a little quicker there, a little slower on tarmac.' },
@@ -35,6 +45,19 @@ const BIAS: Option<number>[] = [
   { value: 0.5, label: '–', hint: 'Leans to tarmac: a little quicker there, a little slower on gravel.' },
   { value: 1, label: 'Tarmac', hint: 'Fastest on the tarmac, slowest on the gravel.' },
 ];
+/** Stiff suspension only gains on dry tarmac. */
+function suspensionOptions(weather: Weather): Option<number>[] {
+  if (weather === 'dry') return SUSPENSION;
+  const [soft, , even, , stiff] = SUSPENSION;
+  const wet = weather === 'wet';
+  return [
+    { ...soft, hint: `Best landings off the jumps${wet ? ', and finds more grip on wet tarmac.' : '. Costs nothing on damp tarmac.'}` },
+    { value: -0.5, label: '–', hint: `Leans soft: safer landings${wet ? ' and a little more grip' : ''}.` },
+    even,
+    { value: 0.5, label: '–', hint: `Leans stiff: riskier landings${wet ? ', and a little slower in the wet' : ''}.` },
+    { ...stiff, hint: wet ? 'Slowest on wet tarmac, and most likely to land a jump badly.' : 'No quicker on damp tarmac, and most likely to land a jump badly.' },
+  ];
+}
 const SUSPENSION: Option<number>[] = [
   { value: -1, label: 'Soft', hint: 'Best landings off the jumps, a touch slower on tarmac.' },
   { value: -0.5, label: '–', hint: 'Leans soft: safer landings, slightly slower on tarmac.' },
@@ -81,7 +104,7 @@ export function trackFacts(def: TrackDef): string {
 }
 
 /** Edits `calls` in place as the player clicks. */
-export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string, RaceCalls>): HTMLElement {
+export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string, RaceCalls>, on: TrackConditions): HTMLElement {
   return h('div', { class: 'calls' }, Object.entries(calls).map(([id, c]) => {
     const d = seasonDriver(s, id);
     const team = seasonTeam(s, d.team);
@@ -92,8 +115,8 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
         choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),
         choice('Aggression', AGGRESSION, c.aggression, (v) => (c.aggression = v)),
         choice('Surface setup', BIAS, c.setup.surfaceBias, (v) => (c.setup.surfaceBias = v)),
-        choice('Suspension', SUSPENSION, c.setup.suspension, (v) => (c.setup.suspension = v)),
-        choice('Tyres', TYRES, c.tyres, (v) => (c.tyres = v)),
+        choice('Suspension', suspensionOptions(on.weather), c.setup.suspension, (v) => (c.setup.suspension = v)),
+        choice('Tyres', tyreOptions(on), c.tyres, (v) => (c.tyres = v)),
         choice('Start', START, c.start, (v) => (c.start = v))));
   }));
 }
