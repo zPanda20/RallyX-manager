@@ -5,6 +5,7 @@
  * plays (the randomness here never touches the simulation).
  */
 import * as THREE from 'three';
+import { TAN } from './dust';
 
 export type ParticleKind = 'dust' | 'tyreSmoke' | 'smoke' | 'spark';
 
@@ -20,8 +21,14 @@ interface KindDef {
   rise: number;
 }
 
+/** Particles are drawn unlit, in the colour as it shows on screen. */
+function rgb(hex: string): [number, number, number] {
+  const c = new THREE.Color(hex).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+  return [c.r, c.g, c.b];
+}
+
 const KINDS: Record<ParticleKind, KindDef> = {
-  dust: { colour: [0.74, 0.62, 0.44], shade: 0.1, life: [1.3, 2.4], size: [1.0, 5.0], alpha: 0.5, gravity: 0, drag: 1.6, rise: 0.4 },
+  dust: { colour: rgb(TAN), shade: 0.1, life: [1.3, 2.4], size: [1.0, 5.0], alpha: 0.5, gravity: 0, drag: 1.6, rise: 0.4 },
   tyreSmoke: { colour: [0.88, 0.88, 0.9], shade: 0.06, life: [1.2, 2.0], size: [0.8, 4.0], alpha: 0.45, gravity: 0, drag: 2.0, rise: 0.6 },
   smoke: { colour: [0.22, 0.22, 0.24], shade: 0.08, life: [1.6, 2.6], size: [0.7, 3.6], alpha: 0.6, gravity: 0, drag: 1.2, rise: 1.4 },
   spark: { colour: [1.0, 0.78, 0.32], shade: 0.15, life: [0.25, 0.55], size: [0.28, 0.12], alpha: 1, gravity: -9.8, drag: 0.6, rise: 0 },
@@ -72,10 +79,16 @@ export class Effects {
   private readonly kindList: ParticleKind[] = ['dust', 'tyreSmoke', 'smoke', 'spark'];
   private geo: THREE.BufferGeometry;
   private material: THREE.ShaderMaterial;
+  private dustRgb = KINDS.dust.colour;
 
   /** Brightness of the dust and smoke, which the scene's lights don't reach. */
   set light(v: number) {
     this.material.uniforms.light.value = v;
+  }
+
+  /** Colour of the dust, as a hex string (see dust.ts). */
+  set dust(hex: string) {
+    this.dustRgb = rgb(hex);
   }
 
   constructor(max = 4000) {
@@ -182,9 +195,10 @@ export class Effects {
       size[i] = k.size[0] + (k.size[1] - k.size[0]) * Math.sqrt(f);
       alpha[i] = k.alpha * (1 - f) * Math.min(1, f * 8 + 0.2);
       const s = this.shade[i];
-      tint[i * 3] = Math.min(1, k.colour[0] * s);
-      tint[i * 3 + 1] = Math.min(1, k.colour[1] * s);
-      tint[i * 3 + 2] = Math.min(1, k.colour[2] * s);
+      const colour = k === KINDS.dust ? this.dustRgb : k.colour;
+      tint[i * 3] = Math.min(1, colour[0] * s);
+      tint[i * 3 + 1] = Math.min(1, colour[1] * s);
+      tint[i * 3 + 2] = Math.min(1, colour[2] * s);
     }
     for (const name of ['position', 'size', 'alpha', 'tint']) this.geo.attributes[name].needsUpdate = true;
     this.geo.setDrawRange(0, n);

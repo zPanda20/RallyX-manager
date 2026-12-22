@@ -126,6 +126,18 @@ Colours mean something everywhere: team colours for cars, yellow for the joker, 
 
 Restart, pause (space), 1x/2x/4x, Replay (R), Skip to result, and the camera menu. Escape leaves a replay. The number keys pick a car, like a click in the tower.
 
+## Dust
+
+Dust is tan unless the track says otherwise. A track sets its own colour with `dust` on the theme tag in its `scenery`:
+
+```json
+{ "type": "theme", "name": "luanda", "dust": "#c77a45" }
+```
+
+- Pick a paler, less saturated shade than the theme's `dirt`. Dust is see-through and not lit by the sun, so the same colour as the road looks too dark.
+- It is the colour as seen on screen by day. Night tracks dim it by themselves.
+- Two themes with dirt that is clearly not tan have a colour of their own in `src/render/dust.ts`: `nordic` (grey) and `pampa` (brown). A `dust` in the track file wins over it.
+
 ## Performance
 
 Up to 15 cars. The page's own work (poses, particles, director, graphics) takes about 2 ms a frame on the build machine, which leaves most of the 16.7 ms a frame has at 60 fps for drawing. If frames average over 20 ms for a second or two, `adaptive.ts` lowers the picture's resolution a step. The graphics stay sharp.
