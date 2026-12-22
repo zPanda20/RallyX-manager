@@ -17,7 +17,7 @@ import { buildHarbour, readHarbour } from './harbour';
 import { buildGroundPaint } from './groundPaint';
 import { buildLandmarks } from './landmarks';
 import { buildNightSky, FloodField, Glows } from './night';
-import { buildGlacierFront, buildSteam, buildWaters, readGlacier, readWaters } from './iceland';
+import { buildGlacierFront, buildIceCut, buildSteam, buildWaters, readGlacier, readWaters } from './iceland';
 import { buildMonoliths, readCreek, readMonolith } from './outback';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
@@ -217,7 +217,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
               colour.set(theme.rock[((layer % theme.rock.length) + theme.rock.length) % theme.rock.length]).offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.05);
             }
           }
-          const onIce = glacier && rd > 1.5 && glacier.depth(cx, cz) > -6;
+          const onIce = glacier && glacier.depth(cx, cz) > -6;
           if (onIce || waters) {
             const k = j * (nx + 1) + i;
             const rise = Math.hypot((H[k + 1] - H[k]) / (X[i + 1] - X[i]), (H[k + nx + 1] - H[k]) / (Z[j + 1] - Z[j]));
@@ -866,7 +866,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   if (scenery.harbour && harbour) buildHarbour(group, scenery.harbour, harbour, track.heightAt(...centre), centre);
   if (scenery.coast && coast) buildCoast(group, scenery.coast, coast, centre);
   if (rocks.length) buildMonoliths(group, rocks, landAt);
-  if (scenery.glacier) buildGlacierFront(group, scenery.glacier, groundAt, roadDist);
+  if (scenery.glacier) {
+    buildGlacierFront(group, scenery.glacier, groundAt, roadDist);
+    const cut = scenery.glacier.cut;
+    const road = cut && pathById(cut.path);
+    if (cut && road) buildIceCut(group, cut, road, groundAt);
+  }
   if (waters) buildWaters(group, scenery.pools, scenery.rivers);
   for (const s of scenery.steam) buildSteam(group, s.vents ?? [], s.geysers ?? [], groundAt);
   if (scenery.skyline) buildSkyline(group, scenery.skyline, track.heightAt(...centre));

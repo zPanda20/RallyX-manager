@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
 import type { LandmarkContext, Site } from './landmarks';
+import type { TrackPath } from './trackPath';
 import type { GlacierTag, PoolTag, RiverTag } from './scenery';
 
 type P = [number, number];
@@ -65,7 +66,7 @@ export function readGlacier(tag: GlacierTag): Glacier {
       const d = depth(x, z);
       if (d <= 0) return land;
       const top = Math.max(land, tag.foot) + tag.height * (0.32 * smooth(0, 16, d) + 0.68 * (1 - Math.exp(-d / 230))) + swell(x, z) * smooth(8, 40, d);
-      return land + (top - land) * smooth(5, 26, roadDist);
+      return land + (top - land) * smooth(4, 18, roadDist);
     },
     colour: (x, z, steep, n) => {
       // Snow on top, blue where the ice breaks: at the steep front and along the crevasses.
@@ -116,6 +117,78 @@ export function buildGlacierFront(group: THREE.Group, tag: GlacierTag, groundAt:
     }
   }
   addMesh(group, fb, 'GlacierFront', { roughness: 0.55, emissive: '#3f6f86', emissiveIntensity: 0.45 }, true);
+}
+
+/** The road carved through the glacier: a jagged wall on the outside, a low ledge on the inside, and ice arches overhead. */
+export function buildIceCut(group: THREE.Group, cut: NonNullable<GlacierTag['cut']>, path: TrackPath, groundAt: (x: number, z: number) => number) {
+  const fb = new FlatBuilder();
+  const half = path.width / 2;
+  const out = cut.outside === 'left' ? -1 : 1;
+  const STEP = 3.4;
+  const n = Math.max(2, Math.round((cut.to - cut.from) / STEP));
+  const sAt = (i: number) => cut.from + ((cut.to - cut.from) * i) / n;
+  /** A spot `off` metres outside the road's edge (inside it when `side` is -1), `up` metres above the ground there. */
+  const spot = (s: number, side: number, off: number, up: number): V3 => {
+    const [x, z] = path.pointAt(s, side * out * (half + off));
+    return [x, groundAt(x, z) + up, z];
+  };
+  const tint = (seed: number, k: number, base: string) => new THREE.Color(base).offsetHSL(0, 0, (hash2(seed, k) - 0.5) * 0.08);
+
+  // Cross-sections, from the road outwards: [metres from the edge, height as a share of the wall].
+  const wall = { side: 1, seed: 1600, rows: [[0.2, 0], [1.9, 0.03], [2.5, 0.38], [3.3, 0.74], [4.6, 1], [6.6, 0.78], [9, 0.55], [12.5, -0.04]], colours: ['#dbeaf2', '#6db4d6', '#86c4df', '#a9d6e8', '#eef5f9', '#cfe5ef', '#9ccde2'] };
+  const ledge = { side: -1, seed: 1700, rows: [[0.1, 0], [1.7, 0.22], [2.1, 0.86], [2.9, 1], [3.8, 0.8], [4.2, 0.2], [5.7, 0]], colours: ['#dbeaf2', '#8ac6e0', '#eef5f9', '#e3eff5', '#9fd0e4', '#dbeaf2'] };
+  for (const w of [wall, ledge]) {
+    const tall = w === wall;
+    const rows = Array.from({ length: n + 1 }, (_, i) => {
+      // The wall grows out of the rim at both ends.
+      const ends = smooth(0, 6, Math.min(i, n - i));
+      const h = tall ? (1.2 + 7.8 * ends) * (0.88 + 0.2 * Math.sin(i * 0.9 + 1.4 * Math.sin(i * 0.37)) + 0.3 * (hash2(i, w.seed) - 0.5)) : 1.05 + 0.4 * hash2(i, w.seed);
+      return w.rows.map(([off, up], k) => {
+        const jag = tall && k > 1 && k < 7 ? (hash2(i, w.seed + k) - 0.5) * (k < 5 ? 0.9 : 2) : 0;
+        return spot(sAt(i), w.side, off + jag, h * up);
+      });
+    });
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k + 1 < w.rows.length; k++) {
+        fb.tri(rows[i][k], rows[i + 1][k], rows[i][k + 1], tint(w.seed + i, k, w.colours[k]));
+        fb.tri(rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1], tint(w.seed + i, k + 9, w.colours[k]));
+      }
+    for (const end of [rows[0], rows[n]]) for (let k = 1; k + 1 < end.length; k++) fb.tri(end[0], end[k], end[k + 1], tint(w.seed, k + 20, w.colours[0]));
+  }
+
+  // Arches: a thick, uneven band of ice from the ledge over to the wall.
+  cut.arches.forEach((s, a) => {
+    const N = 9;
+    const foot = spot(s, -1, 2.9, -0.4);
+    const far = spot(s, 1, 4.2, 3);
+    const road = groundAt(...path.pointAt(s, 0));
+    const [tx, tz] = (() => {
+      const [p, q] = [path.pointAt(s - 1, 0), path.pointAt(s + 1, 0)];
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    })();
+    const ring = (k: number): V3[] => {
+      const f = k / N;
+      const bow = Math.sin(Math.PI * Math.min(1, f * 1.06)) ** 0.55;
+      const thick = 1.5 + 0.8 * hash2(a * 31 + k, 1801);
+      const long = (3.2 + 1.6 * Math.abs(f - 0.5) * 2) * (0.85 + 0.3 * hash2(a * 31 + k, 1802));
+      const y = foot[1] + (far[1] - foot[1]) * f;
+      const under = y + (road + 6.6 - y) * bow;
+      const at = (along: number, up: number, inwards: number): V3 => {
+        const g = f + inwards;
+        return [foot[0] + (far[0] - foot[0]) * g + tx * along, under + up, foot[2] + (far[2] - foot[2]) * g + tz * along];
+      };
+      // Out from the opening at the sides, up over the top.
+      const push = (f - 0.5) * 0.16;
+      return [at(-long / 2, 0, 0), at(long / 2, 0, 0), at(long / 2.6, thick, push), at(-long / 2.6, thick, push)];
+    };
+    const colours = ['#5da9cf', '#9fd0e4', '#f1f7fa', '#9fd0e4'];
+    for (let k = 0; k < N; k++) {
+      const [p, q] = [ring(k), ring(k + 1)];
+      for (let c = 0; c < 4; c++) fb.quad(p[c], p[(c + 1) % 4], q[(c + 1) % 4], q[c], tint(1810 + a * 31 + k, c, colours[c]));
+    }
+  });
+  addMesh(group, fb, 'IceCut', { roughness: 0.45, emissive: '#3f6f86', emissiveIntensity: 0.4 }, true);
 }
 
 function addMesh(group: THREE.Group, fb: FlatBuilder, name: string, look: THREE.MeshStandardMaterialParameters, shadow = false) {
