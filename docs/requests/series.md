@@ -1,9 +1,9 @@
 # Requests from the Series lane
 
-## Race results come in finishing order, not entry order   (status: open)
+## The sim returns results in finishing order, not entry order   (status: open)
 - **To:** Luke (contracts)
 - **File(s):** `src/contracts/raceSpec.ts` (the comment on `RaceOutcome.results`), `docs/CONTRACTS.md` section 1
-- **Need:** both say `results` is in entry order (`results[i].car === i`). `simulateRace()` sorts them by finishing position (`timeline()` in `src/sim/raceSim.ts`), and `race.html`, `npm run race` and `npm run drama` rely on that. Please change the text to "in finishing order; use `result.car` to find the entry". The sim should stay as it is.
+- **Need:** the comment calls `results` "in entry order" and "the same type the sim returns", but `simulateRace()` returns finishing order. Broadcast puts the outcome into entry order before handing it back, so only the wording about the sim needs fixing. Broadcast has filed the same request in `docs/requests/broadcast.md`; one change settles both.
 - **Workaround meanwhile:** Series only ever goes by `result.car`, so either order works.
 
 ## AI tyre choice for the weather   (status: open)
