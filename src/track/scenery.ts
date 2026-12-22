@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -209,6 +209,28 @@ export const THEMES: Record<string, Theme> = {
     treeHeight: 1.7,
     forest: { trees: 4.5, far: 17000, reach: 1450 },
   },
+  // The Argentine pampas in early summer: flat, yellow-green grass, dark brown
+  // earth and stands of dark broadleaf trees under a hazy sky (track 8).
+  pampa: {
+    sky: '#aac6dc',
+    bounce: '#75694a',
+    dirt: '#6a4c37',
+    dirtLine: '#533a2a',
+    verge: '#87705a',
+    runoff: '#8c8650',
+    grassA: '#828f4b',
+    grassB: '#738546',
+    heather: '#918f50',
+    heatherDark: '#64773f',
+    paddock: '#918f8a',
+    trees: ['#33492a', '#3d5530', '#2d4227', '#4a6235', '#566c3a'],
+    roundTrees: 0.88,
+    treeDensity: 4.4,
+    scrub: ['#66763a', '#7b7f42', '#566a34', '#8b8747'],
+    farHills: ['#7d929b', '#879ba3', '#74898f'],
+    hills: 0.1,
+    farHillHeight: 0.12,
+  },
 };
 
 export interface Rect {
@@ -263,7 +285,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -272,7 +294,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. */
+  /** Water: its course. Marker posts: where they stand. */
   points?: [number, number][];
 }
 

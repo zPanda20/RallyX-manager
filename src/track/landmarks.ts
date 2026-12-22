@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
+import { argentinaFlags, markerPosts } from './argentina';
 import { FlatBuilder } from './flatBuilder';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
@@ -131,6 +132,8 @@ export function buildLandmarks(
     else if (l.style === 'rx-gantry') rxGantry(istanbul(rng), site, l.length, depth, ground);
     else if (l.style === 'flagpoles') flagpoles(istanbul(rng), site, l.length);
     else if (l.style === 'helipad') helipad(istanbul(rng), site);
+    else if (l.style === 'argentina-flags') argentinaFlags(site, l.length, ctx);
+    else if (l.style === 'marker-posts') markerPosts(site, l.points ?? [], ctx);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');
