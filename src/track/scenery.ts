@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "laurentian" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -17,7 +17,7 @@
  *   { "type": "landmark", "style": "old-pits" | "modern-pits" | "stand" | "chalet" | ..., "x": .., "z": ..,
  *     "dirX": .., "dirZ": .., "length": 120, "depth"?: 10 }           a building at any angle (landmarks.ts)
  *   { "type": "barrier", "path": "main", "from": 40, "to": 120, "side": "left",
- *     "style": "tyres" | "concrete" | "blocks" | "pitwall" | "shared" | "none", "fence"?: true }   replaces the default wall along that stretch
+ *     "style": "tyres" | "concrete" | "blocks" | "pitwall" | "shared" | "armco" | "none", "fence"?: true }   replaces the default wall along that stretch
  *   { "type": "kerb", "path": "main", "from": 40, "to": 120, "side": "left", "width": 1.5 }
  *                                                                     painted kerb (red and yellow unless told otherwise)
  *   { "type": "ground", "points": [[x, z], ...], "colour": "#5b5046" }  a patch of ground in its own colour
@@ -141,6 +141,28 @@ export const THEMES: Record<string, Theme> = {
     hills: 1.2,
     treeHeight: 1.45,
   },
+  // The Asian side of Istanbul in late summer: sun-bleached grass with green
+  // patches, golden-brown earth, dark oak woods rolling away to blue hills (track 6).
+  anatolia: {
+    sky: '#8fbdeb',
+    bounce: '#a59a7c',
+    dirt: '#b98b58',
+    dirtLine: '#94693f',
+    verge: '#a3a59a',
+    runoff: '#a79a63',
+    grassA: '#8d9a4e',
+    grassB: '#7d9147',
+    heather: '#a5975a',
+    heatherDark: '#74873f',
+    paddock: '#8d8c88',
+    trees: ['#44602f', '#52703a', '#3a5429', '#5f7a3f', '#4b6533'],
+    roundTrees: 0.85,
+    treeDensity: 2.6,
+    scrub: ['#6b7a3d', '#7d8446', '#5c6f36', '#8d8a4c'],
+    farHills: ['#6f8894', '#7d95a0', '#647e88'],
+    hills: 0.55,
+    farHillHeight: 0.3,
+  },
   // The Cape Flats: level ground, green grass burnt yellow in places, orange
   // sand, a few low trees and a deep blue sky (track 5).
   cape: {
@@ -241,11 +263,13 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
   tiers?: number;
+  /** Istanbul stands: with the long white roof. */
+  roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
   /** Water: its course. */
@@ -258,7 +282,7 @@ export interface Barrier {
   from: number;
   to: number;
   side: 'left' | 'right';
-  style: 'tyres' | 'concrete' | 'blocks' | 'pitwall' | 'shared' | 'none';
+  style: 'tyres' | 'concrete' | 'blocks' | 'pitwall' | 'shared' | 'armco' | 'none';
   /** Distance from the road's edge (m). */
   gap?: number;
   /** Tyres: colours of the stretches (default yellow, red), each `block` m long. Blocks: colours in turn (default red, white). */
