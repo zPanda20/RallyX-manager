@@ -24,7 +24,7 @@ const track = new Track(trackDef(params.get('track')));
 const main = track.paths.main;
 
 // Ten painted liveries, one per grid slot (the test and fallback entries are left out).
-const gridLiveries = LIVERIES.filter((l) => l.image && l.id !== 'test-arrows').slice(0, 10);
+const gridLiveries = LIVERIES.filter((l) => l.image && l.id !== 'test-arrows').slice(0, 15); // a full grid: every track has 15 boxes
 const teamColours: [string, string][] = [];
 const seenTeams = new Set<string>();
 for (const l of gridLiveries) {
@@ -201,10 +201,11 @@ function setView(v: View) {
   } else if (v === 'grid') {
     const spur = track.paths.start;
     const front = spur.length - track.def.grid.frontRowGap;
-    camera.position.copy(at(front + 13, 7, 3.2, spur));
-    controls.target.copy(at(front - 9, 0, 0.6, spur));
+    // High enough to see all five rows.
+    camera.position.copy(at(front + 14, 8, 7.5, spur));
+    controls.target.copy(at(front - 15, 0, 0.6, spur));
     shadowFocus.copy(controls.target);
-    setShadowArea(40);
+    setShadowArea(55);
   } else if (v === 'straight') {
     camera.position.copy(at(12, -2, 4.5));
     controls.target.copy(at(150, 0, 0));
