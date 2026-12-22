@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { addLighting } from '../track/night';
 import type { Track } from '../track/track';
 import { readScenery } from '../track/scenery';
+import type { Weather } from '../sim/types';
+import { themeIn } from '../track/weatherLook';
+import { Rain } from './rain';
 import { buildTrackScene, type TrackScene } from '../track/trackScene';
 
 /** Renderer, scene, sky, lights and the built track: shared by the track preview and the race view. */
@@ -12,13 +15,15 @@ export interface Stage {
   built: TrackScene;
   /** How bright dust and smoke should look (they aren't lit): 1 by day, less at night. */
   particleLight: number;
+  /** The falling rain, when it is wet. */
+  rain: Rain | null;
   /** Point the sun's shadow box at an area (half-size in metres). */
   shadowAt(focus: THREE.Vector3, halfSize: number): void;
   /** Match the canvas size; call every frame. */
   resize(): void;
 }
 
-export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours: [string, string][]): Stage {
+export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours: [string, string][], weather: Weather = 'dry'): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   // Neutral keeps painted livery colours close to what was painted.
@@ -27,11 +32,13 @@ export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const theme = readScenery(track.def).theme;
-  const { sun, sunDir, particles } = addLighting(scene, theme);
+  const theme = themeIn(readScenery(track.def).theme, weather);
+  const { sun, sunDir, particles } = addLighting(scene, theme, weather);
 
-  const built = buildTrackScene(track, { teamColours });
+  const built = buildTrackScene(track, { teamColours, weather });
   scene.add(built.group);
+  const rain = weather === 'wet' ? new Rain(!!theme.night) : null;
+  if (rain) scene.add(rain.object);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 6000);
   let lastSize = -1;
@@ -42,6 +49,7 @@ export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours
     camera,
     built,
     particleLight: particles,
+    rain,
     shadowAt(focus, halfSize) {
       const c = sun.shadow.camera;
       if (halfSize !== lastSize) {

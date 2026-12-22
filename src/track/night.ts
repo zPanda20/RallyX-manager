@@ -13,7 +13,9 @@
  */
 import * as THREE from 'three';
 import { lightCarLamps } from '../car/raceCar';
+import type { Weather } from '../sim/types';
 import type { Theme } from './scenery';
+import { LOOKS } from './weatherLook';
 
 /** Collects pools of light, then bakes them into the flood map. */
 export class FloodField {
@@ -197,12 +199,13 @@ export interface Lighting {
   particles: number;
 }
 
-/** Sky, fog and lights for a track's theme. Shared by the race view and the track preview. */
-export function addLighting(scene: THREE.Scene, theme: Theme): Lighting {
+/** Sky, fog and lights for a track's theme (from themeIn() when it isn't dry). Shared by the race view and the track preview. */
+export function addLighting(scene: THREE.Scene, theme: Theme, weather: Weather = 'dry'): Lighting {
   const night = theme.night;
   scene.background = new THREE.Color(theme.sky);
   scene.fog = night ? new THREE.Fog(theme.sky, 250, 2200) : new THREE.Fog(theme.sky, 500, 3300);
-  scene.add(night ? new THREE.HemisphereLight('#dfe8ff', theme.bounce, 1.15) : new THREE.HemisphereLight('#e4edf5', theme.bounce, 1.25));
+  const sky = night ? new THREE.HemisphereLight('#dfe8ff', theme.bounce, 1.15) : new THREE.HemisphereLight('#e4edf5', theme.bounce, 1.25);
+  scene.add(sky);
   const sun = night ? new THREE.DirectionalLight('#f4f6ff', 2.5) : new THREE.DirectionalLight('#fff4e2', 2.4);
   const sunDir = night ? new THREE.Vector3(-0.5, 0.72, 0.5).normalize() : new THREE.Vector3(-0.45, 0.8, 0.4).normalize();
   sun.castShadow = true;
@@ -218,5 +221,19 @@ export function addLighting(scene: THREE.Scene, theme: Theme): Lighting {
     fill.position.set(0.6, 0.55, -0.6);
     scene.add(fill);
   }
-  return { sun, sunDir, particles: night ? 0.62 : 1 };
+  if (weather !== 'dry') {
+    const look = LOOKS[weather];
+    (scene.fog as THREE.Fog).near = look.fog[0];
+    (scene.fog as THREE.Fog).far = look.fog[1];
+    if (!night) {
+      sun.color.set('#f2f4f5');
+      sun.intensity = look.sun;
+      sun.shadow.intensity = look.shadow;
+      sky.color.set('#dfe5ea');
+      sky.intensity = look.ambient;
+    }
+    // Lights on in the rain.
+    if (weather === 'wet' && !night) lightCarLamps();
+  }
+  return { sun, sunDir, particles: night ? 0.62 : weather === 'wet' ? 0.86 : 1 };
 }

@@ -8,7 +8,8 @@ import { readSlot, writeSlot } from '../saves';
 import { addPlayerCar, applyOutcome, callsFor, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
 import { simulateInWorker } from '../simClient';
 import { callsCards, trackFacts } from './callsView';
-import { button, h, logo, weatherChip } from './dom';
+import { conditionsAt } from '../conditions';
+import { button, h, logo, weatherChip, WEATHER_NOTE } from './dom';
 import { classificationTable, driverCell, heatRankingTable, raceResultTable, standingsTable } from './tables';
 
 type View = { kind: 'hub' } | { kind: 'calls'; raceId: string; calls: Record<string, RaceCalls> } | { kind: 'result'; raceId: string };
@@ -140,15 +141,16 @@ function run(season: SeasonRecord) {
 
   function callsScreen(raceId: string, calls: Record<string, RaceCalls>) {
     const { race, event } = findRace(season, raceId)!;
+    const { trackId, weather } = season.calendar[event];
     return h('main', {},
       h('div', { class: 'bar' },
         h('div', {}, h('p', { class: 'kicker' }, 'Pre-race calls'), h('h1', {}, race.name),
-          h('p', {}, `${race.laps} laps · ${race.size} cars · ${trackFacts(trackDef(season.calendar[event].trackId))}`)),
+          h('p', {}, `${race.laps} laps · ${race.size} cars · ${trackFacts(trackDef(trackId))}`), h('p', { class: 'conditions' }, weatherChip(weather), WEATHER_NOTE[weather])),
         h('span', { class: 'spacer' }),
         button('Back', () => go({ kind: 'hub' })),
         button('Skip to result', () => start(race, 'skip')),
         button('Watch race', () => start(race, 'watch'), 'primary')),
-      callsCards(season, race, calls));
+      callsCards(season, race, calls, conditionsAt(trackId, weather)));
   }
 
   function resultScreen(raceId: string) {

@@ -9,6 +9,7 @@ import { createRng } from '../sim/rng';
 import type { DriverDef, RaceCalls } from '../sim/types';
 import { Track } from '../track/track';
 import { trackDef } from '../track/tracks';
+import { conditionsAt } from './conditions';
 import type { RacePlan } from './format';
 import { seedFrom } from './seeds';
 
@@ -30,6 +31,7 @@ export interface SpecOptions {
 export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
   if (!race.grid) throw new Error(`${race.id}: the grid isn't known yet`);
   const drivers = o.drivers ?? DRIVERS;
+  const on = conditionsAt(o.trackId, o.weather);
   return {
     id: race.id,
     trackId: o.trackId,
@@ -39,7 +41,7 @@ export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
       const driver = drivers.find((d) => d.id === id);
       if (!driver) throw new Error(`${race.id}: unknown driver "${id}"`);
       // A generator per driver: one driver's calls never change what the others pick.
-      const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${id}`)));
+      const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${id}`)), on);
       const livery = o.liveries?.[id];
       return livery ? { driver, calls, livery } : { driver, calls };
     }),

@@ -8,6 +8,7 @@
 import type { Track } from '../track/track';
 import type { TrackPath } from '../track/trackPath';
 import type { PathId, SurfaceType } from '../track/trackTypes';
+import { DRY_GRIP, type SurfaceGrip } from './weather';
 import * as D from './dmath';
 
 export const GRIP: Record<SurfaceType, number> = { asphalt: 0.95, dirt: 0.75, ice: 0.45 };
@@ -203,8 +204,15 @@ const REJOIN_SETTLE = 10;
 export function buildJokerLines(track: Track, main: RacingLine): { joker: RacingLine; rejoin: RejoinLine } {
   const a = roadOf(track, 'joker');
   const b = roadOf(track, 'main');
+  const { road, on } = jokerRoad(track, a, b);
+  for (let o = REJOIN_LENGTH - REJOIN_SETTLE; o < REJOIN_LENGTH; o++) road.lo[a.count + o] = road.hi[a.count + o] = main.d[on[o]];
+  return splitJoker(track, main, a, b, road, on, quickestLine(road), DRY_GRIP);
+}
+
+/** The joker and the start of the lap after it as one road. `on` holds the lap's samples in it. */
+function jokerRoad(track: Track, a: Road, b: Road): { road: Road; on: number[] } {
   const nj = a.count;
-  const from = main.path.indexAt(track.jokerIn.mainS) + 1;
+  const from = track.paths.main.indexAt(track.jokerIn.mainS) + 1;
   const on = Array.from({ length: REJOIN_LENGTH }, (_, o) => (from + o) % b.count);
   const join = (p: Float64Array, q: Float64Array) => Float64Array.from([...p, ...on.map((i) => q[i])]);
   const road: Road = {
@@ -219,9 +227,14 @@ export function buildJokerLines(track: Track, main: RacingLine): { joker: Racing
     lo: join(a.lo, b.lo),
     hi: join(a.hi, b.hi),
   };
-  for (let o = REJOIN_LENGTH - REJOIN_SETTLE; o < REJOIN_LENGTH; o++) road.lo[nj + o] = road.hi[nj + o] = main.d[on[o]];
-  const d = quickestLine(road);
-  const sp = speeds(road, d, main.vCap[on[REJOIN_LENGTH - 1]]);
+  return { road, on };
+}
+
+/** Cut the line along that road back into the joker's and the lap's. */
+function splitJoker(track: Track, main: RacingLine, a: Road, b: Road, road: Road, on: number[], d: Float64Array, grip: SurfaceGrip): { joker: RacingLine; rejoin: RejoinLine } {
+  const nj = a.count;
+  const from = on[0];
+  const sp = speeds(road, d, grip, main.vCap[on[REJOIN_LENGTH - 1]]);
   const joker = finish(track.paths.joker, 'joker', a, d.slice(0, nj), { k: sp.k.slice(0, nj), vCap: sp.vCap.slice(0, nj) });
 
   // The lap's line with that stretch put in.
@@ -238,14 +251,32 @@ export function buildJokerLines(track: Track, main: RacingLine): { joker: Racing
   return { joker, rejoin: { line: finish(main.path, 'main', b, rd, { k: rk, vCap: rv }), length: REJOIN_LENGTH } };
 }
 
+/** Every line on a track. */
+export interface TrackLines {
+  lines: Record<PathId, RacingLine>;
+  rejoin: RejoinLine;
+}
+
+/** The same lines with the speeds for another amount of grip. Quick: the lines themselves stay where they are. */
+export function withGrip(track: Track, { lines, rejoin }: TrackLines, grip: SurfaceGrip): TrackLines {
+  const regrip = (id: PathId): RacingLine => ({ ...lines[id], vCap: speeds(roadOf(track, id), lines[id].d, grip).vCap });
+  const main = regrip('main');
+  const a = roadOf(track, 'joker');
+  const b = roadOf(track, 'main');
+  const { road, on } = jokerRoad(track, a, b);
+  const d = Float64Array.from([...lines.joker.d, ...on.map((i) => rejoin.line.d[i])]);
+  const back = splitJoker(track, main, a, b, road, on, d, grip);
+  return { lines: { main, joker: back.joker, start: regrip('start') }, rejoin: back.rejoin };
+}
+
 export interface RejoinLine {
   line: RacingLine;
   /** Use it up to this far past the merge (m). */
   length: number;
 }
 
-/** Curvature and speed cap along a line. */
-function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Array; vCap: Float64Array } {
+/** Curvature and speed cap along a line, with a share of the dry grip. */
+function speeds(path: Road, d: Float64Array, grip = DRY_GRIP, endSpeed = V_MAX): { k: Float64Array; vCap: Float64Array } {
   const n = path.count;
   const { closed } = path;
   const surface = (i: number): SurfaceType => (path.ice[i] ? 'ice' : path.dirt[i] ? 'dirt' : 'asphalt');
@@ -277,7 +308,7 @@ function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Arra
   // Speed cap: cornering limit, then a backward braking pass.
   const vCap = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const mu = GRIP[surface(i)];
+    const mu = GRIP[surface(i)] * grip[surface(i)];
     const kk = Math.abs(k[i]);
     vCap[i] = Math.min(V_MAX, kk > 1e-4 ? Math.sqrt((mu * 9.81) / kk) : V_MAX);
   }
@@ -290,9 +321,9 @@ function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Arra
       if (!closed && i === n - 1) continue;
       const ds = D.hypot(px[next] - px[i], pz[next] - pz[i]);
       // Trail braking: grip spent on turning isn't there for slowing down.
-      const mu = GRIP[surface(i)];
+      const mu = GRIP[surface(i)] * grip[surface(i)];
       const turning = Math.min(1, (D.sqr(vCap[next]) * Math.abs(k[i])) / (mu * 9.81));
-      const brake = BRAKE[surface(i)] * Math.max(0.3, Math.sqrt(1 - turning * turning));
+      const brake = BRAKE[surface(i)] * grip[surface(i)] * Math.max(0.3, Math.sqrt(1 - turning * turning));
       vCap[i] = Math.min(vCap[i], Math.sqrt(D.sqr(vCap[next]) + 2 * brake * ds));
     }
   }

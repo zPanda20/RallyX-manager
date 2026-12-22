@@ -18,13 +18,15 @@
  * - A vertical model gives airtime over crests, landings and suspension bounce.
  * - Starts (reaction, launch, wheelspin, stalls, jump starts) and mechanical
  *   failures (puncture, engine, retirement) come from ratings, calls and the RNG.
+ * - The weather and each car's tyres set its share of the dry grip (weather.ts).
  */
 import { ROAD_LIFT, type Track } from '../track/track';
 import type { TrackPath } from '../track/trackPath';
-import type { PathId } from '../track/trackTypes';
+import type { PathId, SurfaceType } from '../track/trackTypes';
 import { CAR_LENGTH, CAR_WIDTH, PhysicsWorld } from './physics';
-import { BRAKE, GRIP, V_MAX, buildJokerLines, buildRacingLine, type RacingLine, type RejoinLine } from './racingLine';
+import { BRAKE, GRIP, V_MAX, buildJokerLines, buildRacingLine, withGrip, type RacingLine, type TrackLines } from './racingLine';
 import { createRng } from './rng';
+import { conditionsFor, slip, type SurfaceGrip } from './weather';
 import {
   FLAG,
   FRAME_STRIDE,
@@ -44,12 +46,17 @@ const SPLIT_STEP = 10;
 const G = 9.81;
 /** Cars closer than this (centre to centre) go through Rapier this step. Touching starts at about 4.7 m. */
 const NEAR = 6;
+/** With less than this share of the dry grip, asphalt can throw a car into a spin as dirt does. */
+const SLIPPERY = 0.8;
 
 type CarState = 'drive' | 'spin' | 'recover' | 'retired';
 
 interface Car {
   idx: number;
   entry: Entry;
+  /** Share of the dry grip its tyres find in this weather, and the lines with speeds to match. */
+  grip: SurfaceGrip;
+  lines: TrackLines;
   state: CarState;
   stateT: number;
   path: PathId;
@@ -155,11 +162,11 @@ interface Car {
   nextSplit: number;
 }
 
-export interface SimContext {
+/** `lines` and `rejoin` (for a car coming back from the joker) are for a dry track. */
+export interface SimContext extends TrackLines {
   track: Track;
-  lines: Record<PathId, RacingLine>;
-  /** The lap's line for a car coming back from the joker, up to `length` m past the merge. */
-  rejoin: RejoinLine;
+  /** The same lines with the speeds for less grip, worked out when a race first needs them. */
+  slower: Map<string, TrackLines>;
 }
 
 export interface SimOptions {
@@ -171,7 +178,15 @@ export interface SimOptions {
 export function createSimContext(track: Track): SimContext {
   const main = buildRacingLine(track, 'main');
   const { joker, rejoin } = buildJokerLines(track, main);
-  return { track, lines: { main, joker, start: buildRacingLine(track, 'start') }, rejoin };
+  return { track, lines: { main, joker, start: buildRacingLine(track, 'start') }, rejoin, slower: new Map() };
+}
+
+function linesFor(ctx: SimContext, grip: SurfaceGrip): TrackLines {
+  if (grip.asphalt === 1 && grip.dirt === 1 && grip.ice === 1) return ctx;
+  const key = `${grip.asphalt}/${grip.dirt}/${grip.ice}`;
+  let lines = ctx.slower.get(key);
+  if (!lines) ctx.slower.set(key, (lines = withGrip(ctx.track, ctx, grip)));
+  return lines;
 }
 
 /** Simulate a whole race. Call `initPhysics()` (once) before the first race. */
@@ -285,6 +300,8 @@ export class RaceSim {
     this.phys = new PhysicsWorld(SIM_DT);
     const slots = ctx.track.gridSlots();
     const spur = ctx.track.paths.start;
+    const conditions = conditionsFor(setup);
+    const startSurface = ctx.track.surfaceAt('start', 0);
     setup.entries.forEach((entry, idx) => {
       const slot = slots[idx];
       if (!slot) throw new Error(`no grid slot for car ${idx}`);
@@ -293,7 +310,9 @@ export class RaceSim {
       const calls = entry.calls;
       const skill = (surface: number) => (1 - knobs.surfaceSkillWeight) * r.pace + knobs.surfaceSkillWeight * surface;
       const paceOf = (surface: number) => 1 + knobs.paceSpread * ((skill(surface) - 75) / 25);
-      const tyre = calls.tyres === 'wet' ? 0.985 : 1;
+      const grip = conditions.grip[calls.tyres];
+      // Asphalt with little grip suits drivers with a feel for gravel.
+      const asphaltSkill = r.tarmac + (r.gravel - r.tarmac) * conditions.gravelFeel;
       const b = calls.setup.surfaceBias;
       const sus = calls.setup.suspension;
       const aggr = clamp(r.aggression + (calls.aggression === 'elbows' ? 18 : calls.aggression === 'clean' ? -20 : 0), 15, 100);
@@ -314,7 +333,7 @@ export class RaceSim {
       let launch = 1 - knobs.launchSpread * startSkill - u2 * knobs.launchSpread * 0.5 + (call === 'big' ? 0.04 : call === 'safe' ? -0.04 : 0);
       const jumpStart = u3 < knobs.jumpStartChance * (call === 'big' ? 2.5 : call === 'safe' ? 0.3 : 1) * (0.5 + startSkill * 2);
       const stalled = !jumpStart && u4 < knobs.stallChance * (call === 'big' ? 1.5 : call === 'safe' ? 0.6 : 1) * (0.5 + startSkill * 2.5);
-      const wheelspin = !stalled && u5 < knobs.wheelspinChance * (call === 'big' ? 2 : call === 'safe' ? 0.35 : 1) * (0.5 + startSkill * 2);
+      const wheelspin = !stalled && u5 < knobs.wheelspinChance * slip('wheelspin', grip[startSurface]) * (call === 'big' ? 2 : call === 'safe' ? 0.35 : 1) * (0.5 + startSkill * 2);
       if (jumpStart) reaction = -0.08 - u6 * 0.15;
       if (stalled) reaction += 1.2 + u6 * 1.6;
       if (wheelspin) launch *= 0.72;
@@ -322,6 +341,8 @@ export class RaceSim {
       const car: Car = {
         idx,
         entry,
+        grip,
+        lines: linesFor(ctx, grip),
         state: 'drive',
         stateT: 0,
         path: 'start',
@@ -347,8 +368,8 @@ export class RaceSim {
         stalled,
         wheelspinT: wheelspin ? 1.8 : 0,
         pace: {
-          asphalt: paceOf(r.tarmac) * (1 + 0.006 * b + 0.003 * sus) * tyre,
-          dirt: paceOf(r.gravel) * (1 - 0.006 * b - 0.002 * sus) * tyre,
+          asphalt: paceOf(asphaltSkill) * (1 + 0.006 * b + 0.003 * sus * conditions.stiffness),
+          dirt: paceOf(r.gravel) * (1 - 0.006 * b - 0.002 * sus),
         },
         lapFactor: 1,
         aggr,
@@ -538,7 +559,7 @@ export class RaceSim {
   }
 
   private line(c: Car): RacingLine {
-    return c.rejoining ? this.ctx.rejoin.line : this.ctx.lines[c.path];
+    return c.rejoining ? c.lines.rejoin.line : c.lines.lines[c.path];
   }
 
   private pathOf(c: Car): TrackPath {
@@ -566,6 +587,11 @@ export class RaceSim {
 
   private isIce(c: Car): boolean {
     return this.line(c).ice[c.i] === 1;
+  }
+
+  private surface(c: Car, i = c.i): SurfaceType {
+    const line = this.line(c);
+    return line.ice[i] === 1 ? 'ice' : line.dirt[i] === 1 ? 'dirt' : 'asphalt';
   }
 
   /** Driving through a ford. */
@@ -797,9 +823,10 @@ export class RaceSim {
     if (c.state === 'retired') return this.controlRetired(c, dt);
 
     const path = this.pathOf(c);
-    const line = this.line(c);
-    const dirt = line.dirt[c.i] === 1;
-    const ice = line.ice[c.i] === 1;
+    const surface = this.surface(c);
+    const dirt = surface !== 'asphalt';
+    const ice = surface === 'ice';
+    const grip = c.grip[surface];
     const { vT, dT } = c;
 
     // Longitudinal (no drive or brakes in the air).
@@ -811,12 +838,12 @@ export class RaceSim {
       // Keep the speed.
     } else if (c.v < vT) {
       const top = V_MAX * (dirt ? c.pace.dirt : c.pace.asphalt) * this.healthFactor(c);
-      let a = 8.2 * (1 - Math.min(1, D.sqr(c.v / top))) * (ice ? 0.55 : dirt ? 0.82 : 1);
+      let a = 8.2 * (1 - Math.min(1, D.sqr(c.v / top))) * (ice ? 0.55 : dirt ? 0.82 : 1) * (1 - 0.7 * (1 - grip));
       if (this.t < this.startTime + 4) a *= c.launch;
       if (c.wheelspinT > 0 && this.t > this.startTime) c.wheelspinT -= dt;
       c.v = Math.min(vT, c.v + a * dt);
     } else {
-      c.v = Math.max(vT, c.v - BRAKE[ice ? 'ice' : dirt ? 'dirt' : 'asphalt'] * 1.15 * dt);
+      c.v = Math.max(vT, c.v - BRAKE[surface] * grip * 1.15 * dt);
     }
 
     // Lateral.
@@ -858,10 +885,12 @@ export class RaceSim {
     const i = line.path.indexAt(c.s + c.v * 0.3);
     const k = line.k[i];
     const ak = Math.abs(k);
-    const dirt = line.dirt[i] === 1;
-    const load = clamp((c.v * c.v * ak) / (GRIP[line.ice[i] ? 'ice' : dirt ? 'dirt' : 'asphalt'] * G * 0.8), 0, 1);
+    const surface = this.surface(c, i);
+    const dirt = surface !== 'asphalt';
+    const grip = c.grip[surface];
+    const load = clamp((c.v * c.v * ak) / (GRIP[surface] * grip * G * 0.8), 0, 1);
     const tight = clamp((ak - 1 / 30) / (1 / 14 - 1 / 30), 0, 1);
-    const fast = dirt ? this.k.dirtSlide : 0.08;
+    const fast = (dirt ? this.k.dirtSlide : 0.08) * slip('drift', grip);
     const full = Math.max(fast, this.k.hairpinDrift * (dirt ? 1.1 : 1) * (0.85 + (c.aggr / 100) * 0.3));
     // Right of travel is a smaller yaw, so a right-hander (k > 0) drifts to the negative side.
     return -Math.sign(k) * load * load * (fast + (full - fast) * tight) * (c.boxed ? 0.6 : 1);
@@ -869,7 +898,7 @@ export class RaceSim {
 
   private controlSpin(c: Car, dt: number) {
     const sp = D.hypot(c.vx, c.vz);
-    const decel = (this.isDirt(c) ? 6 : 8) * dt;
+    const decel = (this.isDirt(c) ? 6 : 8) * c.grip[this.surface(c)] * dt;
     const f = sp > 0.01 ? Math.max(0, sp - decel) / sp : 0;
     c.spinRate *= D.exp(-dt * 1.5);
     this.command(c, c.vx * f, c.vz * f, c.spinRate);
@@ -981,7 +1010,7 @@ export class RaceSim {
         const main = this.ctx.lines.main;
         for (const nc of main.corners) {
           if (prev < nc.entry && prev + ds >= nc.entry) {
-            this.maybeMistake(c, nc.dir, main.dirt[track.paths.main.indexAt(nc.entry)] === 1);
+            this.maybeMistake(c, nc.dir, this.surface(c, track.paths.main.indexAt(nc.entry)));
             break;
           }
         }
@@ -1209,15 +1238,17 @@ export class RaceSim {
     }
   }
 
-  private maybeMistake(c: Car, dir: number, dirt: boolean) {
+  private maybeMistake(c: Car, dir: number, surface: SurfaceType) {
     if (c.finished || c.lap < 1) return;
+    const dirt = surface !== 'asphalt';
+    const grip = c.grip[surface];
     const r = c.entry.driver.ratings;
-    const p = this.k.mistakeRate * (1.5 - r.consistency / 100) * (dirt ? 1.3 : 1) * (0.7 + (c.aggr / 100) * 0.6) * (c.passSide !== 0 ? 1.5 : 1);
+    const p = this.k.mistakeRate * (1.5 - r.consistency / 100) * (dirt ? 1.3 : 1) * (0.7 + (c.aggr / 100) * 0.6) * (c.passSide !== 0 ? 1.5 : 1) * slip('mistakes', grip);
     if (this.rng() < p) {
-      // On the dirt a mistake can become a spin.
-      if (dirt && this.rng() < this.k.mistakeSpinShare * (0.6 + c.aggr / 100)) {
+      // On the dirt or a slippery road a mistake can become a spin.
+      if ((dirt || grip < SLIPPERY) && this.rng() < this.k.mistakeSpinShare * (0.6 + c.aggr / 100) * slip('spins', grip)) {
         this.startSpin(c, dir * (3 + this.rng() * 2));
-        this.event('spin', [c.idx], c.lap, 'on the dirt');
+        this.event('spin', [c.idx], c.lap, dirt ? 'on the dirt' : 'on the wet road');
         return;
       }
       c.mistakeLoss = this.k.mistakeSpeedLoss * (0.5 + this.rng() * 0.5);
@@ -1276,6 +1307,7 @@ export class RaceSim {
       (punt ? 1 : 0.25) *
       (0.6 + (hitter.aggr / 100) * 0.8) *
       (this.isDirt(victim) ? 1.3 : 1) *
+      slip('spins', victim.grip[this.surface(victim)]) *
       (1.2 - (vr.consistency / 100) * 0.4);
     const u = this.rng();
     if (victim.state === 'drive' && u < pSpin) {
@@ -1532,6 +1564,7 @@ export class RaceSim {
       trackId: this.ctx.track.def.id,
       seed: this.setup.seed,
       laps: this.setup.laps,
+      weather: this.setup.weather ?? 'dry',
       carCount: this.cars.length,
       frameDt: SIM_DT * FRAME_EVERY,
       frameCount: this.frames.length / (this.cars.length * FRAME_STRIDE),

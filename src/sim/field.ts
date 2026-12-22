@@ -4,6 +4,7 @@
  */
 import teamsJson from '../../data/teams.json';
 import { createRng } from './rng';
+import { usualTyres, type TrackConditions } from './weather';
 import type { AggressionCall, DriverDef, Entry, JokerPlan, RaceCalls, StartCall, TeamDef } from './types';
 
 const data = teamsJson as unknown as { teams: TeamDef[]; drivers: DriverDef[] };
@@ -17,8 +18,10 @@ export function teamOf(driver: DriverDef): TeamDef | undefined {
 /**
  * AI pre-race calls from personality: hot-heads go early on the joker, drive
  * elbows-out and go for big launches; cool heads wait and keep it clean.
+ * Tyres follow the weather. On a damp track the best choice depends on how much
+ * of the lap is dirt, and teams misjudge that a little, so a close call splits the grid.
  */
-export function aiCalls(driver: DriverDef, rng: () => number): RaceCalls {
+export function aiCalls(driver: DriverDef, rng: () => number, on: TrackConditions = { weather: 'dry', dirt: 0 }): RaceCalls {
   const r = driver.ratings;
   const w: [JokerPlan, number][] = [
     ['early', 0.15 + (r.aggression / 100) * 0.35],
@@ -44,7 +47,8 @@ export function aiCalls(driver: DriverDef, rng: () => number): RaceCalls {
     surfaceBias: Math.round(clamp((r.tarmac - r.gravel) / 25 + (rng() - 0.5) * 0.4) * 10) / 10,
     suspension: Math.round(clamp((75 - r.jumps) / -25 + (rng() - 0.5) * 0.6) * 10) / 10,
   };
-  return { joker, aggression, start, setup, tyres: 'dry' };
+  const misjudged = on.weather === 'damp' ? (rng() + rng() - 1) * 0.15 : 0;
+  return { joker, aggression, start, setup, tyres: usualTyres(on.weather, on.dirt + misjudged) };
 }
 
 /** Sensible defaults (what management mode starts from). */
@@ -67,12 +71,12 @@ export function pickField(drivers: DriverDef[], count: number, seed: number): Dr
 }
 
 /** A grid of the given drivers in a seeded random order, with AI calls. */
-export function drawGrid(drivers: DriverDef[], seed: number): Entry[] {
+export function drawGrid(drivers: DriverDef[], seed: number, on?: TrackConditions): Entry[] {
   const rng = createRng(seed ^ 0x9e3779b9);
   const order = [...drivers];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  return order.map((driver) => ({ driver, calls: aiCalls(driver, rng) }));
+  return order.map((driver) => ({ driver, calls: aiCalls(driver, rng, on) }));
 }

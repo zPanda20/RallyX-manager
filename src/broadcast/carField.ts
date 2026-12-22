@@ -8,7 +8,7 @@ import type { Effects } from '../render/effects';
 import { castShadows } from '../render/stage';
 import { teamOf } from '../sim/field';
 import { sampleCar, type CarSample } from '../sim/timelineReader';
-import { FLAG, type Entry, type RaceTimeline } from '../sim/types';
+import { FLAG, type Entry, type RaceTimeline, type Weather } from '../sim/types';
 import type { Track } from '../track/track';
 import { fordsOf, iceOf, type Stretches } from './wetSpots';
 
@@ -30,6 +30,7 @@ export class CarField {
     private readonly scene: THREE.Scene,
     private readonly effects: Effects,
     track: Track,
+    private readonly weather: Weather = 'dry',
   ) {
     this.fords = fordsOf(track);
     this.ice = iceOf(track);
@@ -97,7 +98,7 @@ export class CarField {
     return n;
   }
 
-  /** Dust, tyre smoke, splashes, engine smoke and scraping sparks behind a moving car. */
+  /** Dust, tyre smoke, splashes, spray, engine smoke and scraping sparks behind a moving car. */
   private trail(car: RaceCar, s: CarSample, i: number, dt: number) {
     const { effects, rearL, rearR, front } = this;
     const o = car.object;
@@ -107,8 +108,9 @@ export class CarField {
     const vx = Math.sin(s.yaw) * s.speed;
     const vz = Math.cos(s.yaw) * s.speed;
     const air = (s.flags & FLAG.airborne) !== 0;
-    if (s.flags & FLAG.dirt && s.speed > 3 && !air) {
-      const n = this.due(`d${i}`, s.speed * 1.1 + Math.abs(s.slide) * 50, dt);
+    if (s.flags & FLAG.dirt && s.speed > 3 && !air && this.weather !== 'wet') {
+      // Damp dirt hardly dusts.
+      const n = this.due(`d${i}`, (s.speed * 1.1 + Math.abs(s.slide) * 50) * (this.weather === 'damp' ? 0.15 : 1), dt);
       for (let k = 0; k < n; k++) {
         const p = k % 2 ? rearL : rearR;
         effects.emit('dust', 1, p.x, p.y, p.z, vx * 0.2, 0.6, vz * 0.2, 1.4);
@@ -116,14 +118,15 @@ export class CarField {
     }
     // The sim flags spray off water and ice as tyre smoke too: neither smokes.
     const wet = !air && this.splash(s, i, vx, vz, o, dt);
+    if (this.weather !== 'dry' && !air && !wet) this.spray(s, i, vx, vz, dt);
     if (s.flags & FLAG.tyreSmoke && !air && !wet && this.ice.has(s.x, s.z)) {
       const n = this.due(`i${i}`, 60, dt);
       for (let k = 0; k < n; k++) {
         const p = k % 2 ? rearL : rearR;
         effects.emit('spray', 1, p.x, p.y - 0.1, p.z, vx * 0.3, 0.8, vz * 0.3, 1.6);
       }
-    } else if (s.flags & FLAG.tyreSmoke && !air && !wet) {
-      const n = this.due(`t${i}`, 45, dt);
+    } else if (s.flags & FLAG.tyreSmoke && !air && !wet && this.weather !== 'wet') {
+      const n = this.due(`t${i}`, this.weather === 'damp' ? 20 : 45, dt);
       for (let k = 0; k < n; k++) {
         const p = k % 2 ? rearL : rearR;
         effects.emit('tyreSmoke', 1, p.x, p.y, p.z, vx * 0.1, 0.4, vz * 0.1, 0.8);
@@ -135,6 +138,26 @@ export class CarField {
     }
     if (s.flags & FLAG.scrape) {
       effects.emit('spark', this.due(`k${i}`, 120, dt), o.position.x, o.position.y + 0.3, o.position.z, vx * 0.6, 2, vz * 0.6, 3);
+    }
+  }
+
+  /** What the rear wheels throw up in the rain: a trailing cloud off the road, clods and a little of it off the dirt. */
+  private spray(s: CarSample, i: number, vx: number, vz: number, dt: number) {
+    const { effects, rearL, rearR } = this;
+    if (s.speed < 5) return;
+    const dirt = (s.flags & FLAG.dirt) !== 0;
+    const much = this.weather === 'wet' ? 1 : 0.22;
+    const slide = Math.abs(s.slide);
+    const mist = this.due(`m${i}`, (s.speed * 1.5 + slide * 30) * (dirt ? 0.4 : 1) * much, dt);
+    for (let k = 0; k < mist; k++) {
+      const p = k % 2 ? rearL : rearR;
+      effects.emit('mist', 1, p.x, p.y, p.z, vx * 0.42, 1.1 + s.speed * 0.045, vz * 0.42, 1.1);
+    }
+    if (!dirt) return;
+    const mud = this.due(`u${i}`, (s.speed * 2.2 + slide * 120) * (this.weather === 'wet' ? 1 : 0.4), dt);
+    for (let k = 0; k < mud; k++) {
+      const p = k % 2 ? rearL : rearR;
+      effects.emit('mud', 1, p.x, p.y, p.z, vx * 0.45, 2.2, vz * 0.45, 2.4);
     }
   }
 
@@ -176,10 +199,10 @@ export class CarField {
       } else if (e.type === 'jump') {
         const s = sampleCar(tl, to, e.cars[0], this.s);
         const n = Math.round(18 + (e.value ?? 0.5) * 20);
-        if (s.flags & FLAG.dirt) effects.emit('dust', n, s.x, s.y, s.z, Math.sin(s.yaw) * s.speed * 0.25, 1.2, Math.cos(s.yaw) * s.speed * 0.25, 2.5);
+        if (s.flags & FLAG.dirt) effects.emit(this.weather === 'wet' ? 'mud' : 'dust', n, s.x, s.y, s.z, Math.sin(s.yaw) * s.speed * 0.25, 1.2, Math.cos(s.yaw) * s.speed * 0.25, 2.5);
       } else if (e.type === 'spin' || e.type === 'failure') {
         const s = sampleCar(tl, to, e.cars[0], this.s);
-        if (!(s.flags & FLAG.dirt)) effects.emit(this.ice.has(s.x, s.z) || this.fords.has(s.x, s.z) ? 'spray' : 'tyreSmoke', 20, s.x, s.y + 0.2, s.z, 0, 0.5, 0, 1.5);
+        if (!(s.flags & FLAG.dirt)) effects.emit(this.ice.has(s.x, s.z) || this.fords.has(s.x, s.z) || this.weather === 'wet' ? 'spray' : 'tyreSmoke', 20, s.x, s.y + 0.2, s.z, 0, 0.5, 0, 1.5);
       }
     }
   }

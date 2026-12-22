@@ -34,6 +34,9 @@ export type AggressionCall = 'clean' | 'balanced' | 'elbows';
 export type StartCall = 'safe' | 'normal' | 'big';
 export type TyreCall = 'dry' | 'wet';
 
+/** Damp: the rain has stopped and the track is drying. Wet: it is raining. The same for the whole race. */
+export type Weather = 'dry' | 'damp' | 'wet';
+
 export interface SetupCall {
   /** -1 = full gravel bias, +1 = full tarmac bias. */
   surfaceBias: number;
@@ -62,6 +65,8 @@ export interface RaceSetup {
   laps: number;
   /** Entries in grid order (pole first). */
   entries: Entry[];
+  /** Default dry. */
+  weather?: Weather;
 }
 
 export interface DramaKnobs {
@@ -165,6 +170,7 @@ export interface RaceTimeline {
   trackId: string;
   seed: number;
   laps: number;
+  weather: Weather;
   carCount: number;
   frameDt: number;
   frameCount: number;
@@ -215,9 +221,9 @@ export const FLAG = {
   puncture: 32,
   spinning: 64,
   retired: 128,
-  /** Wheelspin or a big slide on tarmac: tyre smoke. */
+  /** Wheelspin or a big slide on tarmac: tyre smoke (or spray, on a wet track). */
   tyreSmoke: 256,
-  /** On a dirt surface: dust. */
+  /** On a dirt surface: dust (or mud, on a wet track). */
   dirt: 512,
   /** Scraping a wall or barrier: sparks. */
   scrape: 1024,

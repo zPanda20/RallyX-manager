@@ -5,7 +5,7 @@
  * ?spec=pending shows the race the Series lane handed over (src/contracts/raceSpec.ts).
  * ?spec=demo hands itself a sample one, to try that without the Series pages.
  * Otherwise it is a quick race:
- *   ?track=track-01&seed=1&laps=5&cars=10
+ *   ?track=track-01&seed=1&laps=5&cars=10&weather=dry|damp|wet
  * Both take ?t=<seconds>&speed=1|2|4&cam=tv|<one of CAM_MODES>&car=<index>&paused=1
  * and ?director=debug to see what the director is thinking.
  */
@@ -26,7 +26,7 @@ import { KNOBS } from '../sim/knobs';
 import { initPhysics } from '../sim/physics';
 import { createSimContext, simulateRace } from '../sim/raceSim';
 import { standingsAt } from '../sim/timelineReader';
-import type { RaceTimeline } from '../sim/types';
+import type { RaceTimeline, Weather } from '../sim/types';
 import { Track } from '../track/track';
 import { TRACKS, trackDef, trackName } from '../track/tracks';
 
@@ -39,10 +39,13 @@ const pending = pendingSession(params);
 const track = new Track(trackDef(pending?.trackId ?? params.get('track')));
 const laps = Number(params.get('laps') ?? 5);
 const carCount = Math.min(track.def.grid.slots, Number(params.get('cars') ?? 10));
-const quickRace = (seed: number) => quickSession({ trackId: track.def.id, trackName: trackName(track.def), seed, laps, cars: carCount });
+const WEATHERS: Weather[] = ['dry', 'damp', 'wet'];
+/** The scene is built for it, so it stays the same until the page reloads. */
+const weather: Weather = pending?.weather ?? WEATHERS.find((w) => w === params.get('weather')) ?? 'dry';
+const quickRace = (seed: number) => quickSession({ track, weather, trackName: trackName(track.def), seed, laps, cars: carCount });
 const randomSeed = () => Math.floor(Math.random() * 1e6);
 
-const stage = createStage($<HTMLCanvasElement>('view'), track, TEAMS.map((t) => t.colours));
+const stage = createStage($<HTMLCanvasElement>('view'), track, TEAMS.map((t) => t.colours), weather);
 const { renderer, scene, camera } = stage;
 const ctx = createSimContext(track);
 const effects = new Effects();
@@ -53,7 +56,7 @@ scene.add(effects.object);
 const clock = new PlaybackClock();
 clock.speed = Number(params.get('speed') ?? 1);
 clock.paused = params.get('paused') === '1';
-const field = new CarField(scene, effects, track);
+const field = new CarField(scene, effects, track, weather);
 const rig = new CameraRig(stage, effects, track);
 let session: RaceSession;
 let tl: RaceTimeline;
@@ -198,11 +201,14 @@ if (pending) {
   // The Series lane chose this race: no switching to another one.
   $('quick-race').hidden = true;
 } else {
-  // Track picker: a different track is a different scene, so reload with it.
+  // Track and weather pickers: a different track or weather is a different scene, so reload with it.
   const sel = $<HTMLSelectElement>('track');
   for (const t of TRACKS) sel.add(new Option(trackName(t), t.id, false, t.id === track.def.id));
-  sel.onchange = () => {
+  const sky = $<HTMLSelectElement>('weather-pick');
+  sky.value = weather;
+  sel.onchange = sky.onchange = () => {
     const q = new URLSearchParams({ track: sel.value });
+    if (sky.value !== 'dry') q.set('weather', sky.value);
     if (params.has('laps')) q.set('laps', String(laps));
     location.search = q.toString();
   };
@@ -271,10 +277,10 @@ function followLeader() {
   }
 }
 
-/** One frame of a replay. False when there is nothing (more) to replay. */
-function stepReplay(dt: number): boolean {
+/** One frame of a replay: the race time it covered, or null when there is nothing (more) to replay. */
+function stepReplay(dt: number): number | null {
   const now = replays.update(dt);
-  if (!now) return false;
+  if (!now) return null;
   if (now.cut) {
     field.preroll(tl, now.t);
     rig.cutTo(now.shot.cam, now.shot.spot);
@@ -282,7 +288,13 @@ function stepReplay(dt: number): boolean {
   field.update(tl, now.t, now.passed);
   rig.update(tl, now.t, now.shot.car, dt);
   overlays.replay(replays.clip, reel);
-  return true;
+  return now.passed;
+}
+
+/** Draw the frame, with the rain falling at the speed the race is shown at. */
+function draw(dt: number, passed: number) {
+  stage.rain?.update(Math.min(dt, passed), camera);
+  renderer.render(scene, camera);
 }
 
 function step(dt: number, play: boolean) {
@@ -306,12 +318,13 @@ function step(dt: number, play: boolean) {
   }
   if (behindWipe) {
     // The old scene holds still while the wipe comes across.
-    renderer.render(scene, camera);
+    draw(dt, 0);
     return;
   }
   if (replays.active) {
-    if (!stepReplay(play ? dt : 0)) endReplay();
-    renderer.render(scene, camera);
+    const passed = stepReplay(play ? dt : 0);
+    if (passed === null) endReplay();
+    draw(dt, passed ?? 0);
     return;
   }
   overlays.replay(null, false);
@@ -321,7 +334,7 @@ function step(dt: number, play: boolean) {
   overlays.update({ t: clock.t, dt, speed: clock.speed, car, picked: pickedCar, results: clock.finished && reelDone });
   if (clock.finished && !reelDone && !behindWipe) startReplay(replays.top, true);
   debug?.update(director, clock.t, clock.speed, pickedCar, session.setup.entries);
-  renderer.render(scene, camera);
+  draw(dt, passed);
 }
 
 const resolution = new AdaptiveResolution(renderer);
