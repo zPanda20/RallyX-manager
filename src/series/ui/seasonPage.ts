@@ -231,9 +231,10 @@ function run(season: SeasonRecord) {
     const goes = stage.round === 'quarter' ? `Top ${shape.quarterAdvance} of each to the semis`
       : stage.round === 'semi' ? `Top ${shape.semiAdvance} of each to the final, next ${shape.lcqFromEachSemi} to the Last Chance`
       : stage.round === 'lcr' ? `Top ${shape.lcqAdvance} to the final`
+      : stage.round === 'final' ? ''
       : `${stage.races.filter((r) => r.result).length} of ${stage.races.length} races done`;
     const key = `${shown}-${stage.key}`;
-    const isOpen = opened.get(key) ?? (next ? stage.races.some((r) => r.id === next.id) || stage.round === 'final' : !['heat', 'quarter'].includes(stage.round));
+    const isOpen = opened.get(key) ?? (next ? stage.races.some((r) => r.id === next.id) : !['heat', 'quarter'].includes(stage.round));
     const panel = h('details', { class: 'panel stage', open: isOpen },
       h('summary', {}, h('h2', {}, stage.name), h('small', {}, goes)),
       stage.races.map((r) => raceRow(r, r.id === next?.id)));
