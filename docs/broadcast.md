@@ -6,7 +6,7 @@
 |---|---|
 | `session.ts` | Which race is on: one handed over by the Series lane, or a quick random race. Sends the result back. |
 | `clock.ts` | Playback time, speed, pause, jumps, and whether the viewer skipped to the result. |
-| `carField.ts` | The cars: liveries, poses from the timeline, dust, smoke and sparks. |
+| `carField.ts`, `wetSpots.ts` | The cars: liveries, poses from the timeline, dust, smoke, sparks and splashes, and where the road is water or ice. |
 | `cameraRig.ts` | The cameras: where each one is and what it looks at. |
 | `cameraSpots.ts`, `sightlines.ts` | Fixed camera spots around a track, and what each can see. |
 | `battles.ts` | Who is within half a second of whom, and which fight is the hottest. |
@@ -137,6 +137,13 @@ Dust is tan unless the track says otherwise. A track sets its own colour with `d
 - Pick a paler, less saturated shade than the theme's `dirt`. Dust is see-through and not lit by the sun, so the same colour as the road looks too dark.
 - It is the colour as seen on screen by day. Night tracks dim it by themselves.
 - Two themes with dirt that is clearly not tan have a colour of their own in `src/render/dust.ts`: `nordic` (grey) and `pampa` (brown). A `dust` in the track file wins over it.
+
+## Water and ice
+
+- **Fords:** where a track's `fords` say the road is under water, each axle throws sheets of drops and mist up and out to both sides, harder the faster the car goes. The front wheels throw the most.
+- **Ice:** a car sliding on an `ice` surface kicks up low, thin ice dust instead of tyre smoke.
+- `wetSpots.ts` finds these places from the track file, so a new track gets both without extra work. The sim flags them as tyre smoke, and `carField.ts` draws the right thing instead.
+- Both use the same particle pool as the dust, so they add no draw calls.
 
 ## Performance
 

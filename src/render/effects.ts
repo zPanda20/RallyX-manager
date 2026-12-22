@@ -1,13 +1,13 @@
 /**
  * Pooled particles for the race view: dust on the dirt, tyre smoke, engine
- * smoke and sparks. One THREE.Points draw call; soft round sprites sized in
+ * smoke, sparks, and water and ice thrown up by the wheels. One THREE.Points draw call; soft round sprites sized in
  * world units. Visual only: the renderer emits them from the timeline as it
  * plays (the randomness here never touches the simulation).
  */
 import * as THREE from 'three';
 import { TAN } from './dust';
 
-export type ParticleKind = 'dust' | 'tyreSmoke' | 'smoke' | 'spark';
+export type ParticleKind = 'dust' | 'tyreSmoke' | 'smoke' | 'spark' | 'splash' | 'spray';
 
 interface KindDef {
   colour: [number, number, number];
@@ -31,6 +31,10 @@ const KINDS: Record<ParticleKind, KindDef> = {
   dust: { colour: rgb(TAN), shade: 0.1, life: [1.3, 2.4], size: [1.0, 5.0], alpha: 0.5, gravity: 0, drag: 1.6, rise: 0.4 },
   tyreSmoke: { colour: [0.88, 0.88, 0.9], shade: 0.06, life: [1.2, 2.0], size: [0.8, 4.0], alpha: 0.45, gravity: 0, drag: 2.0, rise: 0.6 },
   smoke: { colour: [0.22, 0.22, 0.24], shade: 0.08, life: [1.6, 2.6], size: [0.7, 3.6], alpha: 0.6, gravity: 0, drag: 1.2, rise: 1.4 },
+  /** Drops of water, up and down again. */
+  splash: { colour: [0.9, 0.95, 0.98], shade: 0.06, life: [0.7, 1.2], size: [0.2, 0.62], alpha: 0.75, gravity: -9.8, drag: 0.5, rise: 0 },
+  /** The fine mist around them, and ice dust off a sliding tyre: low and soon gone. */
+  spray: { colour: [0.86, 0.91, 0.95], shade: 0.05, life: [0.5, 1.0], size: [0.5, 2.6], alpha: 0.38, gravity: -2.5, drag: 1.8, rise: 0 },
   spark: { colour: [1.0, 0.78, 0.32], shade: 0.15, life: [0.25, 0.55], size: [0.28, 0.12], alpha: 1, gravity: -9.8, drag: 0.6, rise: 0 },
 };
 
@@ -76,7 +80,7 @@ export class Effects {
   private life: Float32Array;
   private kind: Uint8Array;
   private shade: Float32Array;
-  private readonly kindList: ParticleKind[] = ['dust', 'tyreSmoke', 'smoke', 'spark'];
+  private readonly kindList: ParticleKind[] = ['dust', 'tyreSmoke', 'smoke', 'spark', 'splash', 'spray'];
   private geo: THREE.BufferGeometry;
   private material: THREE.ShaderMaterial;
   private dustRgb = KINDS.dust.colour;
