@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -28,7 +28,13 @@
  *     "boats"?: [{ "kind": "ferry" | "junk", "x": .., "z": .., "yaw": .. }] }   open water beyond a shore line (harbour.ts)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
  *                                                                     a city of very light towers, all one mesh (city.ts)
+ *   { "type": "paint", "x0": .., "z0": .., "x1": .., "z1": .., "shapes": [...] }
+ *                                                                     areas and lines painted flat on the ground (groundPaint.ts)
+ *   { "type": "floodlights", "height": 34, "masts": [[x, z], ...] }    tall masts, each lighting the road nearest to it (night themes)
+ *   { "type": "lamps", "height": 9, "points": [[x, z], ...] }          street lamps (night themes)
+ *   { "type": "palms", "points": [[x, z], ...] }                       date palms
  */
+import type { PaintTag } from './groundPaint';
 import type { PathId, TrackDef } from './trackTypes';
 
 export interface Theme {
@@ -60,6 +66,10 @@ export interface Theme {
   farHillHeight?: number;
   /** A city: the ground is paved and even, and trees only grow in `planted` ground patches. */
   city?: boolean;
+  /** No trees, no scrub and level ground away from the road: only what the tags put there. */
+  bare?: boolean;
+  /** Raced at night under floodlights (night.ts): the floodlight's colour, what is left in the dark, and the sky. */
+  night?: { flood: string; ambient: string; horizon: string; zenith: string };
 }
 
 export const THEMES: Record<string, Theme> = {
@@ -260,6 +270,30 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.8,
     city: true,
   },
+  // Yas Marina after dark: pale sand under white floodlights, a near-black sky
+  // with the glow of the city along the horizon (track 10).
+  yas: {
+    sky: '#0b0d15',
+    bounce: '#8d8069',
+    dirt: '#c9a068',
+    dirtLine: '#b48a55',
+    verge: '#a08a68',
+    runoff: '#8f7d60',
+    grassA: '#9a8563',
+    grassB: '#a08a68',
+    heather: '#927e5d',
+    heatherDark: '#887557',
+    paddock: '#8b8984',
+    trees: ['#56703a'],
+    roundTrees: 1,
+    treeDensity: 0,
+    scrub: ['#6f7a48'],
+    farHills: ['#14151d', '#171821', '#111219'],
+    hills: 0,
+    farHillHeight: 0.05,
+    bare: true,
+    night: { flood: '#f1f5ff', ambient: '#1c2030', horizon: '#262b3a', zenith: '#04050a' },
+  },
 };
 
 export interface Rect {
@@ -314,7 +348,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -326,7 +360,10 @@ export interface Landmark extends Frame {
   /** Bridges: extra legs, metres along. */
   legs?: number[];
   /** Water: its course. Marker posts: where they stand. */
+  /** Water: its course. Yas stands: their front edge. Apex blocks: where they stand. */
   points?: [number, number][];
+  /** Yas stands: the colours of the light under the roof, from one end to the other. */
+  colours?: string[];
 }
 
 /** A barrier beside a route, in place of the default wall there. */
@@ -411,6 +448,13 @@ export interface CloudsTag {
   count: number;
 }
 
+/** Tall floodlight masts, or street lamps. */
+export interface LampsTag {
+  height: number;
+  masts?: [number, number][];
+  points?: [number, number][];
+}
+
 export interface Scenery {
   theme: Theme;
   paddock: Rect | null;
@@ -427,6 +471,10 @@ export interface Scenery {
   clouds: CloudsTag | null;
   harbour: HarbourTag | null;
   skyline: SkylineTag | null;
+  paint: PaintTag | null;
+  floodlights: LampsTag[];
+  lamps: LampsTag[];
+  palms: [number, number][];
 }
 
 /** Half the width a circuit takes up, run-off included. */
@@ -460,5 +508,9 @@ export function readScenery(def: TrackDef): Scenery {
     clouds: all<CloudsTag>('clouds')[0] ?? null,
     harbour: all<HarbourTag>('harbour')[0] ?? null,
     skyline: all<SkylineTag>('skyline')[0] ?? null,
+    paint: all<PaintTag>('paint')[0] ?? null,
+    floodlights: all<LampsTag>('floodlights'),
+    lamps: all<LampsTag>('lamps'),
+    palms: all<{ points: [number, number][] }>('palms').flatMap((t) => t.points),
   };
 }

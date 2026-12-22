@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addLighting } from '../track/night';
 import type { Track } from '../track/track';
 import { readScenery } from '../track/scenery';
 import { buildTrackScene, type TrackScene } from '../track/trackScene';
@@ -9,13 +10,13 @@ export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   built: TrackScene;
+  /** How bright dust and smoke should look (they aren't lit): 1 by day, less at night. */
+  particleLight: number;
   /** Point the sun's shadow box at an area (half-size in metres). */
   shadowAt(focus: THREE.Vector3, halfSize: number): void;
   /** Match the canvas size; call every frame. */
   resize(): void;
 }
-
-const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.4).normalize();
 
 export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours: [string, string][]): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -27,15 +28,7 @@ export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours
 
   const scene = new THREE.Scene();
   const theme = readScenery(track.def).theme;
-  scene.background = new THREE.Color(theme.sky);
-  scene.fog = new THREE.Fog(theme.sky, 500, 3300);
-  scene.add(new THREE.HemisphereLight('#e4edf5', theme.bounce, 1.25));
-  const sun = new THREE.DirectionalLight('#fff4e2', 2.4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
-  scene.add(sun, sun.target);
+  const { sun, sunDir, particles } = addLighting(scene, theme);
 
   const built = buildTrackScene(track, { teamColours });
   scene.add(built.group);
@@ -48,6 +41,7 @@ export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours
     scene,
     camera,
     built,
+    particleLight: particles,
     shadowAt(focus, halfSize) {
       const c = sun.shadow.camera;
       if (halfSize !== lastSize) {
@@ -61,7 +55,7 @@ export function createStage(canvas: HTMLCanvasElement, track: Track, teamColours
         lastSize = halfSize;
       }
       sun.target.position.copy(focus);
-      sun.position.copy(focus).addScaledVector(SUN_DIR, 400);
+      sun.position.copy(focus).addScaledVector(sunDir, 400);
     },
     resize() {
       const w = canvas.clientWidth;

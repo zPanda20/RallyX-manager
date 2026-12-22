@@ -16,6 +16,7 @@ import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill 
 import { ferrisWheel } from './hongkong';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
+import { apexBlocks, yasBridge, yasHotel, yasStand, type NightKit } from './yas';
 
 type V3 = [number, number, number];
 
@@ -32,6 +33,8 @@ export interface LandmarkContext {
   /** Distance to the nearest drivable road's edge. */
   drivableDist(x: number, z: number): number;
   mat: THREE.Material;
+  /** Lamps, glows and lit surfaces (used on night tracks). */
+  night: NightKit;
 }
 
 const RED = '#c4262b';
@@ -136,6 +139,10 @@ export function buildLandmarks(
     else if (l.style === 'argentina-flags') argentinaFlags(site, l.length, ctx);
     else if (l.style === 'marker-posts') markerPosts(site, l.points ?? [], ctx);
     else if (l.style === 'ferris-wheel') ferrisWheel(site, l.length, ctx);
+    else if (l.style === 'yas-stand') yasStand(stands, ctx.night, l.points ?? [], depth, l.tiers ?? 16, l.colours ?? ['#ffffff'], ctx, crowd, rng);
+    else if (l.style === 'yas-bridge') yasBridge(group, site, ctx.night, l.length, depth, ctx);
+    else if (l.style === 'yas-hotel') yasHotel(site, ctx.night, l.length, depth, ctx);
+    else if (l.style === 'apex-blocks') apexBlocks(fb, l.points ?? [], ctx);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');
@@ -199,6 +206,10 @@ export function buildLandmarks(
       for (const u of [0.4, l.length / 2, l.length - 0.4]) for (const v of [0.3, depth - 0.3]) site.box(u, v, g.lo - 0.5, 0.25, 0.25, top - g.lo + 0.5, '#6d7277');
       site.box(l.length / 2, depth / 2, top, l.length, depth, l.length * 0.6, '#1c1e21', '#2a2d31');
       site.box(l.length / 2, -0.08, top + 0.5, l.length - 1, 0.12, l.length * 0.6 - 1, '#2f5f86');
+      // At night the picture shines: a lit road under a dark sky, with a timing strip.
+      const h = l.length * 0.6 - 1;
+      for (const [y0, y1, c] of [[0, 0.42, '#5b6b7c'], [0.42, 0.55, '#d08a3a'], [0.55, 0.88, '#1c4f86'], [0.88, 1, '#e8edf2']] as [number, number, string][])
+        ctx.night.unlit.quad(site.p(0.5, -0.16, top + 0.5 + y0 * h), site.p(l.length - 0.5, -0.16, top + 0.5 + y0 * h), site.p(l.length - 0.5, -0.16, top + 0.5 + y1 * h), site.p(0.5, -0.16, top + 0.5 + y1 * h), c);
     } else if (l.style === 'round-tower') roundTower(site, l.length, depth, ground);
     else if (l.style === 'white-hall') whiteHall(site, l.length, depth, ground);
     else if (l.style === 'mast') mast(site, l.length, ground);

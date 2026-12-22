@@ -35,7 +35,7 @@ export interface IstanbulContext {
 // --- Painted panels (logos, flags, banners) ---------------------------------------------
 
 /** A flat painted panel: `origin` is its bottom left corner as you look at it. */
-function panel(group: THREE.Group, name: string, origin: V3, right: V3, up: V3, px: [number, number], paint: Paint, backs = false) {
+export function panel(group: THREE.Group, name: string, origin: V3, right: V3, up: V3, px: [number, number], paint: Paint, backs = false) {
   const map = texture(px, paint);
   const add = (a: V3, b: V3, c: V3, d: V3) => {
     const g = new THREE.BufferGeometry();

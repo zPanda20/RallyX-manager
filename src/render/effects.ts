@@ -34,9 +34,10 @@ attribute vec3 tint;
 varying float vAlpha;
 varying vec3 vTint;
 uniform float scale;
+uniform float light;
 void main() {
   vAlpha = alpha;
-  vTint = tint;
+  vTint = tint * light;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = size * scale / max(0.1, -mv.z);
   gl_Position = projectionMatrix * mv;
@@ -72,6 +73,11 @@ export class Effects {
   private geo: THREE.BufferGeometry;
   private material: THREE.ShaderMaterial;
 
+  /** Brightness of the dust and smoke, which the scene's lights don't reach. */
+  set light(v: number) {
+    this.material.uniforms.light.value = v;
+  }
+
   constructor(max = 4000) {
     this.max = max;
     this.px = new Float32Array(max);
@@ -93,7 +99,7 @@ export class Effects {
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { scale: { value: 600 } },
+      uniforms: { scale: { value: 600 }, light: { value: 1 } },
       transparent: true,
       depthWrite: false,
     });

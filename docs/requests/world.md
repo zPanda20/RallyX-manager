@@ -11,3 +11,9 @@
 - **File(s):** `src/broadcast/popups.ts` (`joker-in`)
 - **Need:** `joker-in` events can now have a note: `forced` (the car was pushed into the joker and has to take it) or `again` (it had already done its joker). The pop-up could read "Forced into the joker" instead of "Joker".
 - **Workaround meanwhile:** none needed; the pop-up says "Joker" as before.
+
+## Night lighting hooks in the race view   (status: done in the track 10 PR)
+- **To:** Broadcast
+- **File(s):** `src/render/stage.ts`, `src/render/effects.ts`, `src/race/main.ts`
+- **Need:** track 10 is raced at night (Luke asked for it), which can't be done without the race view's lights. The PR makes small edits there: the sky, fog and lights moved to `addLighting()` in `src/track/night.ts`, `Stage.particleLight` and `Effects.light` dim dust and smoke. Day tracks render exactly as before.
+- **Workaround meanwhile:** none needed. Please keep the calls if you rework these files.

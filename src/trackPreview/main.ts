@@ -5,6 +5,7 @@ import { loadCarTemplate } from '../car/carModel';
 import { RaceCar } from '../car/raceCar';
 import { LIVERIES, liveryById } from '../livery/liveries';
 import { placeOnGround } from '../track/carPose';
+import { addLighting } from '../track/night';
 import { Track, speedProfile } from '../track/track';
 import { readScenery } from '../track/scenery';
 import { buildTrackScene } from '../track/trackScene';
@@ -43,17 +44,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const theme = readScenery(track.def).theme;
-scene.background = new THREE.Color(theme.sky);
-scene.fog = new THREE.Fog(theme.sky, 500, 3300);
-
-scene.add(new THREE.HemisphereLight('#e4edf5', theme.bounce, 1.25));
-const sun = new THREE.DirectionalLight('#fff4e2', 2.4);
-const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.4).normalize();
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.03;
-scene.add(sun, sun.target);
+const { sun, sunDir } = addLighting(scene, theme);
 
 const built = buildTrackScene(track, { teamColours });
 scene.add(built.group);
@@ -76,7 +67,7 @@ function setShadowArea(halfSize: number) {
 }
 function updateSun() {
   sun.target.position.copy(shadowFocus);
-  sun.position.copy(shadowFocus).addScaledVector(SUN_DIR, 400);
+  sun.position.copy(shadowFocus).addScaledVector(sunDir, 400);
 }
 
 // --- Track stats -------------------------------------------------------------------
