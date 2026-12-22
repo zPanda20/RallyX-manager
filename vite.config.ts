@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -38,12 +38,13 @@ export default defineConfig({
   plugins: [screenshotSink()],
   build: {
     rollupOptions: {
-      input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        preview: resolve(import.meta.dirname, 'livery-preview.html'),
-        track: resolve(import.meta.dirname, 'track-preview.html'),
-        race: resolve(import.meta.dirname, 'race.html'),
-      },
+      // Every .html page in the repo root is built automatically, so lanes can add pages
+      // without editing this file.
+      input: Object.fromEntries(
+        readdirSync(import.meta.dirname)
+          .filter((f) => f.endsWith('.html'))
+          .map((f) => [f.replace(/\.html$/, ''), resolve(import.meta.dirname, f)]),
+      ),
     },
   },
 });

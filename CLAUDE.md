@@ -1,5 +1,7 @@
 # Rallycross Manager — 3D Racing Sim (working title)
 
+> **Parallel work:** several Claude Code sessions build this at once, each in its own **lane**. Before doing anything, read `docs/OWNERSHIP.md` (which files your lane may edit, git workflow) and `docs/CONTRACTS.md` (the hand-offs between lanes, code in `src/contracts/`). Milestones 1–3 and tracks 1–2 are done and on `main`. Current lanes: **World** (tracks, sim, scenery, sound), **Broadcast** (milestone 4), **Series** (milestone 5), **Liveries** (Luke's livery chat).
+
 Read this first. It records the decisions already made. Ask before changing anything marked **Decided**.
 
 ## The game in one paragraph
@@ -44,8 +46,8 @@ The car is **"Rally Car 01" by vinish.dev, CC BY 4.0** (https://vinish.dev/free-
 ## Liveries (Decided approach)
 
 - **Image projection, not UVs.** A shader (an `onBeforeCompile` patch on the standard material) projects the livery image using **object-space position**:
-  - left side panel for faces pointing −X
-  - right side panel for +X
+  - left side panel for faces pointing +X (the car's own left; `Wheel_FL` is at +X)
+  - right side panel for −X
   - top panel for +Y
   - front panel for +Z
   - rear panel for −Z
