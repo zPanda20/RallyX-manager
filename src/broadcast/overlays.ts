@@ -1,13 +1,15 @@
-/** The graphics over the picture: tower, lap and clock, banners, ticker and the result card. */
-import { teamOf } from '../sim/field';
+/** The graphics over the picture. Each part has its own file; this puts them together. */
+import type { Weather } from '../contracts/raceSpec';
 import { leaderLap, standingsAt } from '../sim/timelineReader';
 import type { RaceTimeline } from '../sim/types';
-import { bannerText, eventLabel, tickerText } from './eventText';
+import type { Track } from '../track/track';
+import { $, setClass, setText } from './dom';
+import { NameCard } from './nameCard';
+import { Popups } from './popups';
+import { showResults } from './resultsCard';
 import type { RaceSession } from './session';
-
-const $ = (id: string) => document.getElementById(id)!;
-const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const fmtTime = (t: number | null) => (t === null ? '-' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`);
+import { Tower } from './tower';
+import { TrackMap } from './trackMap';
 
 export interface OverlayActions {
   /** A click on a car in the tower. */
@@ -17,13 +19,44 @@ export interface OverlayActions {
   newRace(): void;
 }
 
+export interface OnScreen {
+  t: number;
+  /** Real seconds since the last frame. */
+  dt: number;
+  speed: number;
+  /** The car in the picture. */
+  car: number;
+  /** The car the viewer picked, if any. */
+  picked: number | null;
+}
+
+/** Times and gaps change this often (s): every frame is too fast to read. */
+const TIMING_EVERY = 0.2;
+
+const CLOUD = '<path d="M7 17.5h9.5a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.4 10.6 3.5 3.5 0 0 0 7 17.5z"/>';
+const WEATHER: Record<Weather, string> = {
+  dry: '<circle cx="12" cy="12" r="4.6"/><path class="ray" d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  damp: `<g transform="translate(0 -1)">${CLOUD}</g><path class="ray" d="M12 19v2.5"/>`,
+  wet: `<g transform="translate(0 -4)">${CLOUD}</g><path class="ray" d="M8 16.5 6.8 20.5M12.6 16.5l-1.2 4M17.2 16.5l-1.2 4"/>`,
+};
+
 export class Overlays {
-  private readonly rows: HTMLLIElement[] = [];
+  private readonly tower: Tower;
+  private readonly popups = new Popups();
+  private readonly nameCard = new NameCard();
+  private readonly map: TrackMap;
   private resultsShown = false;
+  private sinceTiming = Infinity;
   private session!: RaceSession;
   private tl!: RaceTimeline;
 
-  constructor(private readonly actions: OverlayActions) {}
+  constructor(
+    track: Track,
+    private readonly actions: OverlayActions,
+  ) {
+    this.tower = new Tower(actions.pickCar);
+    this.map = new TrackMap(track);
+  }
 
   setLoading(on: boolean) {
     $('loading').hidden = !on;
@@ -33,100 +66,65 @@ export class Overlays {
   setRace(session: RaceSession, tl: RaceTimeline) {
     this.session = session;
     this.tl = tl;
+    const { entries } = session.setup;
     $('race-name').textContent = session.raceName;
     $('event-name').textContent = session.eventName ?? '';
     $('event-name').hidden = !session.eventName;
-    $('weather').textContent = session.weather ?? '';
-    $('weather').hidden = !session.weather;
-    this.hideResults();
-    this.buildTower();
+    const w = $('weather');
+    w.hidden = !session.weather;
+    if (session.weather) w.innerHTML = `<svg viewBox="0 0 24 24">${WEATHER[session.weather] ?? ''}</svg><span></span>`;
+    if (session.weather) w.querySelector('span')!.textContent = session.weather;
+    this.tower.setRace(entries, session.focusDriverIds);
+    this.popups.setRace(tl, entries);
+    this.map.setRace(entries);
+    this.jumped();
   }
 
-  hideResults() {
+  /** Playback jumped: refresh everything at once, without animating the change. */
+  jumped() {
     this.resultsShown = false;
     $('results').hidden = true;
+    this.sinceTiming = Infinity;
+    this.tower.settle();
+    this.nameCard.hide();
   }
 
-  private buildTower() {
-    const tower = $('tower');
-    tower.innerHTML = '';
-    this.rows.length = 0;
-    this.session.setup.entries.forEach((e, i) => {
-      const li = document.createElement('li');
-      const team = teamOf(e.driver);
-      li.innerHTML = `<span class="pos"></span><span class="bar" style="background:${esc(team?.colours[0] ?? '#888')}"></span><span class="num">${esc(e.driver.number)}</span><span class="code">${esc(e.driver.code)}</span><span class="joker">J</span><span class="gap"></span>`;
-      li.title = `${e.driver.name} (${team?.name ?? ''}) · joker ${e.calls.joker} · ${e.calls.aggression === 'elbows' ? 'elbows out' : e.calls.aggression} · ${e.calls.start} start`;
-      li.addEventListener('click', () => this.actions.pickCar(i));
-      this.rows.push(li);
-      tower.appendChild(li);
-    });
-  }
-
-  update(t: number, focus: number) {
+  update({ t, dt, speed, car, picked }: OnScreen) {
     const { tl } = this;
-    const entries = this.session.setup.entries;
-    const st = standingsAt(tl, t);
-    const tower = $('tower');
-    st.forEach((s, i) => {
-      const li = this.rows[s.car];
-      if (tower.children[i] !== li) tower.insertBefore(li, tower.children[i] ?? null);
-      li.querySelector('.pos')!.textContent = String(s.position);
-      const j = li.querySelector('.joker')!;
-      j.classList.toggle('done', s.jokerDone);
-      j.classList.toggle('on', s.onJoker);
-      li.querySelector('.gap')!.textContent = s.retired ? 'DNF' : i === 0 ? (s.finished ? 'WIN' : 'Leader') : s.gap === null ? '' : `+${s.gap.toFixed(3)}`;
-      li.classList.toggle('focus', s.car === focus);
-      li.classList.toggle('out', s.retired);
-    });
-
-    $('lap').textContent = t < tl.startTime ? 'GRID' : st[0].finished ? 'FINISH' : `LAP ${leaderLap(tl, t)}/${tl.laps}`;
-    const rt = Math.max(0, t - tl.startTime);
-    $('clock').textContent = `${Math.floor(rt / 60)}:${(rt % 60).toFixed(1).padStart(4, '0')}`;
-
-    // Start lights, then event banners.
-    const banner = $('banner');
-    if (t < tl.startTime) {
-      const on = Math.min(5, Math.floor((t / tl.startTime) * 6));
-      banner.className = 'show lights';
-      banner.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="light${i < on ? ' on' : ''}"></span>`).join('');
-    } else {
-      const recent = [...tl.events].reverse().find((e) => e.t <= t && t - e.t < 2.2 && bannerText(e, entries, tl.laps));
-      banner.className = recent ? 'show' : '';
-      if (recent) banner.textContent = bannerText(recent, entries, tl.laps);
+    const { entries } = this.session.setup;
+    this.sinceTiming += dt;
+    if (this.sinceTiming >= TIMING_EVERY) {
+      this.sinceTiming = 0;
+      this.tower.update(tl, t, car, picked);
     }
+    const racing = t >= tl.startTime;
+    const leader = standingsAt(tl, t)[0];
+    setText($('lap'), !racing ? 'Grid' : leader.finished ? 'Finish' : `Lap ${leaderLap(tl, t)}/${tl.laps}`);
+    setClass($('lap'), 'final', racing && !leader.finished && tl.laps > 1 && leaderLap(tl, t) === tl.laps);
+    const rt = Math.max(0, t - tl.startTime);
+    setText($('clock'), `${Math.floor(rt / 60)}:${(rt % 60).toFixed(1).padStart(4, '0')}`);
 
-    const ticker = $('ticker');
-    const shown = tl.events.filter((e) => e.t <= t && tickerText(e, entries)).slice(-6).reverse();
-    const html = shown.map((e) => `<li class="${e.type}"><b>${eventLabel(e)}</b>${esc(tickerText(e, entries))}</li>`).join('');
-    if (ticker.innerHTML !== html) ticker.innerHTML = html;
+    this.lights(t);
+    this.popups.update(t, speed);
+    this.map.update(tl, t, car);
 
-    if (t >= tl.endTime && !this.resultsShown) this.showResults();
+    const done = t >= tl.endTime;
+    // Not over the start, where the picture is of the whole grid.
+    if (t < tl.startTime + 3 || done) this.nameCard.hide();
+    else this.nameCard.update(entries, car, standingsAt(tl, t).find((s) => s.car === car)!.position, dt);
+    if (done && !this.resultsShown) {
+      this.resultsShown = true;
+      showResults(this.session, tl, this.actions);
+    }
   }
 
-  private showResults() {
-    this.resultsShown = true;
-    const { tl, session } = this;
-    const win = tl.results[0];
-    const rows = tl.results
-      .map((r) => {
-        const { driver } = session.setup.entries[r.car];
-        const time = r.status === 'dnf' ? 'DNF' : r.position === 1 ? fmtTime(r.totalTime) : `+${(r.totalTime! - (win.totalTime ?? 0)).toFixed(3)}`;
-        const pen = r.penalty ? ` <small>(+${r.penalty} s)</small>` : '';
-        const moved = r.gridPosition - r.position;
-        return `<tr><td>${r.position}</td><td>#${esc(driver.number)}</td><td>${esc(driver.name)}</td><td>${esc(teamOf(driver)?.name ?? '')}</td><td>${time}${pen}</td><td>${r.bestLap?.toFixed(3) ?? '-'}</td><td>L${r.jokerLap ?? '-'}</td><td>${moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '–'}</td></tr>`;
-      })
-      .join('');
-    const title = ['Result', session.eventName, session.raceName].filter(Boolean).map(esc).join(' · ');
-    const buttons = session.spec
-      ? '<button id="continue">Continue</button>'
-      : '<button id="close-results">Close</button> <button id="again">New race</button>';
-    const el = $('results');
-    el.innerHTML = `<div class="card"><h2>${title}</h2><table><tr><th>Pos</th><th>No</th><th>Driver</th><th>Team</th><th>Time</th><th>Best lap</th><th>Joker</th><th>Grid</th></tr>${rows}</table>${buttons}</div>`;
-    el.hidden = false;
-    if (session.spec) $('continue').onclick = () => this.actions.continueSeries();
-    else {
-      $('close-results').onclick = () => (el.hidden = true);
-      $('again').onclick = () => this.actions.newRace();
-    }
+  private lights(t: number) {
+    const el = $('lights');
+    const { startTime } = this.tl;
+    const show = t < startTime;
+    setClass(el, 'show', show);
+    if (!show) return;
+    const on = Math.min(5, Math.floor((t / startTime) * 6));
+    for (let i = 0; i < 5; i++) setClass(el.children[i], 'on', i < on);
   }
 }
