@@ -1,5 +1,6 @@
 /** The graphics over the picture. Each part has its own file; this puts them together. */
 import type { Weather } from '../contracts/raceSpec';
+import { teamOf } from '../sim/field';
 import { leaderLap, standingsAt } from '../sim/timelineReader';
 import type { RaceTimeline } from '../sim/types';
 import type { Track } from '../track/track';
@@ -9,6 +10,7 @@ import { Popups } from './popups';
 import { showResults } from './resultsCard';
 import type { RaceSession } from './session';
 import type { Shot } from './shotPlan';
+import { teamLogo } from './teamMark';
 import { Tower } from './tower';
 import { TrackMap } from './trackMap';
 import type { MomentKind } from './tuning';
@@ -169,9 +171,9 @@ export class Overlays {
     this.nameCard.hide();
     const { moment } = clip.shot;
     const { entries } = this.session.setup;
-    const name = (c: number) => entries[c].driver.name;
-    const who = moment.rival === undefined ? name(moment.car) : `${name(moment.car)} / ${name(moment.rival)}`;
-    $('replay-bug').innerHTML = `<b>${reel ? `Top moments ${clip.index + 1}/${clip.count}` : 'Replay'}</b><span>${esc(REPLAY_TITLES[moment.kind] ?? '')}</span><span class="who">${esc(who)}</span>`;
+    const named = (c: number) => `${teamLogo(teamOf(entries[c].driver))}${esc(entries[c].driver.name)}`;
+    const who = moment.rival === undefined ? named(moment.car) : `${named(moment.car)}<em>/</em>${named(moment.rival)}`;
+    $('replay-bug').innerHTML = `<b>${reel ? `Top moments ${clip.index + 1}/${clip.count}` : 'Replay'}</b><span>${esc(REPLAY_TITLES[moment.kind] ?? '')}</span><span class="who">${who}</span>`;
     setText($('replay-skip'), reel ? 'Skip to results' : 'Back to the race');
   }
 

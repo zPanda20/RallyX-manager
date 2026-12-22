@@ -109,7 +109,7 @@ A track can list its own in `cameras` in `tracks/<id>.json`. A kind that appears
 - **Results:** fastest lap in purple, places against the grid, penalties under the time.
 - **Controls** fade out after 3 s without mouse or keyboard.
 
-**Team logos** come from `liveries/logos/<teamId>-on-dark.svg` and `-on-light.svg`, and show in the tower, pop-ups, driver card and results. White rows use the light version. A team without a logo file gets a block of its colours instead (`teamMark.ts`).
+**Team logos** come from `liveries/logos/<teamId>-on-dark.svg` and `-on-light.svg`, and show in the tower, pop-ups, driver card, replay caption and results. White rows use the light version. A team without a logo file gets a block of its colours instead (`teamMark.ts`).
 
 Colours mean something everywhere: team colours for cars, yellow for the joker, green for gained, red for trouble. They are variables at the top of `broadcast.css`.
 
