@@ -44,7 +44,7 @@ body.race { height: 100vh; overflow: hidden; margin: 0; font-family: system-ui, 
 #ticker li.lead b { color: #6aa9ff; }
 #ticker li.overtake b { color: #7cd17c; }
 
-#controls { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+#controls { width: max-content; white-space: nowrap; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
   background: rgba(10, 12, 16, 0.8); padding: 6px; border-radius: 8px; }
 #controls button { background: #1f252d; color: #e8ebef; border: 1px solid #39424d; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 #controls button.active { background: #3a4757; border-color: #6aa9ff; }
