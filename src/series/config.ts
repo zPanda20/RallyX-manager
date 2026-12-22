@@ -1,0 +1,36 @@
+/** The event format and points tables, from config/format.json and config/points.json. */
+import formatJson from '../../config/format.json';
+import pointsJson from '../../config/points.json';
+
+export interface FormatConfig {
+  /** Cars per event (drawn between min and max), and how many get in on season points. */
+  entry: { min: number; max: number; automatic: number };
+  /** Everyone races once per round, in as few races as `maxRaceSize` allows. */
+  heats: { rounds: number; maxRaceSize: number; laps: number };
+  /** The top races x size on event points get in. `advance` is per race. */
+  quarters: { races: number; size: number; advance: number; laps: number };
+  /** `advance` is how many go straight to the final from each semi. */
+  semis: { races: number; advance: number; laps: number };
+  /** The next `fromEachSemi` finishers of every semi, plus the `fromPoints` best on event points not yet through. */
+  lastChance: { fromEachSemi: number; fromPoints: number; advance: number; laps: number };
+  final: { laps: number };
+}
+
+export interface PointsTable {
+  byPosition: number[];
+  /** Whether a retired car keeps the points for its classified position. */
+  dnfScores: boolean;
+}
+
+export interface PointsConfig {
+  heat: PointsTable;
+  championship: { semi: PointsTable; final: PointsTable };
+}
+
+export const FORMAT: FormatConfig = formatJson;
+export const POINTS: PointsConfig = pointsJson;
+
+export function pointsFor(table: PointsTable, position: number, dnf: boolean): number {
+  if (dnf && !table.dnfScores) return 0;
+  return table.byPosition[position - 1] ?? 0;
+}

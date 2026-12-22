@@ -1,0 +1,9 @@
+{
+  "note": "The event format. Every number the format engine (src/series/format.ts) uses is here. See docs/series.md.",
+  "entry": { "min": 60, "max": 75, "automatic": 30 },
+  "heats": { "rounds": 4, "maxRaceSize": 15, "laps": 4 },
+  "quarters": { "races": 4, "size": 12, "advance": 6, "laps": 4 },
+  "semis": { "races": 2, "advance": 5, "laps": 5 },
+  "lastChance": { "fromEachSemi": 5, "fromPoints": 4, "advance": 3, "laps": 4 },
+  "final": { "laps": 6 }
+}

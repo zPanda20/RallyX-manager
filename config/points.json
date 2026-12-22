@@ -1,0 +1,8 @@
+{
+  "note": "Points by finishing position (first number = winner). Positions past the end of a list score 0. dnfScores: true means a retired car keeps the points for the position it was classified in; false means it scores 0. See docs/series.md.",
+  "heat": { "byPosition": [15, 12, 10, 8, 7, 6, 5, 4, 3, 2], "dnfScores": false },
+  "championship": {
+    "semi": { "byPosition": [6, 5, 4, 3, 2, 1], "dnfScores": false },
+    "final": { "byPosition": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3], "dnfScores": true }
+  }
+}
