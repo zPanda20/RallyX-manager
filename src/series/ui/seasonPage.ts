@@ -213,10 +213,11 @@ function run(season: SeasonRecord) {
 
   function raceRow(race: RacePlan, isNext: boolean) {
     const ours = race.grid?.filter((id) => mine.has(id)) ?? [];
-    const title = race.round === 'heat' ? race.name.split(' · ')[1] : race.name;
+    // The stage's heading already names a stage with one race.
+    const title = race.round === 'heat' ? race.name.split(' · ')[1] : race.round === 'semi' ? race.name : 'Race';
     const info = race.result
       ? h('span', { class: 'info' }, driverCell(season, race.result[0].driverId), h('em', {}, 'won'),
-        race.result.filter((r) => mine.has(r.driverId) && r.position > 1).map((r) => h('span', { class: 'ours' }, `${seasonDriver(season, r.driverId).code} ${r.dnf ? 'DNF' : `P${r.position}`}`)))
+        race.result.filter((r) => mine.has(r.driverId)).map((r) => h('span', { class: 'ours' }, `${seasonDriver(season, r.driverId).code} ${r.dnf ? 'DNF' : `P${r.position}`}`)))
       : h('span', { class: 'info' }, race.grid ? `${race.size} cars · pole ${seasonDriver(season, race.grid[0]).name}` : `${race.size} cars · grid to be decided`,
         ours.map((id) => h('span', { class: 'ours' }, `${seasonDriver(season, id).code} starts P${race.grid!.indexOf(id) + 1}`)));
     return h('div', { class: `race ${isNext ? 'next' : ''} ${ours.length ? 'has-ours' : ''}` },

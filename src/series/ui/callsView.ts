@@ -88,11 +88,12 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
     return h('section', { class: 'panel call-card', style: `--team: ${team.colours[0]}` },
       h('header', {}, flag(team), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`))),
       ratingBars(d.ratings),
-      choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),
-      choice('Aggression', AGGRESSION, c.aggression, (v) => (c.aggression = v)),
-      choice('Surface setup', BIAS, c.setup.surfaceBias, (v) => (c.setup.surfaceBias = v)),
-      choice('Suspension', SUSPENSION, c.setup.suspension, (v) => (c.setup.suspension = v)),
-      choice('Tyres', TYRES, c.tyres, (v) => (c.tyres = v)),
-      choice('Start', START, c.start, (v) => (c.start = v)));
+      h('div', { class: 'call-grid' },
+        choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),
+        choice('Aggression', AGGRESSION, c.aggression, (v) => (c.aggression = v)),
+        choice('Surface setup', BIAS, c.setup.surfaceBias, (v) => (c.setup.surfaceBias = v)),
+        choice('Suspension', SUSPENSION, c.setup.suspension, (v) => (c.setup.suspension = v)),
+        choice('Tyres', TYRES, c.tyres, (v) => (c.tyres = v)),
+        choice('Start', START, c.start, (v) => (c.start = v))));
   }));
 }

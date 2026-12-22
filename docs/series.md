@@ -56,6 +56,20 @@ That's 12 races.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save from a newer version, or one that can't be read, is reported and left alone.
 
+## Pages
+
+| Page | What it does |
+|---|---|
+| `index.html` | Main menu, saved seasons and dev tools |
+| `new-season.html` | Team picker, with the car in its livery |
+| `season.html?slot=1` | Event hub, pre-race calls, race results and standings |
+
+- **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
+- **Skip rest of event** uses those same calls for your drivers without asking.
+- **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
+- **Skipped races** run in a Web Worker (`simWorker.ts`).
+- The pages live in `src/series/ui/`, with their styles in `series.css`.
+
 ## Config
 
 - **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. Tracks have 12 grid boxes, so no race can be bigger than 12. `series-check` fails if one would be.
