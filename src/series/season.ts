@@ -68,9 +68,10 @@ export function drawCalendar(seed: number, format: FormatConfig = FORMAT, trackI
     if (round.length > 1 && round[0] === tracks[tracks.length - 1]) round.push(round.shift()!);
     tracks.push(...round);
   }
-  const weights = Object.entries(format.season.weather) as [Weather, number][];
-  const total = weights.reduce((a, [, w]) => a + w, 0);
+  const { desert, weather: usual } = format.season;
   return tracks.slice(0, format.season.events).map((trackId) => {
+    const weights = Object.entries(desert?.tracks.includes(trackId) ? desert.weather : usual) as [Weather, number][];
+    const total = weights.reduce((a, [, w]) => a + w, 0);
     let x = rng() * total;
     const weather = weights.find(([, w]) => (x -= w) < 0)?.[0] ?? weights[0][0];
     return { trackId, weather };
