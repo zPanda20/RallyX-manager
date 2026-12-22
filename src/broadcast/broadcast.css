@@ -126,6 +126,8 @@ body.idle { cursor: none; }
 #controls button.active { background: #fff; color: #0d1117; }
 #controls button:focus-visible, #controls select:focus-visible, #results button:focus-visible, #gap-mode:focus-visible { outline: 2px solid var(--joker); outline-offset: 1px; }
 #controls .sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.2); margin: 0 4px; }
+#controls input[type='range'] { width: 74px; height: 30px; margin: 0 6px 0 0; accent-color: #fff; cursor: pointer; }
+#sound-hint { position: absolute; left: 50%; bottom: 68px; translate: -50% 0; padding: 7px 14px; background: var(--panel); font-size: 0.86rem; pointer-events: none; z-index: 2; }
 #quick-race { display: contents; }
 
 /* Results. */

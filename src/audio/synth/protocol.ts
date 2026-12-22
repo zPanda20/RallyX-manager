@@ -1,0 +1,54 @@
+/** What the page tells the mixer: one row of numbers per car each frame, plus one-off sounds. */
+
+/** Loose ground, by how it sounds under a tyre. */
+export const MATERIALS = ['asphalt', 'gravel', 'sand', 'dirt', 'ice', 'water'] as const;
+export type Material = (typeof MATERIALS)[number];
+
+/** Per-car values in a frame. */
+export const C = {
+  /** Engine speed (rpm). */
+  rpm: 0,
+  /** Throttle, 0..1. */
+  load: 1,
+  /** 1 while the engine runs. */
+  ignition: 2,
+  /** 1 while the rev limiter or launch control cuts in. */
+  limiter: 3,
+  /** 0 healthy .. 1 badly misfiring. */
+  misfire: 4,
+  gear: 5,
+  /** Road speed (m/s). */
+  speed: 6,
+  /** How much the tyres slide, 0..1. */
+  slip: 7,
+  /** Index into MATERIALS, or -1 in the air. */
+  material: 8,
+  /** 1 while scraping along a wall. */
+  scrape: 9,
+  /** 1 with a flat tyre. */
+  puncture: 10,
+  /** How loud the car is where the camera stands. */
+  gain: 11,
+  /** -1 left .. 1 right. */
+  pan: 12,
+  /** Highest frequency that reaches the camera (Hz): distance muffles. */
+  cutoff: 13,
+  /** Pitch factor from the car coming or going, and from slow motion. */
+  pitch: 14,
+  /** 1 with the camera behind the car (exhaust), -1 in front of it. */
+  behind: 15,
+} as const;
+export const CAR_STRIDE = 16;
+
+export type HitKind = 'crash' | 'landing';
+
+export type MixerMessage =
+  /** A new grid: which engine each car has. */
+  | { type: 'grid'; engines: number[] }
+  | { type: 'frame'; cars: Float32Array; crowd: number; crowdPan: number }
+  /** `force` 0..1 picks how big the sound is. */
+  | { type: 'hit'; kind: HitKind; force: number; gain: number; pan: number; cutoff: number; pitch: number }
+  /** The crowd reacts, 0..1. */
+  | { type: 'cheer'; amount: number }
+  /** Fade everything out: paused, or a jump in time. */
+  | { type: 'quiet' };
