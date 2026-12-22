@@ -1,8 +1,9 @@
 /** The results screen at the end of a race. */
 import { teamOf } from '../sim/field';
 import type { RaceTimeline } from '../sim/types';
-import { $, esc, teamStripe } from './dom';
+import { $, esc } from './dom';
 import type { RaceSession } from './session';
+import { teamMark } from './teamMark';
 
 const fmtTime = (t: number | null) => (t === null ? '-' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`);
 
@@ -16,7 +17,7 @@ export function resultsHtml(session: RaceSession, tl: RaceTimeline): string {
     const time = out ? 'DNF' : r.position === 1 ? fmtTime(r.totalTime) : `+${(r.totalTime! - (win.totalTime ?? 0)).toFixed(3)}`;
     const moved = r.gridPosition - r.position;
     const cls = [r.position === 1 && 'win', out && 'out', session.focusDriverIds.includes(driver.id) && 'mine'].filter(Boolean).join(' ');
-    return `<tr class="${cls}"><td class="pos">${r.position}</td><td><i style="background:${teamStripe(team?.colours ?? ['#888', '#444'])}"></i></td><td class="num">${esc(driver.number)}</td><td class="driver">${esc(driver.name)}</td><td class="team">${esc(team?.name ?? '')}</td><td class="time">${time}${r.penalty ? `<small>incl. ${r.penalty} s penalty</small>` : ''}</td><td class="best${r.bestLap === fastest ? ' fastest' : ''}">${r.bestLap?.toFixed(3) ?? '-'}</td><td>${r.jokerLap ? `Lap ${r.jokerLap}` : '-'}</td><td class="moved${moved < 0 ? ' lost' : ''}">${moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '-'}</td></tr>`;
+    return `<tr class="${cls}"><td class="pos">${r.position}</td><td>${teamMark(team)}</td><td class="num">${esc(driver.number)}</td><td class="driver">${esc(driver.name)}</td><td class="team">${esc(team?.name ?? '')}</td><td class="time">${time}${r.penalty ? `<small>incl. ${r.penalty} s penalty</small>` : ''}</td><td class="best${r.bestLap === fastest ? ' fastest' : ''}">${r.bestLap?.toFixed(3) ?? '-'}</td><td>${r.jokerLap ? `Lap ${r.jokerLap}` : '-'}</td><td class="moved${moved < 0 ? ' lost' : ''}">${moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '-'}</td></tr>`;
   });
   const buttons = session.spec
     ? '<button id="continue" class="primary">Continue</button>'

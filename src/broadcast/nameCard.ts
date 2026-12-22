@@ -2,6 +2,7 @@
 import { teamOf } from '../sim/field';
 import type { Entry } from '../sim/types';
 import { $, esc, setText, teamStripe } from './dom';
+import { teamColours, teamLogo } from './teamMark';
 
 /** Seconds on screen. */
 const SHOW = 4.5;
@@ -23,8 +24,7 @@ export class NameCard {
       this.left = SHOW;
       const { driver } = entries[car];
       const team = teamOf(driver);
-      const colours = team?.colours ?? (['#888', '#444'] as [string, string]);
-      el.innerHTML = `<div class="plate" style="background:${teamStripe(colours)}"><span>${esc(driver.number)}</span></div><div class="who"><strong>${esc(driver.name)}</strong><span>${esc(team?.name ?? '')}</span></div><div class="place"></div>`;
+      el.innerHTML = `<div class="plate" style="background:${teamStripe(teamColours(team))}"><span>${esc(driver.number)}</span></div>${teamLogo(team)}<div class="who"><strong>${esc(driver.name)}</strong><span>${esc(team?.name ?? '')}</span></div><div class="place"></div>`;
       el.classList.add('show');
     }
     this.left -= dt;

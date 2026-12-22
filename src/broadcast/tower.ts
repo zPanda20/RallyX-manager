@@ -2,7 +2,8 @@
 import { teamOf } from '../sim/field';
 import { standingsAt, type Standing } from '../sim/timelineReader';
 import type { Entry, RaceTimeline } from '../sim/types';
-import { $, esc, setClass, setText, teamStripe } from './dom';
+import { $, esc, setClass, setText } from './dom';
+import { teamMark } from './teamMark';
 
 /** Row pitch in px, as in broadcast.css. */
 const ROW = 28;
@@ -36,7 +37,7 @@ export class Tower {
     this.rows = entries.map(({ driver, calls }, i) => {
       const team = teamOf(driver);
       const li = document.createElement('li');
-      li.innerHTML = `<span class="pos"></span><span class="team" style="background:${teamStripe(team?.colours ?? ['#888', '#444'])}"></span><span class="num">${esc(driver.number)}</span><span class="code">${esc(driver.code)}</span><span class="moved"></span><span class="joker">J</span><span class="gap"></span>`;
+      li.innerHTML = `<span class="pos"></span>${teamMark(team)}<span class="num">${esc(driver.number)}</span><span class="code">${esc(driver.code)}</span><span class="moved"></span><span class="joker">J</span><span class="gap"></span>`;
       li.title = `${driver.name} (${team?.name ?? ''}) · joker ${calls.joker} · ${calls.aggression === 'elbows' ? 'elbows out' : calls.aggression} · ${calls.start} start`;
       li.classList.toggle('mine', focusDriverIds.includes(driver.id));
       li.onclick = () => this.pickCar(i);

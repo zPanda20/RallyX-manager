@@ -14,7 +14,7 @@
 | `moments.ts`, `shotPlan.ts` | What is worth showing, and the running order made from it. |
 | `tuning.ts` | Every number that shapes the director. |
 | `directorDebug.ts` | The `?director=debug` panel. |
-| `overlays.ts` | Puts the graphics together: `tower.ts`, `popups.ts`, `nameCard.ts`, `trackMap.ts`, `resultsCard.ts`. |
+| `overlays.ts` | Puts the graphics together: `tower.ts`, `popups.ts`, `nameCard.ts`, `trackMap.ts`, `resultsCard.ts`, and `teamMark.ts` for the team colours and logos. |
 | `broadcast.css` | How all of it looks. |
 
 Everything on screen is a function of the clock's time `t`, so any part can jump to any moment.
@@ -106,5 +106,7 @@ A track can list its own in `cameras` in `tracks/<id>.json`. A kind that appears
 - **Track map:** dots in team colours, a ring round the car in the picture, the joker in yellow.
 - **Results:** fastest lap in purple, places against the grid, penalties under the time.
 - **Controls** fade out after 3 s without mouse or keyboard.
+
+**Team logos** come from `liveries/logos/<teamId>-on-dark.svg` and `-on-light.svg`, and show in the tower, pop-ups, driver card and results. White rows use the light version. A team without a logo file gets a block of its colours instead (`teamMark.ts`).
 
 Colours mean something everywhere: team colours for cars, yellow for the joker, green for gained, red for trouble. They are variables at the top of `broadcast.css`.
