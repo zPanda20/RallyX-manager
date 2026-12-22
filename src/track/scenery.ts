@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -35,6 +35,14 @@
  *                                                                     a dry, sandy creek bed cut into the plain (outback.ts)
  *   { "type": "monolith", "outline": [[x, z], ...], "height": 38, "colour"?: "..", "far"?: true }
  *                                                                     a giant bare rock; "far" ones on the horizon are plainer (outback.ts)
+ *   { "type": "glacier", "edge": [[x, z], ...], "foot": 8, "height": 60 }
+ *                                                                     ice over everything north of the edge, which runs west to east (iceland.ts)
+ *   { "type": "pool", "x": .., "z": .., "rx": 24, "rz": 18, "level": 4, "colour": "..", "shore"?: "..", "bergs"?: 6 }
+ *                                                                     a small lake, with ice floating in it if it has `bergs` (iceland.ts)
+ *   { "type": "river", "points": [[x, z], ...], "levels": [6, .., 0.2], "width": 11 }
+ *                                                                     running water; over a road it is a ford (iceland.ts)
+ *   { "type": "steam", "vents": [[x, z, height], ...], "geysers": [[x, z, height], ...] }
+ *                                                                     rising steam, and geysers that go up every 13 s (iceland.ts)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
  *                                                                     a city of very light towers, all one mesh (city.ts)
  *   { "type": "paint", "x0": .., "z0": .., "x1": .., "z1": .., "shapes": [...] }
@@ -79,6 +87,8 @@ export interface Theme {
   bare?: boolean;
   /** Ground above these heights (m): patches of old snow from `from`, nearly all white by `full`. No trees grow above `treeline`. */
   snow?: { from: number; full: number; treeline: number };
+  /** How much the dirt varies from patch to patch (lightness, default 0.05). Dark dirt needs less. */
+  dirtGrain?: number;
   /** Bare rock on steep ground (cliffs): the colours of its layers, from the bottom up. */
   rock?: string[];
   /** Raced at night under floodlights (night.ts): the floodlight's colour, what is left in the dark, and the sky. */
@@ -399,6 +409,30 @@ export const THEMES: Record<string, Theme> = {
     hills: 0.13,
     farHillHeight: 0.14,
   },
+  // Iceland: black volcanic sand, lava with bright green moss on it, rust-red
+  // rock where the crater is steep, and a cool pale sky. No trees (track 15).
+  iceland: {
+    sky: '#b4cad9',
+    bounce: '#5c625c',
+    dirt: '#34322f',
+    dirtLine: '#2a2826',
+    dirtGrain: 0.018,
+    verge: '#48443f',
+    runoff: '#4a4742',
+    grassA: '#4d4a45',
+    grassB: '#413f3c',
+    heather: '#69723f',
+    heatherDark: '#3b3936',
+    paddock: '#77777a',
+    trees: ['#5f7a3a'],
+    roundTrees: 1,
+    treeDensity: 0,
+    scrub: ['#3b3a38', '#45433f', '#7d9440', '#33322f'],
+    farHills: ['#5d6a6d', '#66737a', '#556366'],
+    hills: 0.4,
+    farHillHeight: 0.62,
+    rock: ['#6d3a2c', '#54332b', '#84452f', '#47302a', '#763f2e'],
+  },
 };
 
 export interface Rect {
@@ -453,7 +487,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -464,7 +498,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants and kangaroos: where they stand. Fort walls (`length` m tall): their course. */
+  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall) and geysers: where they stand. Fort walls (`length` m tall): their course. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -559,6 +593,43 @@ export interface MonolithTag {
   far?: boolean;
 }
 
+/** A glacier: ice over everything north of its edge (iceland.ts). */
+export interface GlacierTag {
+  /** The front of the ice, from west to east; each point is further east than the last. */
+  edge: [number, number][];
+  /** Height of the land at the front. */
+  foot: number;
+  /** How far the ice rises above that, far in. */
+  height: number;
+}
+
+/** A small lake (iceland.ts). */
+export interface PoolTag {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  level: number;
+  colour: string;
+  /** Colour of the ground round the edge. */
+  shore?: string;
+  /** Lumps of ice floating in it. */
+  bergs?: number;
+}
+
+/** A river with its own height at every point (iceland.ts). */
+export interface RiverTag {
+  points: [number, number][];
+  levels: number[];
+  width: number;
+}
+
+/** Steam vents and geysers: x, z and how high they reach (iceland.ts). */
+export interface SteamTag {
+  vents?: [number, number, number][];
+  geysers?: [number, number, number][];
+}
+
 /** One tower of a skyline: a footprint `w` x `d` (m), its height and a shape (city.ts). */
 export interface Tower {
   x: number;
@@ -625,6 +696,10 @@ export interface Scenery {
   pit: PitTag | null;
   creek: CreekTag | null;
   monoliths: MonolithTag[];
+  glacier: GlacierTag | null;
+  pools: PoolTag[];
+  rivers: RiverTag[];
+  steam: SteamTag[];
   skyline: SkylineTag | null;
   paint: PaintTag | null;
   floodlights: LampsTag[];
@@ -667,6 +742,10 @@ export function readScenery(def: TrackDef): Scenery {
     pit: all<PitTag>('pit')[0] ?? null,
     creek: all<CreekTag>('creek')[0] ?? null,
     monoliths: all<MonolithTag>('monolith'),
+    glacier: all<GlacierTag>('glacier')[0] ?? null,
+    pools: all<PoolTag>('pool'),
+    rivers: all<RiverTag>('river'),
+    steam: all<SteamTag>('steam'),
     skyline: all<SkylineTag>('skyline')[0] ?? null,
     paint: all<PaintTag>('paint')[0] ?? null,
     floodlights: all<LampsTag>('floodlights'),

@@ -7,7 +7,7 @@
  * `elevation`, so the road, the terrain and the simulation all agree on it.
  */
 
-export type SurfaceType = 'asphalt' | 'dirt';
+export type SurfaceType = 'asphalt' | 'dirt' | 'ice';
 export type PathId = 'main' | 'joker' | 'start';
 
 export interface PathRef {
@@ -132,6 +132,8 @@ export interface TrackDef {
   grid: GridDef;
   /** Jumps (milestone 3). */
   jumps: { path: PathId; s: number; note?: string }[];
+  /** Where a route runs through shallow water: cars throw up spray there. */
+  fords?: { path: PathId; from: number; to: number }[];
   /** Cameras placed by hand for the broadcast (usually empty: the broadcast generates them). */
   cameras: CameraDef[];
   /** Scenery tags. */
