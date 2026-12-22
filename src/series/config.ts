@@ -20,6 +20,8 @@ export interface FormatConfig {
   final: { laps: number };
   /** Number of events, and how likely each kind of weather is (relative weights). */
   season: { events: number; weather: Record<Weather, number> };
+  /** How likely a team that has one-off liveries is to run one at an event. Missing in older saved seasons. */
+  oneOffLiveries?: { chance: number };
 }
 
 export interface PointsTable {

@@ -32,7 +32,7 @@ export class CarField {
     const next: RaceCar[] = [];
     for (const e of entries) {
       const car = new RaceCar(this.template);
-      await car.applyLivery(resolveLivery({ driverId: e.driver.id, teamId: e.driver.team, teamColours: teamOf(e.driver)?.colours }));
+      await car.applyLivery(resolveLivery({ liveryId: e.livery, driverId: e.driver.id, teamId: e.driver.team, teamColours: teamOf(e.driver)?.colours }));
       car.setNumber(e.driver.number);
       castShadows(car.object);
       next.push(car);

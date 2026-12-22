@@ -19,6 +19,8 @@ export interface LiveryEntry {
   image?: string;
   team?: string;
   driver?: string;
+  /** An extra livery for single events. Only used when it's asked for by id. */
+  oneOff?: boolean;
   paint?: string;
   paint2?: string;
   number?: NumberStyle;
@@ -62,13 +64,15 @@ function resolveEntry(e: LiveryEntry, teamColours?: [string, string]): ResolvedL
 }
 
 /**
- * Pick a driver's livery: their own entry first, then their team's, then a
- * generated two-colour design from the team colours.
+ * Pick a driver's livery: the one asked for by id if it's their team's (a
+ * one-off), then their own entry, then their team's, then a generated
+ * two-colour design from the team colours.
  */
-export function resolveLivery(opts: { driverId?: string; teamId?: string; teamColours?: [string, string] }): ResolvedLivery {
+export function resolveLivery(opts: { liveryId?: string; driverId?: string; teamId?: string; teamColours?: [string, string] }): ResolvedLivery {
+  const byId = opts.liveryId ? LIVERIES.find((l) => l.id === opts.liveryId && l.team === opts.teamId) : undefined;
   const byDriver = opts.driverId ? LIVERIES.find((l) => l.driver === opts.driverId) : undefined;
-  const byTeam = opts.teamId ? LIVERIES.find((l) => l.team === opts.teamId) : undefined;
-  const entry = byDriver ?? byTeam;
+  const byTeam = opts.teamId ? LIVERIES.find((l) => l.team === opts.teamId && !l.oneOff) : undefined;
+  const entry = byId ?? byDriver ?? byTeam;
   if (entry) return resolveEntry(entry, opts.teamColours);
   const [paint, paint2] = opts.teamColours ?? DEFAULT_COLOURS;
   return { id: `fallback:${opts.teamId ?? opts.driverId ?? 'none'}`, imageUrl: null, paint, paint2, number: {} };

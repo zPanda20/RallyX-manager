@@ -35,6 +35,8 @@ export interface EventRecord {
   gridSlots: number;
   /** Finished races by race id, in finishing order. */
   results: Record<string, RaceRow[]>;
+  /** One-off liveries by driver id. Missing in seasons saved before they existed. */
+  liveries?: Record<string, string>;
 }
 
 export interface RacePlan {

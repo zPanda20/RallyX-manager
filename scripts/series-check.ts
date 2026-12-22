@@ -14,6 +14,7 @@ import { createRng } from '../src/sim/rng';
 import { Track } from '../src/track/track';
 import { TRACKS, trackDef } from '../src/track/tracks';
 import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
+import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
@@ -274,6 +275,39 @@ async function realEvent(index: number): Promise<EventState> {
       applyOutcome(season, outcome);
     });
   }
+}
+
+// One-off liveries: about as often as the config says, on the team's own cars, and never part of the racing.
+{
+  const oneOffs = new Map((liveryFile.liveries as { id: string; team?: string; oneOff?: boolean }[]).filter((l) => l.oneOff).map((l) => [l.id, l.team]));
+  const teams = new Set(oneOffs.values());
+  let chances = 0;
+  let used = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    const s = createSeason({ seed, teamId: null });
+    const ev = s.events[0];
+    const picks = Object.entries(ev.liveries!);
+    const team = (id: string) => s.drivers.find((d) => d.id === id)!.team;
+    chances += [...teams].filter((t) => ev.seeding.some((id) => team(id) === t)).length;
+    used += picks.length;
+    check(picks.every(([id, l]) => ev.seeding.includes(id) && oneOffs.get(l) === team(id)), `${ev.id}: a one-off livery on the wrong car`);
+    check(new Set(picks.map(([id]) => team(id))).size === picks.length, `${ev.id}: a team has two one-offs`);
+    const race = seasonState(s).events[0].nextRace!;
+    const spec = specFor(s, race.id, './');
+    check(spec.entries.every((e) => e.livery === ev.liveries![e.driver.id]), `${race.id}: the race doesn't carry the one-offs`);
+    // A season saved before one-offs existed: no picks, no chance in its format.
+    const old = JSON.parse(JSON.stringify(s)) as SeasonRecord;
+    delete old.events[0].liveries;
+    delete old.format.oneOffLiveries;
+    const store = new MemoryStore();
+    writeSlot(1, old, store);
+    const slot = readSlot(1, store);
+    const plain = slot.status === 'ok' ? specFor(slot.season, race.id, './') : null;
+    check(JSON.stringify(plain) === JSON.stringify({ ...spec, entries: spec.entries.map(({ livery: _livery, ...e }) => e) }), `${race.id}: an older save doesn't give the same race`);
+  }
+  const share = used / chances;
+  check(Math.abs(share - FORMAT.oneOffLiveries!.chance) < 0.06, `one-off liveries turned up ${(share * 100).toFixed(0)}% of the time`);
+  console.log(`One-off liveries: on ${used} of ${chances} team entries (${(share * 100).toFixed(0)}%).`);
 }
 
 const first = await realEvent(0);
