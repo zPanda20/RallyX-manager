@@ -48,6 +48,27 @@ export interface ElevationDef {
   ridges?: RidgeDef[];
   /** Banked corners: the road tilts up towards the outside. */
   banks?: BankDef[];
+  /** A bridge that carries the lap over itself. */
+  bridge?: BridgeDef;
+}
+
+/**
+ * A bridge: a straight stretch of the lap that passes over another part of it.
+ * The middle of its deck is at (x, z) and it runs along (dirX, dirZ). The road
+ * climbs from `base` to `top` (heights, m) over `up` m, is level for `flat` m
+ * and comes back down to `base` over `down` m. The ground (`heightAt`) knows
+ * nothing of it: that is the land, and the road that goes underneath.
+ */
+export interface BridgeDef {
+  x: number;
+  z: number;
+  dirX: number;
+  dirZ: number;
+  up: number;
+  flat: number;
+  down: number;
+  base: number;
+  top: number;
 }
 
 /**

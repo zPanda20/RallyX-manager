@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "mexico" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -399,6 +399,28 @@ export const THEMES: Record<string, Theme> = {
     hills: 0.13,
     farHillHeight: 0.14,
   },
+  // Central Mexico in the dry season: warm clay, straw and sage-green ground,
+  // jacarandas in purple flower and blue mountains under a clear sky (track 16).
+  mexico: {
+    sky: '#86c2ea',
+    bounce: '#a98a62',
+    dirt: '#b57c4e',
+    dirtLine: '#9d683e',
+    verge: '#cba77c',
+    runoff: '#c2a06e',
+    grassA: '#b0a262',
+    grassB: '#a39a5c',
+    heather: '#bda76c',
+    heatherDark: '#8f9152',
+    paddock: '#c0ab90',
+    trees: ['#8d6cc4', '#9b7bd0', '#5f7f43', '#6f8c4b', '#7f60b6'],
+    roundTrees: 1,
+    treeDensity: 0.5,
+    scrub: ['#8a9355', '#a09a58', '#768a4c', '#b3a464'],
+    farHills: ['#8fa3a6', '#859a9f', '#98abac'],
+    hills: 0.3,
+    farHillHeight: 0.4,
+  },
 };
 
 export interface Rect {
@@ -453,7 +475,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -464,7 +486,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants and kangaroos: where they stand. Fort walls (`length` m tall): their course. */
+  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants and kangaroos: where they stand. Fort walls (`length` m tall): their course. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];

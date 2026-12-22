@@ -84,6 +84,20 @@ export class PhysicsWorld {
     this.colliders[idx].setEnabled(on);
   }
 
+  private level: number[] = [];
+
+  /**
+   * Where the lap crosses over itself: 1 on the bridge, -1 on the road below, 0
+   * anywhere else. Cars on the two levels don't touch.
+   */
+  setLevel(idx: number, level: -1 | 0 | 1) {
+    if ((this.level[idx] ?? 0) === level) return;
+    this.level[idx] = level;
+    // Rapier's groups: what it is (high 16 bits), and what it touches (low 16 bits).
+    const [is, touches] = level === 1 ? [2, 1 | 2] : level === -1 ? [4, 1 | 4] : [1, 0xffff];
+    this.colliders[idx].setCollisionGroups(((is << 16) | touches) >>> 0);
+  }
+
   /** Set a car's pose and this step's velocity. */
   setState(idx: number, x: number, z: number, yaw: number, vx: number, vz: number, yawRate: number) {
     const b = this.bodies[idx];

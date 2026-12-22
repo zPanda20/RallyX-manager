@@ -37,7 +37,7 @@ export class RoadProfile {
   /** The hillside's weight against the roads'. */
   private readonly hill: number;
 
-  constructor(paths: Record<PathId, TrackPath>, profiles: Partial<Record<PathId, number[]>>) {
+  constructor(paths: Record<PathId, TrackPath>, profiles: Partial<Record<PathId, number[]>>, skip: (path: PathId, s: number) => boolean = () => false) {
     const points: [number, number, number][] = [];
     for (const [id, heights] of Object.entries(profiles) as [PathId, number[]][]) {
       const path = paths[id];
@@ -45,6 +45,7 @@ export class RoadProfile {
       // Heights are evenly spaced; a closed route's last one leads back to its first.
       const spans = path.closed ? heights.length : heights.length - 1;
       for (let i = 0; i < (path.closed ? n : n + 1); i++) {
+        if (skip(id, (i * path.length) / n)) continue; // on a bridge: not on the ground
         const [x, z] = path.pointAt((i * path.length) / n);
         const at = (i * spans) / n;
         const k = Math.min(spans - 1, Math.floor(at));

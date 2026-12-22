@@ -79,7 +79,7 @@ const fmt = (v: number, d = 0) => v.toFixed(d);
   let hMax = -Infinity;
   for (let s = 0; s < main.length; s += 4) {
     const [x, z] = main.pointAt(s);
-    const h = track.heightAt(x, z);
+    const h = track.heightOn('main', s, x, z);
     hMin = Math.min(hMin, h);
     hMax = Math.max(hMax, h);
   }
@@ -144,7 +144,7 @@ function updateRide(dt: number) {
     rideState.v = rideSpeedAt(rideState.s);
   }
   const p = main.sample(rideState.s);
-  placeOnGround(rideCar.object, track, p.x, p.z, p.tx, p.tz);
+  placeOnGround(rideCar.object, track, p.x, p.z, p.tx, p.tz, 0.16, { path: 'main', s: rideState.s });
   const steer = -Math.max(-0.5, Math.min(0.5, Math.atan(2.55 * p.k)));
   rideCar.car.steerFL.rotation.y = steer;
   rideCar.car.steerFR.rotation.y = steer;
@@ -153,7 +153,7 @@ function updateRide(dt: number) {
   const surf = track.surfaceAt('main', rideState.s);
   $('ride-stats').innerHTML =
     `${fmt(rideState.v * 3.6)} km/h · ${surf} · s ${fmt(rideState.s)} m<br>` +
-    `height ${fmt(track.heightAt(p.x, p.z), 1)} m` +
+    `height ${fmt(track.heightOn('main', rideState.s, p.x, p.z), 1)} m` +
     (rideState.lastLap ? ` · last lap ${fmt(rideState.lastLap, 1)} s` : '');
 }
 

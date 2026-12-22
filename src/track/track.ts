@@ -4,7 +4,7 @@
  */
 import { RoadProfile } from './roadProfile';
 import { TrackPath } from './trackPath';
-import type { BankDef, PathId, RidgeDef, SurfaceType, TrackDef } from './trackTypes';
+import type { BankDef, BridgeDef, PathId, RidgeDef, SurfaceType, TrackDef } from './trackTypes';
 import * as D from '../sim/dmath';
 
 const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -20,6 +20,44 @@ export function ridgeHeight(r: RidgeDef, x: number, z: number): number {
   if (across <= 0) return 0;
   const along = u <= 0 ? smoothstep(1 + u / r.up) : 1 - smoothstep(u / r.down);
   return r.h * along * across;
+}
+
+/** Height of a bridge's road at (x, z), or null off its ends. */
+export function bridgeHeight(b: BridgeDef, x: number, z: number): number | null {
+  const u = (x - b.x) * b.dirX + (z - b.z) * b.dirZ;
+  const half = b.flat / 2;
+  if (u < -half - b.up || u > half + b.down) return null;
+  const k = u < -half ? smoothstep(1 + (u + half) / b.up) : u > half ? 1 - smoothstep((u - half) / b.down) : 1;
+  return b.base + (b.top - b.base) * k;
+}
+
+/** Where the lap runs over a bridge, and the stretch of it that passes underneath (m along the lap). */
+export interface Crossing {
+  over: [number, number];
+  under: [number, number];
+}
+
+/** How far either side of the bridge the road underneath counts as the lower level (m). */
+const UNDER_REACH = 60;
+
+function findCrossing(b: BridgeDef, main: TrackPath): Crossing {
+  let over: [number, number] | null = null;
+  let mid = -1;
+  let best = Infinity;
+  for (let i = 0; i < main.count; i++) {
+    const dx = main.xs[i] - b.x;
+    const dz = main.zs[i] - b.z;
+    const along = main.txs[i] * b.dirX + main.tzs[i] * b.dirZ;
+    const across = Math.abs(dx * -b.dirZ + dz * b.dirX);
+    if (along > 0.95 && across < 2 && bridgeHeight(b, main.xs[i], main.zs[i]) !== null) over = over ? [over[0], main.ss[i]] : [main.ss[i], main.ss[i]];
+    const d = D.hypot(dx, dz);
+    if (Math.abs(along) < 0.7 && d < best) {
+      best = d;
+      mid = main.ss[i];
+    }
+  }
+  if (!over || best > 3) throw new Error('the bridge is not where the lap crosses itself');
+  return { over, under: [mid - UNDER_REACH, mid + UNDER_REACH] };
 }
 
 const TAU = 2 * Math.PI;
@@ -65,6 +103,8 @@ export class Track {
   readonly startJoin: Junction;
   /** Levels the roads across, on tracks that give their heights. */
   private readonly roadProfile: RoadProfile | null;
+  /** Where the lap crosses over itself, on tracks with a bridge. */
+  readonly crossing: Crossing | null;
 
   constructor(def: TrackDef) {
     this.def = def;
@@ -73,7 +113,8 @@ export class Track {
       joker: new TrackPath(def.paths.joker),
       start: new TrackPath(def.paths.start),
     };
-    this.roadProfile = def.elevation.profiles ? new RoadProfile(this.paths, def.elevation.profiles) : null;
+    this.crossing = def.elevation.bridge ? findCrossing(def.elevation.bridge, this.paths.main) : null;
+    this.roadProfile = def.elevation.profiles ? new RoadProfile(this.paths, def.elevation.profiles, (path, s) => this.onBridge(path, s)) : null;
     const main = this.paths.main;
     const joker = this.paths.joker;
     const start = this.paths.start;
@@ -106,11 +147,32 @@ export class Track {
     return h;
   }
 
-  /** Unit ground normal [x, y, z] from the height field's gradient. */
-  normalAt(x: number, z: number): [number, number, number] {
+  /** Is this place on a route up on the bridge or its ramps? */
+  onBridge(path: PathId, s: number): boolean {
+    const c = this.crossing;
+    return c !== null && path === 'main' && s >= c.over[0] && s <= c.over[1];
+  }
+
+  /** Road height (m) at (x, z) for something at distance s along a route: the bridge if that is where it is, else the ground. */
+  heightOn(path: PathId, s: number, x: number, z: number): number {
+    const deck = this.onBridge(path, s) ? bridgeHeight(this.def.elevation.bridge!, x, z) : null;
+    return deck ?? this.heightAt(x, z);
+  }
+
+  /** Which level of a crossing a place on a route is on: 1 on the bridge, -1 on the road underneath, 0 anywhere else. */
+  levelOf(path: PathId, s: number): -1 | 0 | 1 {
+    const c = this.crossing;
+    if (c === null || path !== 'main') return 0;
+    if (s >= c.over[0] && s <= c.over[1]) return 1;
+    return s >= c.under[0] && s <= c.under[1] ? -1 : 0;
+  }
+
+  /** Unit normal [x, y, z] of the ground, or of the bridge for something up on it at `on`. */
+  normalAt(x: number, z: number, on?: { path: PathId; s: number }): [number, number, number] {
     const e = 0.5;
-    const dhdx = (this.heightAt(x + e, z) - this.heightAt(x - e, z)) / (2 * e);
-    const dhdz = (this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e);
+    const h = (px: number, pz: number) => (on ? this.heightOn(on.path, on.s, px, pz) : this.heightAt(px, pz));
+    const dhdx = (h(x + e, z) - h(x - e, z)) / (2 * e);
+    const dhdz = (h(x, z + e) - h(x, z - e)) / (2 * e);
     const l = Math.sqrt(dhdx * dhdx + 1 + dhdz * dhdz);
     return [-dhdx / l, 1 / l, -dhdz / l];
   }

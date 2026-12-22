@@ -76,6 +76,10 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 - **Starts:** each car's reaction and launch come from `starts` and the start call. A launch can **wheelspin** (slow getaway, tyre smoke) or **stall** (1–3 s lost), and a car can **jump the start** (`jumpStartPenalty` seconds added to its race time). The chances are in `config/drama.json`.
 - **Drifting:** cars slide with the nose pointing into the corner and the front wheels on opposite lock. Fast corners give a little (`dirtSlide` on dirt, next to nothing on asphalt). From about a 30 m radius down it grows to a full slide of about 35 to 40 degrees in the hairpins (`hairpinDrift`), a bit more on dirt and for aggressive drivers, and less with a car alongside. It starts just before the turn-in. The body really turns, so contact uses the drifting car's shape. Wobbles when unsettled or punctured are visual only. Height, suspension, pitch, roll and steer are worked out only when a frame is recorded; they don't feed back into the race.
 
+### Where the lap crosses over itself
+
+On a track with a bridge (`elevation.bridge`, track 16), a car's height comes from its place on the lap as well as its position: `Track.heightOn(path, s, x, z)`. Cars on the bridge and cars under it don't touch, don't see each other as traffic, and have their own collision groups in Rapier. On tracks without a bridge nothing changes: the first 14 tracks race exactly as before (same events, results and frames).
+
 ## The timeline
 
 `RaceTimeline` (`src/sim/types.ts`) contains:
