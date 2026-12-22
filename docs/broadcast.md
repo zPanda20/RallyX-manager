@@ -10,7 +10,10 @@
 | `cameraRig.ts` | The cameras: where each one is and what it looks at. |
 | `cameraSpots.ts`, `sightlines.ts` | Fixed camera spots around a track, and what each can see. |
 | `battles.ts` | Who is within half a second of whom, and which fight is the hottest. |
-| `director.ts` | Which car to show. A stub for now: it follows the leader. |
+| `director.ts` | The AI director: which shot is on air. |
+| `moments.ts`, `shotPlan.ts` | What is worth showing, and the running order made from it. |
+| `tuning.ts` | Every number that shapes the director. |
+| `directorDebug.ts` | The `?director=debug` panel. |
 | `overlays.ts`, `eventText.ts` | Tower, lap, clock, banners, ticker and result card, and their wording. |
 
 Everything on screen is a function of the clock's time `t`, so any part can jump to any moment.
@@ -20,9 +23,31 @@ Everything on screen is a function of the clock's time `t`, so any part can jump
 - `race.html?spec=pending` plays the race the Series lane saved with `sendRaceToBroadcast()`. The result card has a **Continue** button, which calls `finishRace()` and returns to the spec's `returnUrl`. The track picker and New race are hidden. If the page is reloaded, the same race starts again.
 - `race.html?spec=demo` hands itself a sample race the same way, to try the hand-off without the Series pages.
 - `race.html` on its own is a quick random race: `?track=track-01&seed=1&laps=5&cars=10`. A hand-off left unfinished in the same tab doesn't affect it.
-- All of them take `?t=<seconds>&speed=1|2|4&cam=<camera>&car=<index>&paused=1`.
+- All of them take `?t=<seconds>&speed=1|2|4&cam=tv|<camera>&car=<index>&paused=1`, and `&director=debug`.
 
 `skipped` in the outcome is true when the viewer pressed **Skip to result**. Restarting and then watching to the end makes it false again. Results go back in entry order (`results[i].car === i`), as the contract says.
+
+## The director
+
+The **TV** button (the default) lets the director choose the cameras. The race is simulated before it plays, so the director plans the whole race at the start (about 50 ms) and playback only looks up the current shot. Skipping, restarting and changing speed can't confuse it.
+
+1. **Moments** (`moments.ts`). Each event gets a score: a base for its kind, times how severe it was (closing speed, airtime), times a bonus for places near the front, times a small bonus for the player's own drivers (`spec.focusDriverIds`). Pairs of cars that stay within 0.5 s for 2 s or more become battles. Event types it doesn't know are skipped.
+2. **Running order** (`shotPlan.ts`). The best moment is placed first, with a lead-in so the viewer sees it coming, then the next best that still fits. Scores drop for the same kind of moment or the same car shown nearby in time.
+3. **Gaps** go to the best battle, or a calm shot of a car near the front or one not seen for a while.
+4. **Cameras** are picked in order. Each kind of moment has its favourites. A fixed camera only counts if it sees the car at the key moment and for most of the shot, and a camera used recently is marked down.
+
+Cuts are at least 2 s apart for the viewer at every speed: at 4x the shots cover more of the race. Click a car in the tower and the director stays with that car. Click it again to go back to the whole race.
+
+`?director=debug` lists the shot on air, the next four, and the moments coming up with their scores. A star marks the ones that get a shot.
+
+### Tuning the director
+
+Everything is in `tuning.ts`:
+
+- `MOMENTS`: for each kind, its base `score`, the seconds shown before (`lead`) and after (`tail`), and how well each camera suits it (`cams`, 0 to 1).
+- `DIRECTOR`: shot lengths, the bonuses for the front of the race and for the player's drivers, and the penalties for repeating a car, a kind of moment, a camera or a spot.
+
+To see more of something, raise its `score`. If the picture feels restless, raise `calmShot` and `worthCutting`.
 
 ## Cameras
 

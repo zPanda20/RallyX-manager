@@ -33,6 +33,8 @@ export class CameraRig {
   readonly spots: CameraSpot[];
   /** The fixed spot in use, if any. */
   spot: CameraSpot | null = null;
+  /** The director chose the spot: don't switch to another. */
+  private locked = false;
   private mode: CamMode = 'chase';
   private snapNext = true;
   private heading = 0;
@@ -66,7 +68,15 @@ export class CameraRig {
   setMode(mode: CamMode) {
     this.mode = mode;
     this.spot = null;
+    this.locked = false;
     this.snap();
+  }
+
+  /** Cut to a camera, on a given spot if it is a fixed one. */
+  cutTo(mode: CamMode, spot: CameraSpot | null) {
+    this.setMode(mode);
+    this.spot = spot;
+    this.locked = spot !== null;
   }
 
   /** Cut to the next position instead of moving there. */
@@ -211,7 +221,7 @@ export class CameraRig {
 
     // Change spot once this one has lost the car, or another sees it much better.
     const now = this.spot ? spotScore(this.track, this.spot, s) : 0;
-    if (!this.spot || this.shownFor > (now > 0 ? SPOT_HOLD : LOST_HOLD)) {
+    if (!this.locked && (!this.spot || this.shownFor > (now > 0 ? SPOT_HOLD : LOST_HOLD))) {
       const best = this.bestSpot(s, this.mode);
       if (best && best.spot !== this.spot && best.score > now + 0.5) {
         this.spot = best.spot;
