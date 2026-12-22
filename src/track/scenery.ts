@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -27,6 +27,8 @@
  *   { "type": "clouds", "count": 14 }                                 a few clouds in the sky
  *   { "type": "harbour", "shore": [[x, z], ...], "seaward": [0, -1], "level": 1, "farShore"?: [[x, z], ...],
  *     "boats"?: [{ "kind": "ferry" | "junk", "x": .., "z": .., "yaw": .. }] }   open water beyond a shore line (harbour.ts)
+ *   { "type": "coast", "shore": [[x, z], ...], "seaward": [-1, 0], "level": -1.6, "surf": [[x, z], ...],
+ *     "boats"?: [{ "x": .., "z": .., "yaw": .. }] }                   open sea: low ground shelves into it, high ground drops in as cliffs (coast.ts)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
  *                                                                     a city of very light towers, all one mesh (city.ts)
  *   { "type": "paint", "x0": .., "z0": .., "x1": .., "z1": .., "shapes": [...] }
@@ -71,6 +73,8 @@ export interface Theme {
   bare?: boolean;
   /** Ground above these heights (m): patches of old snow from `from`, nearly all white by `full`. No trees grow above `treeline`. */
   snow?: { from: number; full: number; treeline: number };
+  /** Bare rock on steep ground (cliffs): the colours of its layers, from the bottom up. */
+  rock?: string[];
   /** Raced at night under floodlights (night.ts): the floodlight's colour, what is left in the dark, and the sky. */
   night?: { flood: string; ambient: string; horizon: string; zenith: string };
 }
@@ -321,6 +325,29 @@ export const THEMES: Record<string, Theme> = {
     treeHeight: 1.6,
     snow: { from: 62, full: 100, treeline: 88 },
   },
+  // The Angolan coast south of Luanda: red laterite, dry straw grass, green
+  // scrub, and cliffs in bands of red, ochre and white like the Miradouro da Lua (track 12).
+  luanda: {
+    sky: '#93c7e8',
+    bounce: '#a8704a',
+    dirt: '#b9582f',
+    dirtLine: '#a04a27',
+    verge: '#c7855a',
+    runoff: '#bd7447',
+    grassA: '#bb8d50',
+    grassB: '#b27a48',
+    heather: '#ab6540',
+    heatherDark: '#8f8748',
+    paddock: '#b9a78f',
+    trees: ['#5f7a3a', '#6d8742', '#52703a', '#7c8f4a'],
+    roundTrees: 1,
+    treeDensity: 0.45,
+    scrub: ['#7d8a45', '#8f924c', '#6b7d3c', '#a58a4e'],
+    farHills: ['#b08a72', '#a8836e', '#b8947a'],
+    hills: 0.22,
+    farHillHeight: 0.28,
+    rock: ['#c9764c', '#b2492e', '#d99a6a', '#a63f2a', '#e6c19a', '#c25a38', '#e3b384', '#b04a2f'],
+  },
 };
 
 export interface Rect {
@@ -375,7 +402,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -386,7 +413,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks and cows: where they stand. */
+  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs (`length` m tall), beach boats and parasols: where they stand. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -440,6 +467,20 @@ export interface HarbourTag {
   /** The shore on the other side. */
   farShore?: [number, number][];
   boats?: { kind: 'ferry' | 'junk'; x: number; z: number; yaw: number }[];
+}
+
+/** Open sea along a natural shore (coast.ts). */
+export interface CoastTag {
+  /** The shore, as a line of points with the land on its right. */
+  shore: [number, number][];
+  /** Which way the open sea lies (a unit vector). */
+  seaward: [number, number];
+  /** Height of the water. */
+  level: number;
+  colour?: string;
+  /** The stretch of shore that is sand, where the surf breaks. */
+  surf: [number, number][];
+  boats?: { x: number; z: number; yaw: number }[];
 }
 
 /** One tower of a skyline: a footprint `w` x `d` (m), its height and a shape (city.ts). */
@@ -504,6 +545,7 @@ export interface Scenery {
   peaks: PeaksTag | null;
   clouds: CloudsTag | null;
   harbour: HarbourTag | null;
+  coast: CoastTag | null;
   skyline: SkylineTag | null;
   paint: PaintTag | null;
   floodlights: LampsTag[];
@@ -542,6 +584,7 @@ export function readScenery(def: TrackDef): Scenery {
     peaks: all<PeaksTag>('peaks')[0] ?? null,
     clouds: all<CloudsTag>('clouds')[0] ?? null,
     harbour: all<HarbourTag>('harbour')[0] ?? null,
+    coast: all<CoastTag>('coast')[0] ?? null,
     skyline: all<SkylineTag>('skyline')[0] ?? null,
     paint: all<PaintTag>('paint')[0] ?? null,
     floodlights: all<LampsTag>('floodlights'),

@@ -17,3 +17,9 @@
 - **File(s):** `src/render/stage.ts`, `src/render/effects.ts`, `src/race/main.ts`
 - **Need:** track 10 is raced at night (Luke asked for it), which can't be done without the race view's lights. The PR makes small edits there: the sky, fog and lights moved to `addLighting()` in `src/track/night.ts`, `Stage.particleLight` and `Effects.light` dim dust and smoke. Day tracks render exactly as before.
 - **Workaround meanwhile:** none needed. Please keep the calls if you rework these files.
+
+## Dust in the colour of the track's dirt   (status: open)
+- **To:** Broadcast
+- **File(s):** `src/render/effects.ts` (`dust`)
+- **Need:** dust is the same tan on every track. Angola's dirt is red, so red-brown dust would suit it. Could `Effects` take a dust colour from the track's theme? Tell World and we will add a `dust` colour to each theme.
+- **Workaround meanwhile:** none needed; the dust stays tan.

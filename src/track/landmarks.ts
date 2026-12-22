@@ -13,6 +13,7 @@ import { createRng, hash2 } from '../sim/rng';
 import { cableCar, church, cows, swissChalet, swissFlags } from './alps';
 import { argentinaFlags, markerPosts } from './argentina';
 import { FlatBuilder } from './flatBuilder';
+import { angolaFlags, baobabs, beachBoats, jango, parasols } from './luanda';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import { ferrisWheel } from './hongkong';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
@@ -149,6 +150,13 @@ export function buildLandmarks(
     else if (l.style === 'swiss-flags') swissFlags(site, l.length, ctx);
     else if (l.style === 'cable-car') cableCar(site, l.length, ctx);
     else if (l.style === 'cows') cows(fb, l.points ?? [], ctx);
+    else if (l.style === 'jango') jango(group, site, l.length, depth, ctx, crowd, rng);
+    else if (l.style === 'baobabs') {
+      baobabs(group, l.points ?? [], l.length, ctx);
+      for (const [x, z] of l.points ?? []) clear.push({ x, z, r: l.length * 0.5 });
+    } else if (l.style === 'angola-flags') angolaFlags(site, l.length, ctx);
+    else if (l.style === 'beach-boats') beachBoats(fb, l.points ?? [], ctx);
+    else if (l.style === 'parasols') parasols(fb, l.points ?? [], ctx);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');

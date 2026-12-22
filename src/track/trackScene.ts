@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { buildBackdrop } from './backdrop';
 import { buildSkyline } from './city';
+import { buildCoast, readCoast } from './coast';
 import { FlatBuilder } from './flatBuilder';
 import { buildHarbour, readHarbour } from './harbour';
 import { buildGroundPaint } from './groundPaint';
@@ -109,13 +110,15 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     (10 * Math.sin(x / 75 + 1.3) * Math.cos(z / 60 - 0.4) + 6 * Math.sin((x + 1.7 * z) / 41) + 30 * Math.sin(x / 260 + 0.7) * Math.cos(z / 210 + 1.1));
   // Far from the track the hillside's tilt levels off (so it doesn't climb for kilometres).
   const PLANE_REACH = 220;
+  const coast = scenery.coast && readCoast(scenery.coast);
   const groundAt = (x: number, z: number) => {
     const rd = roadDist(x, z);
     const pad = paved(x, z, 12) ? 0 : 1;
     const cx = Math.max(bx0 - PLANE_REACH, Math.min(bx1 + PLANE_REACH, x));
     const cz = Math.max(bz0 - PLANE_REACH, Math.min(bz1 + PLANE_REACH, z));
     const base = cx === x && cz === z ? track.heightAt(x, z) : track.heightAt(cx, cz);
-    return base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad;
+    const land = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad;
+    return coast ? coast.terrain(x, z, land) : land;
   };
   const centre: [number, number] = [(bx0 + bx1) / 2, (bz0 + bz1) / 2];
   const harbour = scenery.harbour && readHarbour(scenery.harbour, centre);
@@ -178,6 +181,16 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
             const lie = rd > 450 ? 0.5 : 0.5 + 0.3 * Math.sin(cx / 17 + 2 * Math.sin(cz / 23)) + 0.2 * (hash2(i * 2 + t, j + 11) - 0.5);
             const cover = (H[j * (nx + 1) + i] - theme.snow.from) / (theme.snow.full - theme.snow.from);
             if (cover > lie) colour.set('#eef3f8').offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.04);
+          }
+          if (theme.rock && rd > 3 && !paved(cx, cz, 26)) {
+            // Steep faces are bare rock, in level layers.
+            const k = j * (nx + 1) + i;
+            const rise = Math.hypot((H[k + 1] - H[k] + H[k + nx + 2] - H[k + nx + 1]) / (X[i + 1] - X[i]), (H[k + nx + 1] - H[k] + H[k + nx + 2] - H[k + 1]) / (Z[j + 1] - Z[j])) / 2;
+            if (rise > 0.45) {
+              const mid = (H[k + 1] + H[k + nx + 1] + (t ? H[k + nx + 2] : H[k])) / 3;
+              const layer = Math.floor(mid / 2.2 + 0.5 * Math.sin(cx / 40) + 0.4 * Math.sin(cz / 31));
+              colour.set(theme.rock[((layer % theme.rock.length) + theme.rock.length) % theme.rock.length]).offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.05);
+            }
           }
           if (!flip) {
             if (t === 0) fb.tri(v(i, j), v(i, j + 1), v(i + 1, j), colour);
@@ -690,6 +703,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       const rd = roadDist(x, z);
       const patch = patchAt(x, z);
       if (theme.city ? !patch?.planted : patch) continue;
+      if (coast && coast.inland(x, z) < 6) continue;
       if (rd < 16 || paved(x, z, 10) || blocked.some((r) => inRect(r, x, z, 8))) continue;
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
       if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
@@ -795,7 +809,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       const r = 420 + rng() * 380;
       const px = cx + Math.cos(a) * d;
       const pz = cz + Math.sin(a) * d;
-      const segs = 6;
+      const segs = coast && coast.inland(px, pz) < r ? 0 : 6; // none out at sea
       const base = track.heightAt(cx, cz) - 10;
       const peak: [number, number, number] = [px + (rng() - 0.5) * 80, base + h, pz + (rng() - 0.5) * 80];
       for (let k = 0; k < segs; k++) {
@@ -813,6 +827,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   }
 
   if (scenery.harbour && harbour) buildHarbour(group, scenery.harbour, harbour, track.heightAt(...centre), centre);
+  if (scenery.coast && coast) buildCoast(group, scenery.coast, coast, centre);
   if (scenery.skyline) buildSkyline(group, scenery.skyline, track.heightAt(...centre));
   // --- Paint on the ground, palms, and everything that shines at night ---------------------
   if (scenery.paint) buildGroundPaint(group, scenery.paint, groundAt, roadDist);
@@ -852,7 +867,9 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
 
   buildBackdrop(group, scenery.mountain, scenery.peaks, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
 
-  return { group, groundAt, roadHeightAt };
+  // Cameras over the sea stay above the water.
+  const surfaceAt = scenery.coast ? (x: number, z: number) => Math.max(scenery.coast!.level, groundAt(x, z)) : groundAt;
+  return { group, groundAt: surfaceAt, roadHeightAt };
 }
 
 function terrainColour(COL: Theme, rd: number, paddock: boolean, n: number, x: number, z: number): THREE.Color {
