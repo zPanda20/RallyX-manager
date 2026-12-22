@@ -623,6 +623,8 @@ export interface GlacierTag {
   foot: number;
   /** How far the ice rises above that, far in. */
   height: number;
+  /** A stretch of road carved through the ice: a tall wall on its outside, a low one on the other side, and arches over it (each at a distance along the route). */
+  cut?: { path: PathId | string; from: number; to: number; outside: 'left' | 'right'; arches: number[] };
 }
 
 /** A small lake (iceland.ts). */

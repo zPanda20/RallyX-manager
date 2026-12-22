@@ -131,6 +131,8 @@ const profiles = { main: profile(mainHeight, true), joker: profile(jokerHeight, 
 const jumpAt = mainPath.sample(sMain(20, 196));
 const jump = { x: round(jumpAt.x), z: round(jumpAt.z), dirX: round(jumpAt.tx, 3), dirZ: round(jumpAt.tz, 3), h: 0.7, up: 10, down: 24, halfWidth: 9.5, edge: 5 };
 const bank = { x: at(...CRATER)[0], z: at(...CRATER)[1], r: BOWL, slope: 0.24, halfWidth: 8, edge: 3.5, a0: -Math.PI, a1: 0, fade: 0.3 };
+/** The joker's own bank, round the same middle, up on the rim. */
+const rimBank = { ...bank, r: RIM, slope: 0.28, halfWidth: 6, edge: 3 };
 
 // --- Surfaces -----------------------------------------------------------------------------
 const gravelFrom = sMain(31, 285);
@@ -141,8 +143,12 @@ const surfaces: SurfaceRun[] = [
   { from: gravelTo, to: round(mainPath.length), type: 'asphalt' },
 ];
 /** The ice at the top of the rim, this many metres either side of its northernmost point. */
-const ICE = 38;
+const ICE = 85;
+/** Where the road is carved through the glacier, this far either side of the same point. */
+const CUT = 68;
 const top = sJoker(CRATER[0], CRATER[1] - RIM);
+/** The spot on the lap beside this one on the joker. */
+const nearMain = (s: number) => Math.round(mainPath.project(...jokerPath.pointAt(s, 0)).s);
 const ford = sMain(112, 187);
 
 // --- Scenery ------------------------------------------------------------------------------
@@ -163,14 +169,19 @@ const ICELAND = { colours: ['#1c5fa8', '#f4f6f7', '#d3273e', '#f4f6f7'], block: 
 /** Ice blue and white, up on the rim. */
 const FROST = { colours: ['#9fd0e4', '#f4f8fa'] };
 
+/** Where the glacier has come over the rim: it ends at the edge of the lap, and the joker runs through it. */
+const TONGUE = Array.from({ length: 9 }, (_, k): P => {
+  const a = ((-90 + (k - 4) * 11) * Math.PI) / 180;
+  return [CRATER[0] + 101 * Math.cos(a), CRATER[1] + 101 * Math.sin(a)];
+});
 /** The front of the glacier: down past the crater on both sides, and over its rim at the top. */
-const EDGE: P[] = [[-420, 40], [-250, 62], [-150, 30], [-95, 36], [-58, 18], [-36, -14], [-16, -46], [18, -72], [62, -76], [110, -80], [160, -74], [204, -68], [234, -40], [254, -8], [272, 28], [292, 44], [312, 40], [345, 22], [400, 34], [470, 10], [560, 40], [700, 20]];
+const EDGE: P[] = [[-420, 40], [-250, 62], [-150, 30], [-95, 36], [-58, 18], [-36, -14], [-16, -36], [12, -30], ...TONGUE, [208, -30], [234, -34], [254, -8], [272, 28], [292, 44], [312, 40], [345, 22], [400, 34], [470, 10], [560, 40], [700, 20]];
 
 const scenery: TrackDef['scenery'] = [
   { type: 'theme', name: 'iceland', dust: '#6f6a64' },
   { type: 'clouds', count: 16 },
   // --- Ice and water
-  { type: 'glacier', edge: spots(EDGE), foot: 9, height: 62 },
+  { type: 'glacier', edge: spots(EDGE), foot: 9, height: 62, cut: { path: 'joker', from: top - CUT, to: top + CUT, outside: 'left', arches: [top - 46, top + 4, top + 50] } },
   { type: 'pool', x: at(110, 60)[0], z: at(110, 60)[1], rx: 42, rz: 27, level: 0.2, colour: '#7ccfcb', shore: '#d9c79a' },
   { type: 'pool', x: at(66, 187)[0], z: at(66, 187)[1], rx: 24, rz: 27, level: 0.1, colour: '#5f9fb8', shore: '#6b6f70', bergs: 7 },
   { type: 'river', points: spots([[302, 30], [298, 72], [288, 112], [262, 148], [228, 172], [190, 181], [150, 184], [112, 187], [78, 187]]), levels: [8.5, 4.6, 3.1, 1.9, 0.9, 0.45, 0.26, 0.24, 0.12], width: 11 },
@@ -200,7 +211,11 @@ const scenery: TrackDef['scenery'] = [
   barrier('main', ford + 12, T.t5 + 24, 'right', 'tyres', ICELAND),
   barrier('main', T.t6 - 42, T.t6 + 40, 'left', 'tyres', ICELAND),
   ...both('main', ford - 12, ford + 12, 'none'),
-  ...both('joker', 62, J - 62, 'blocks', FROST),
+  ...both('joker', 62, top - CUT, 'blocks', FROST),
+  ...both('joker', top - CUT, top + CUT, 'none'),
+  ...both('joker', top + CUT, J - 62, 'blocks', FROST),
+  // The ice ledge stands between the two roads there.
+  barrier('main', nearMain(top - CUT), nearMain(top + CUT), 'left', 'none'),
   // --- Spectators
   crowd('main', T.t1 - 26, T.t1 + 34, 'left', 9),
   crowd('main', T.t1 + 62, T.t1 + 128, 'left', 8),
@@ -230,7 +245,7 @@ const track: TrackDef = {
     ],
     start: [{ from: 0, to: round(startPath.length), type: 'asphalt' }],
   },
-  elevation: { plane: { h0: PLAIN, dhdx: 0, dhdz: 0 }, bumps: ground.bumps, profiles, ridges: [jump], banks: [bank] },
+  elevation: { plane: { h0: PLAIN, dhdx: 0, dhdz: 0 }, bumps: ground.bumps, profiles, ridges: [jump], banks: [bank, rimBank] },
   startLine: { path: 'main', s: 0 },
   grid: { path: 'start', frontRowGap: 70, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.6, stagger: 1.5, poleSide: 'right', slots: 15 },
   jumps: [{ path: 'main', s: sMain(20, 196), note: 'Jump on the way up to the crater' }],

@@ -354,16 +354,16 @@
   "joker": [
    {
     "from": 0,
-    "to": 201,
+    "to": 154,
     "type": "dirt"
    },
    {
-    "from": 201,
-    "to": 277,
+    "from": 154,
+    "to": 324,
     "type": "ice"
    },
    {
-    "from": 277,
+    "from": 324,
     "to": 467.85,
     "type": "dirt"
    }
@@ -2986,6 +2986,17 @@
     "a0": -3.141592653589793,
     "a1": 0,
     "fade": 0.3
+   },
+   {
+    "x": -80,
+    "z": -235,
+    "r": 110,
+    "slope": 0.28,
+    "halfWidth": 6,
+    "edge": 3,
+    "a0": -3.141592653589793,
+    "a1": 0,
+    "fade": 0.3
    }
   ]
  },
@@ -3037,13 +3048,19 @@
     [-285, -259],
     [-248, -277],
     [-226, -309],
-    [-206, -341],
-    [-172, -367],
-    [-128, -371],
-    [-80, -375],
-    [-30, -369],
-    [14, -363],
-    [44, -335],
+    [-206, -331],
+    [-178, -325],
+    [-150.16, -307.65],
+    [-135.01, -319.71],
+    [-117.84, -328.65],
+    [-99.27, -334.14],
+    [-80, -336],
+    [-60.73, -334.14],
+    [-42.16, -328.65],
+    [-24.99, -319.71],
+    [-9.84, -307.65],
+    [18, -325],
+    [44, -329],
     [64, -303],
     [82, -267],
     [102, -251],
@@ -3055,7 +3072,18 @@
     [510, -275]
    ],
    "foot": 9,
-   "height": 62
+   "height": 62,
+   "cut": {
+    "path": "joker",
+    "from": 171,
+    "to": 307,
+    "outside": "left",
+    "arches": [
+     193,
+     243,
+     289
+    ]
+   }
   },
   {
    "type": "pool",
@@ -3554,7 +3582,7 @@
    "type": "barrier",
    "path": "joker",
    "from": 62,
-   "to": 405,
+   "to": 171,
    "side": "left",
    "style": "blocks",
    "gap": 3,
@@ -3567,6 +3595,50 @@
    "type": "barrier",
    "path": "joker",
    "from": 62,
+   "to": 171,
+   "side": "right",
+   "style": "blocks",
+   "gap": 3,
+   "colours": [
+    "#9fd0e4",
+    "#f4f8fa"
+   ]
+  },
+  {
+   "type": "barrier",
+   "path": "joker",
+   "from": 171,
+   "to": 307,
+   "side": "left",
+   "style": "none",
+   "gap": 3
+  },
+  {
+   "type": "barrier",
+   "path": "joker",
+   "from": 171,
+   "to": 307,
+   "side": "right",
+   "style": "none",
+   "gap": 3
+  },
+  {
+   "type": "barrier",
+   "path": "joker",
+   "from": 307,
+   "to": 405,
+   "side": "left",
+   "style": "blocks",
+   "gap": 3,
+   "colours": [
+    "#9fd0e4",
+    "#f4f8fa"
+   ]
+  },
+  {
+   "type": "barrier",
+   "path": "joker",
+   "from": 307,
    "to": 405,
    "side": "right",
    "style": "blocks",
@@ -3575,6 +3647,15 @@
     "#9fd0e4",
     "#f4f8fa"
    ]
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 475,
+   "to": 587,
+   "side": "left",
+   "style": "none",
+   "gap": 3
   },
   {
    "type": "crowd",
@@ -3628,14 +3709,14 @@
    "type": "crowd",
    "path": "joker",
    "from": 66,
-   "to": 179,
+   "to": 132,
    "side": "left",
    "depth": 7
   },
   {
    "type": "crowd",
    "path": "joker",
-   "from": 299,
+   "from": 346,
    "to": 401,
    "side": "left",
    "depth": 7
