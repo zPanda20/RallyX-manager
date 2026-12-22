@@ -38,6 +38,24 @@ That's 12 races.
 - **Retired cars** are classified last, in order of distance covered. They score 0 in heats and semis. In the final they keep the points for their position.
 - **Time penalties** (jump start, missed joker) are already in the sim's race time, so they count in the finishing order.
 
+## Season
+
+`src/series/season.ts` runs a season of 8 events (`season.events` in `config/format.json`).
+
+- **Calendar:** drawn from the season seed. Every track comes up before any is repeated, and never twice running. New tracks join the next season you start on their own.
+- **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. The sim doesn't use it yet, so every race still runs dry.
+- **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
+- **Teams' standings:** both drivers' points added together.
+- **A single event** is a season with one entry in its calendar.
+
+## Saves
+
+`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 100 KB.
+
+- **What's saved** is the seed, team, calendar, each event's seeding and results, and your calls. Standings and grids are worked out again on load.
+- **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
+- **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save from a newer version, or one that can't be read, is reported and left alone.
+
 ## Config
 
 - **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. Tracks have 12 grid boxes, so no race can be bigger than 12. `series-check` fails if one would be.
@@ -47,10 +65,11 @@ That's 12 races.
 
 - **`format.ts`** is the engine. An `EventRecord` holds the seeding and the results so far. `eventState()` works out everything else from it: grids, rankings, the next race and the final classification. Only the record needs saving.
 - **`races.ts`** turns a planned race into a `RaceSpec` (`buildSpec`) and simulates one without showing it (`runSpec`). A skipped race gives exactly the result the broadcast would have shown.
+- **`season.ts`** and **`saves.ts`** are described above. `specFor()` builds the `RaceSpec` for a race in the season, and `applyOutcome()` records what comes back. It ignores a race it already has, so a reload can't count twice.
 - **`seeds.ts`** makes each race's seed from the season seed and the race id. Each AI driver's calls have their own seed, so changing your calls never changes theirs.
 
 `rowsFromResults()` matches results to drivers by `result.car`. The sim returns results in finishing order, not entry order as the contract says (see [the request](requests/series.md)).
 
 ## Checks
 
-`npm run series-check` takes about 25 seconds. It runs 1,000 made-up events over every field size, then a full event and a full season through the real sim. It checks that every driver is placed exactly once, the right drivers go through at each stage and the points add up. Add a number for another season seed, or `-- --quick` to leave out the season.
+`npm run series-check` takes about 25 seconds. It runs 1,000 made-up events over every field size, 6 made-up seasons that are saved and reloaded after every race, then a full season through the real sim. It checks that every driver is placed exactly once, the right drivers go through at each stage and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event.

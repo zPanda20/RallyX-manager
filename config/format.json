@@ -3,5 +3,6 @@
   "heats": { "rounds": 2, "raceSize": 8, "maxRaceSize": 9, "laps": 4 },
   "lastChance": { "size": 12, "advance": 4, "laps": 4 },
   "semis": { "races": 2, "directQualifiers": 16, "advance": 5, "laps": 5 },
-  "final": { "laps": 6 }
+  "final": { "laps": 6 },
+  "season": { "events": 8, "weather": { "dry": 0.5, "damp": 0.25, "wet": 0.25 } }
 }

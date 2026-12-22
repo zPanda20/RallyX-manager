@@ -1,0 +1,54 @@
+/** Save slots in localStorage. Each slot is one season, stored with a version number. */
+import type { SeasonRecord } from './season';
+
+/** Raise this when SeasonRecord changes shape, and add a step to MIGRATIONS. */
+export const SAVE_VERSION = 1;
+export const SAVE_SLOTS = 6;
+
+/** MIGRATIONS[n] turns a version n season into version n + 1. */
+const MIGRATIONS: Record<number, (season: unknown) => unknown> = {};
+
+interface SaveFile {
+  version: number;
+  savedAt: string;
+  season: SeasonRecord;
+}
+
+export type SlotContents =
+  | { slot: number; status: 'empty' }
+  | { slot: number; status: 'ok'; savedAt: string; season: SeasonRecord }
+  /** `newer`: from a later version of the game. `broken`: can't be read. Neither is ever overwritten silently. */
+  | { slot: number; status: 'newer' | 'broken' };
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+const key = (slot: number) => `rx.save.${slot}`;
+
+export function readSlot(slot: number, store: Store = window.localStorage): SlotContents {
+  const raw = store.getItem(key(slot));
+  if (raw === null) return { slot, status: 'empty' };
+  try {
+    const file = JSON.parse(raw) as SaveFile;
+    if (file.version > SAVE_VERSION) return { slot, status: 'newer' };
+    let season: unknown = file.season;
+    for (let v = file.version; v < SAVE_VERSION; v++) season = MIGRATIONS[v](season);
+    const s = season as SeasonRecord;
+    if (!s.id || !Array.isArray(s.events) || !s.events.length || !Array.isArray(s.calendar)) return { slot, status: 'broken' };
+    return { slot, status: 'ok', savedAt: file.savedAt, season: s };
+  } catch {
+    return { slot, status: 'broken' };
+  }
+}
+
+export function listSlots(store: Store = window.localStorage): SlotContents[] {
+  return Array.from({ length: SAVE_SLOTS }, (_, i) => readSlot(i + 1, store));
+}
+
+/** Throws if the browser refuses (storage full or blocked); the previous save stays as it was. */
+export function writeSlot(slot: number, season: SeasonRecord, store: Store = window.localStorage): void {
+  const file: SaveFile = { version: SAVE_VERSION, savedAt: new Date().toISOString(), season };
+  store.setItem(key(slot), JSON.stringify(file));
+}
+
+export function clearSlot(slot: number, store: Store = window.localStorage): void {
+  store.removeItem(key(slot));
+}

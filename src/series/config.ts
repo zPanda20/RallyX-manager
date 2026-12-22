@@ -1,4 +1,5 @@
 /** The event format and points tables, from config/format.json and config/points.json. */
+import type { Weather } from '../contracts/raceSpec';
 import formatJson from '../../config/format.json';
 import pointsJson from '../../config/points.json';
 
@@ -9,6 +10,8 @@ export interface FormatConfig {
   /** `advance` is how many go through to the final from each semi. */
   semis: { races: number; directQualifiers: number; advance: number; laps: number };
   final: { laps: number };
+  /** Number of events, and how likely each kind of weather is (relative weights). */
+  season: { events: number; weather: Record<Weather, number> };
 }
 
 export interface PointsTable {
