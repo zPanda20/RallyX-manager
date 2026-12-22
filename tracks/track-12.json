@@ -4027,7 +4027,8 @@
  "scenery": [
   {
    "type": "theme",
-   "name": "luanda"
+   "name": "luanda",
+   "dust": "#c77a45"
   },
   {
    "type": "clouds",

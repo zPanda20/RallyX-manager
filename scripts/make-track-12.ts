@@ -157,7 +157,7 @@ const ANGOLA = { colours: ['#cc092f', '#ffcb00', '#1d1e20'], block: 4 };
 const BOATS = { colours: ['#1f7fb8', '#f3efe4', '#f2b53a', '#f3efe4'] };
 
 const scenery: TrackDef['scenery'] = [
-  { type: 'theme', name: 'luanda' },
+  { type: 'theme', name: 'luanda', dust: '#c77a45' },
   { type: 'clouds', count: 12 },
   {
     type: 'coast', shore: SHORE, seaward: [-1, 0], level: SEA_LEVEL, surf: SAND,
