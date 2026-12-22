@@ -5,7 +5,7 @@ import type { RaceCalls } from '../../sim/types';
 import { trackDef } from '../../track/tracks';
 import type { RacePlan, Stage } from '../format';
 import { readSlot, writeSlot } from '../saves';
-import { applyOutcome, callsFor, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
+import { addPlayerCar, applyOutcome, callsFor, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
 import { simulateInWorker } from '../simClient';
 import { callsCards, trackFacts } from './callsView';
 import { button, flag, h, weatherChip } from './dom';
@@ -37,6 +37,8 @@ function run(season: SeasonRecord) {
   let tab: Tab = 'event';
   let busy: string | null = null;
   let problem: string | null = null;
+  /** Rounds the player opened or closed by hand; the rest follow the race that's up next. */
+  const opened = new Map<string, boolean>();
   const clampEvent = (i: number) => Math.max(0, Math.min(season.events.length - 1, i));
   let shown = clampEvent(params.has('event') ? Number(params.get('event')) || 0 : (seasonState(season).current ?? season.events.length - 1));
 
@@ -98,7 +100,7 @@ function run(season: SeasonRecord) {
       for (;;) {
         const race = seasonState(season).events[shown].nextRace;
         if (!race) return go({ kind: 'hub' });
-        if (stop(race)) return isMine(race) ? openCalls(race) : go({ kind: 'hub' });
+        if (stop(race)) return stop === isMine ? openCalls(race) : go({ kind: 'hub' });
         await simulate(race.id);
       }
     });
@@ -165,6 +167,7 @@ function run(season: SeasonRecord) {
   function hub(st: ReturnType<typeof seasonState>) {
     const e = st.events[shown];
     const next = e.nextRace;
+    const entered = season.events[shown].seeding.filter((id) => mine.has(id));
     const actions = h('div', { class: 'bar' });
     if (next) {
       actions.append(
@@ -172,7 +175,8 @@ function run(season: SeasonRecord) {
           h('p', {}, isMine(next) ? next.grid!.filter((id) => mine.has(id)).map((id) => seasonDriver(season, id).name).join(' and ') + ' on the grid' : `${next.laps} laps · ${next.size} cars`)),
         h('span', { class: 'spacer' }),
         button('Skip rest of event', () => void skipUntil(() => false)),
-        ...(mine.size && !isMine(next) ? [button('Skip to my next race', () => void skipUntil(isMine))] : []),
+        ...(next.round === 'heat' || next.round === 'quarter' ? [button('Skip round', () => void skipUntil((r) => r.id.replace(/-r\d+$|\d+$/, '') !== next.id.replace(/-r\d+$|\d+$/, '')))] : []),
+        ...(entered.length && !isMine(next) ? [button('Skip to my next race', () => void skipUntil(isMine))] : []),
         ...(isMine(next)
           ? [button('Set calls and race', () => openCalls(next), 'primary')]
           : [button('Skip race', () => start(next, 'skip')), button('Watch race', () => start(next, 'watch'), 'primary')]));
@@ -191,9 +195,9 @@ function run(season: SeasonRecord) {
           ? button(`Go to ${eventName(season, shown + 1)}`, () => { shown++; tab = 'event'; go({ kind: 'hub' }); }, 'primary')
           : h('a', { class: 'btn primary', href: './index.html' }, 'Main menu'));
     }
-    const tabs: [Tab, string][] = [['event', e.classification ? 'Event result' : 'Heat ranking'], ['drivers', 'Drivers'], ['teams', 'Teams'], ['calendar', 'Calendar']];
+    const tabs: [Tab, string][] = [['event', e.classification ? 'Event result' : 'Event points'], ['drivers', 'Drivers'], ['teams', 'Teams'], ['calendar', 'Calendar']];
     const available = season.calendar.length > 1 ? tabs : tabs.slice(0, 1);
-    return h('main', {}, actions,
+    return h('main', {}, actions, entryPanel(e.stages, entered),
       h('div', { class: 'columns' },
         h('div', { class: 'schedule' }, e.stages.map((x) => stagePanel(x, next))),
         h('section', { class: 'panel side' },
@@ -203,18 +207,44 @@ function run(season: SeasonRecord) {
             : tab === 'calendar' ? calendar(st) : standingsTable(season, st, tab))));
   }
 
+  /** Before the first race: who of the player's team got in, and the cars they may add. */
+  function entryPanel(stages: Stage[], entered: string[]) {
+    if (!mine.size || stages[0].races.some((r) => r.result)) return null;
+    const choice = shown === season.events.length - 1 ? entryChoice(season) : null;
+    const field = season.events[shown].seeding.length;
+    const names = entered.map((id) => driverCell(season, id));
+    return h('section', { class: `panel entry ${choice?.places ? 'needs' : ''}` },
+      h('div', {},
+        h('h2', {}, `Your cars in this event: ${entered.length} of ${mine.size}`),
+        h('p', {}, choice?.places ? `You can add ${choice.places === 1 ? 'one more car' : `up to ${choice.places} cars`}. Each takes a place from the random draw.` : `${field} cars are entered.`),
+        names.length ? h('div', { class: 'names' }, names) : null),
+      choice?.places ? h('div', { class: 'add' }, choice.canAdd.map((id) => button(`Add ${seasonDriver(season, id).name}`, () => {
+        addPlayerCar(season, id);
+        save();
+        render();
+      }))) : null);
+  }
+
   function stagePanel(stage: Stage, next: RacePlan | null) {
     const e = seasonState(season).events[shown];
-    const goes = stage.round === 'lcr' ? `Top ${e.shape.lcrAdvance} to the semis` : stage.round === 'semi' ? `Top ${e.shape.semiAdvance} of each to the final` : '';
-    return h('section', { class: `panel stage ${stage.done ? 'done' : ''}` },
-      h('h2', {}, stage.name, goes ? h('small', {}, goes) : null),
+    const { shape } = e;
+    const goes = stage.round === 'quarter' ? `Top ${shape.quarterAdvance} of each to the semis`
+      : stage.round === 'semi' ? `Top ${shape.semiAdvance} of each to the final, next ${shape.lcqFromEachSemi} to the Last Chance`
+      : stage.round === 'lcr' ? `Top ${shape.lcqAdvance} to the final`
+      : `${stage.races.filter((r) => r.result).length} of ${stage.races.length} races done`;
+    const key = `${shown}-${stage.key}`;
+    const isOpen = opened.get(key) ?? (next ? stage.races.some((r) => r.id === next.id) || stage.round === 'final' : !['heat', 'quarter'].includes(stage.round));
+    const panel = h('details', { class: 'panel stage', open: isOpen },
+      h('summary', {}, h('h2', {}, stage.name), h('small', {}, goes)),
       stage.races.map((r) => raceRow(r, r.id === next?.id)));
+    panel.querySelector('summary')!.addEventListener('click', () => opened.set(key, !panel.open));
+    return panel;
   }
 
   function raceRow(race: RacePlan, isNext: boolean) {
     const ours = race.grid?.filter((id) => mine.has(id)) ?? [];
     // The stage's heading already names a stage with one race.
-    const title = race.round === 'heat' ? race.name.split(' · ')[1] : race.round === 'semi' ? race.name : 'Race';
+    const title = race.round === 'heat' ? race.name.split(' · ')[1] : race.round === 'quarter' || race.round === 'semi' ? race.name.replace('Quarter-final', 'Quarter').replace('Semi-final', 'Semi') : 'Race';
     const info = race.result
       ? h('span', { class: 'info' }, driverCell(season, race.result[0].driverId), h('em', {}, 'won'),
         race.result.filter((r) => mine.has(r.driverId)).map((r) => h('span', { class: 'ours' }, `${seasonDriver(season, r.driverId).code} ${r.dnf ? 'DNF' : `P${r.position}`}`)))

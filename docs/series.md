@@ -4,38 +4,41 @@ Everything around the races: the event format, the season, management mode and s
 
 ## Event format
 
-An event runs heats, then a Last Chance Race, then two semi-finals, then the final. With today's 34 drivers:
+Luke's format. An event has 60 to 75 cars:
 
 | Stage | Races | Who races | Who goes through |
 |---|---|---|---|
-| Heat 1 and Heat 2 | 4 races each (9, 9, 8, 8 cars), 4 laps | Everyone, once per round | Ranks 1–16 on heat points go to the semis |
-| Last Chance Race | 12 cars, 4 laps | Ranks 17–28 | Top 4. Ranks 29–34 are out after the heats |
-| Semi-finals | 2 × 10 cars, 5 laps | The 16 plus the 4 | Top 5 of each |
-| Final | 10 cars, 6 laps | | |
+| Heats 1 to 4 | 10 to 15 cars, 4 laps | Everyone, once per round | The top 48 on event points |
+| Quarter-finals | 4 × 12 cars, 4 laps | The top 48, seeded on event points | Top 6 of each |
+| Semi-finals | 2 × 12 cars, 5 laps | 24 cars | Top 5 of each go straight to the final |
+| Last Chance Qualifier | 14 cars, 4 laps | The next 5 from each semi, plus the 4 with the most event points who aren't in the final or already in this race | Top 3 |
+| Final | 13 cars, 6 laps | 10 + 3 | |
 
-That's 12 races.
+**Event points** come from the heats: the top 10 in each heat race score. They are separate from championship points.
 
-### Other field sizes
+With 60 to 75 cars and 15 to a race, that's 24 to 28 races.
 
-`eventShape()` works the race sizes out from the number of drivers. `npm run series-check` tests every size from 16 to 40.
+### 12 grid boxes for now
 
-- **Heats** aim for `raceSize` cars (8). They grow to `maxRaceSize` (9) before another race is added, so 34 drivers get 4 races rather than 5 small ones.
-- **Up to 20 drivers** all fit in the semis, so there's no Last Chance Race and the heats only decide the grids.
-- **From 21 to 27 drivers** the Last Chance Race is smaller than 12 and nobody goes out after the heats.
+Every track has 12 grid boxes today, so the engine caps every race at the track's `grid.slots`. The heats run with up to 12 cars. The Last Chance Qualifier takes 2 drivers on event points instead of 4, and sends 2 instead of 3 into a 12-car final. An event is then 28 to 36 races. When World raises `grid.slots` to 15 (see [the request](requests/series.md)), new events use the full format without a code change.
+
+### Smaller fields
+
+The engine works from 16 cars, and `npm run series-check` tests every size from 16 to 80. With fewer than 48 cars everyone reaches the quarter-finals, and the races get smaller.
 
 ### Grids
 
-- **Heat 1** goes by seeding: the championship order, or a seeded draw for the first event.
-- **Heat 2** goes by the ranking after Heat 1.
-- **Heats and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
-- **Last Chance Race** goes by heat ranking.
-- **The Last Chance qualifiers** are seeded 17 to 20 for the semis, in the order they finished.
-- **The final** has the semi winners at the front, then the second places, and so on. The better seed goes ahead.
+- **Heat 1** goes by the event's seeding, and later heats by event points so far.
+- **Heats, quarters and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
+- **Quarters** are seeded on event points.
+- **Semis** are seeded on quarter-final finishes: the winners first, then the second places. Event points split equal finishes.
+- **Last Chance Qualifier:** the 10 from the semis start ahead of the 4 on event points.
+- **Final:** the semi winners at the front, then the second places, and so on. The Last Chance qualifiers start at the back.
 
 ### Ties, retirements and penalties
 
-- **Ties on heat points** are split by the best finishes, then the latest round, then the fastest lap, then the seeding.
-- **Retired cars** are classified last, in order of distance covered. They score 0 in heats and semis. In the final they keep the points for their position.
+- **Ties on event points** are split by the best heat finishes, then the latest heat, then the fastest heat lap, then the seeding.
+- **Retired cars** are classified last, in order of distance covered. They score 0 in heats and semis, and in the final they keep the points for their position.
 - **Time penalties** (jump start, missed joker) are already in the sim's race time, so they count in the finishing order.
 
 ## Season
@@ -43,14 +46,16 @@ That's 12 races.
 `src/series/season.ts` runs a season of 8 events (`season.events` in `config/format.json`).
 
 - **Calendar:** drawn from the season seed. Every track comes up before any is repeated, and never twice running. New tracks join the next season you start on their own.
+- **Entries:** each event draws a field size from 60 to 75. The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
+- **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. The sim doesn't use it yet, so every race still runs dry.
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
-- **Teams' standings:** both drivers' points added together.
+- **Teams' standings:** the points of all its drivers added together.
 - **A single event** is a season with one entry in its calendar.
 
 ## Saves
 
-`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 100 KB.
+`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 300 KB.
 
 - **What's saved** is the seed, team, calendar, each event's seeding and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
@@ -67,7 +72,8 @@ That's 12 races.
 | `credits.html` | Credits. The car's credit must stay. Add new ones as another `<article>` |
 
 - **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
-- **Skip rest of event** uses those same calls for your drivers without asking.
+- **Your entries** show on the event hub before the first race, with buttons to add cars when fewer than 2 got in.
+- **Skip round** runs the rest of a heat or the quarter-finals. **Skip rest of event** runs everything. Both use those same calls for your drivers without asking.
 - **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
 - **Spectator events and seasons** are seasons without a team, so they use the same save slots. A quick race isn't saved.
 - **Skipped races** run in a Web Worker (`simWorker.ts`).
@@ -75,8 +81,8 @@ That's 12 races.
 
 ## Config
 
-- **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. Tracks have 12 grid boxes, so no race can be bigger than 12. `series-check` fails if one would be.
-- **`config/points.json`**: heat points, and championship points for the semis and the final. A finalist scores both. `dnfScores` says whether a retired car keeps the points for its position.
+- **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. `entry` is the field size and how many get in on season points.
+- **`config/points.json`**: event points for the heats, and championship points for the semis and the final. A driver can score in both. `dnfScores` says whether a retired car keeps the points for its position.
 
 ## Code
 
@@ -89,4 +95,10 @@ That's 12 races.
 
 ## Checks
 
-`npm run series-check` takes about 25 seconds. It runs 1,000 made-up events over every field size, 6 made-up seasons that are saved and reloaded after every race, then a full season through the real sim. It checks that every driver is placed exactly once, the right drivers go through at each stage and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event.
+`npm run series-check` takes about 50 seconds. It runs:
+
+1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
+2. 6 made-up seasons, saved and reloaded after every race
+3. a full season through the real sim
+
+It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. Real races are spread over threads by `scripts/series-pool.ts`, and stand-ins fill the pool up to 108 drivers when `data/teams.json` has fewer.
