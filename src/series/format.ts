@@ -101,7 +101,8 @@ export interface EventShape {
   semiRaces: number[];
   /** Straight to the final, per semi. */
   semiAdvance: number;
-  /** Next best from the semis (in total), and best on event points, into the Last Chance Qualifier. */
+  /** Next finishers per semi, all of them together, and the best on event points, into the Last Chance Qualifier. */
+  lcqFromEachSemi: number;
   lcqFromSemis: number;
   lcqFromPoints: number;
   lcqAdvance: number;
@@ -125,9 +126,11 @@ export function eventShape(f: FormatConfig, field: number, gridSlots: number): E
   const semiRaces = evenSizes(semiCars, f.semis.races);
   const direct = through(semiRaces, f.semis.advance);
   if (field < f.quarters.races * 3 || direct >= gridSlots) throw new Error(`the format doesn't work for ${field} cars on a ${gridSlots}-car grid`);
-  const lcqFromSemis = Math.min(f.lastChance.fromSemis, semiCars - direct);
-  const lcqFromPoints = Math.min(f.lastChance.fromPoints, field - direct - lcqFromSemis);
-  // A full final needs 13 grid boxes. Fewer boxes means fewer places from the Last Chance Qualifier.
+  const lcqFromSemis = through(semiRaces, f.semis.advance + f.lastChance.fromEachSemi) - direct;
+  // A full Last Chance Qualifier needs 14 grid boxes and a full final 13. With fewer boxes there are
+  // fewer places on event points, and fewer places in the final from the Last Chance Qualifier.
+  const lcqFromPoints = Math.min(f.lastChance.fromPoints, field - direct - lcqFromSemis, gridSlots - lcqFromSemis);
+  if (lcqFromPoints < 0) throw new Error(`the Last Chance Qualifier doesn't fit on a ${gridSlots}-car grid`);
   const lcqAdvance = Math.min(f.lastChance.advance, gridSlots - direct, lcqFromSemis + lcqFromPoints);
   return {
     field,
@@ -137,6 +140,7 @@ export function eventShape(f: FormatConfig, field: number, gridSlots: number): E
     quarterAdvance: f.quarters.advance,
     semiRaces,
     semiAdvance: f.semis.advance,
+    lcqFromEachSemi: f.lastChance.fromEachSemi,
     lcqFromSemis,
     lcqFromPoints,
     lcqAdvance,
@@ -244,10 +248,10 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
   const semiOrder = finishers(semis);
   const direct = names(semiOrder.filter((r) => r.position <= shape.semiAdvance));
 
-  // Last Chance Qualifier: the next best from the semis, then the most event points among everyone else.
+  // Last Chance Qualifier: the next finishers of each semi, then the most event points among everyone else.
   let lcqGrid: string[] | null = null;
   if (semis.done) {
-    const next = names(semiOrder.filter((r) => r.position > shape.semiAdvance)).slice(0, shape.lcqFromSemis);
+    const next = names(semiOrder.filter((r) => r.position > shape.semiAdvance && r.position <= shape.semiAdvance + shape.lcqFromEachSemi));
     const taken = new Set([...direct, ...next]);
     lcqGrid = [...next, ...ranked!.filter((id) => !taken.has(id)).slice(0, shape.lcqFromPoints)];
   }

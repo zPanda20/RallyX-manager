@@ -11,8 +11,8 @@ export interface FormatConfig {
   quarters: { races: number; size: number; advance: number; laps: number };
   /** `advance` is how many go straight to the final from each semi. */
   semis: { races: number; advance: number; laps: number };
-  /** `fromSemis` is the total over all the semis, `fromPoints` the best event points not yet through. */
-  lastChance: { fromSemis: number; fromPoints: number; advance: number; laps: number };
+  /** The next `fromEachSemi` finishers of every semi, plus the `fromPoints` best on event points not yet through. */
+  lastChance: { fromEachSemi: number; fromPoints: number; advance: number; laps: number };
   final: { laps: number };
 }
 

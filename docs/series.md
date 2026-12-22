@@ -11,20 +11,16 @@ Luke's format. An event has 60 to 75 cars:
 | Heats 1 to 4 | 10 to 15 cars, 4 laps | Everyone, once per round | The top 48 on event points |
 | Quarter-finals | 4 × 12 cars, 4 laps | The top 48, seeded on event points | Top 6 of each |
 | Semi-finals | 2 × 12 cars, 5 laps | 24 cars | Top 5 of each go straight to the final |
-| Last Chance Qualifier | 9 cars, 4 laps | The next 5 best from the semis, plus the 4 with the most event points who aren't in the final or already in this race | Top 3 |
+| Last Chance Qualifier | 14 cars, 4 laps | The next 5 from each semi, plus the 4 with the most event points who aren't in the final or already in this race | Top 3 |
 | Final | 13 cars, 6 laps | 10 + 3 | |
 
 **Event points** come from the heats: the top 10 in each heat race score. They are separate from championship points.
 
 With 60 to 75 cars and 15 to a race, that's 24 to 28 races.
 
-### The next 5 from two semi-finals
-
-The 5 places are shared across both semis. Better finishes go first: both 6th places, both 7th places, then one of the 8th places. The 8th-placed driver with the better event points ranking gets it.
-
 ### 12 grid boxes for now
 
-Every track has 12 grid boxes today, so the engine caps every race at the track's `grid.slots`. The heats run with up to 12 cars, and 2 drivers (not 3) come through the Last Chance Qualifier into a 12-car final. An event is then 28 to 36 races. When World raises `grid.slots` to 15 (see [the request](requests/series.md)), new events use the full format without a code change.
+Every track has 12 grid boxes today, so the engine caps every race at the track's `grid.slots`. The heats run with up to 12 cars. The Last Chance Qualifier takes 2 drivers on event points instead of 4, and sends 2 instead of 3 into a 12-car final. An event is then 28 to 36 races. When World raises `grid.slots` to 15 (see [the request](requests/series.md)), new events use the full format without a code change.
 
 ### Smaller fields
 
@@ -36,7 +32,7 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **Heats, quarters and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
 - **Quarters** are seeded on event points.
 - **Semis** are seeded on quarter-final finishes: the winners first, then the second places. Event points split equal finishes.
-- **Last Chance Qualifier:** the 5 from the semis start ahead of the 4 on event points.
+- **Last Chance Qualifier:** the 10 from the semis start ahead of the 4 on event points.
 - **Final:** the semi winners at the front, then the second places, and so on. The Last Chance qualifiers start at the back.
 
 ### Ties, retirements and penalties

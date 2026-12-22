@@ -75,11 +75,8 @@ function checkEvent(ev: EventRecord, st: EventState) {
   const lcq = inStage('lcq');
   const fromSemis = lcq.slice(0, shape.lcqFromSemis);
   const fromPoints = lcq.slice(shape.lcqFromSemis);
-  const semiPlace = new Map(stage('semi')!.races.flatMap((r) => r.result!).map((r) => [r.driverId, r.position]));
-  const missed = [...semiPlace.keys()].filter((id) => !direct.includes(id) && !fromSemis.includes(id));
   check(new Set(lcq).size === lcq.length && !lcq.some((id) => direct.includes(id)), `${at}: a finalist or a repeat in the Last Chance Qualifier`);
-  check(fromSemis.every((id) => missed.every((m) => semiPlace.get(id)! < semiPlace.get(m)! || (semiPlace.get(id) === semiPlace.get(m) && ranked.indexOf(id) < ranked.indexOf(m)))),
-    `${at}: a better semi-finalist missed the Last Chance Qualifier`);
+  check(sameSet(fromSemis, finishers('semi', shape.semiAdvance + 1, shape.semiAdvance + FORMAT.lastChance.fromEachSemi)), `${at}: wrong drivers in the Last Chance Qualifier from the semis`);
   const others = ranked.filter((id) => !direct.includes(id) && !fromSemis.includes(id));
   check(sameSet(fromPoints, others.slice(0, shape.lcqFromPoints)), `${at}: wrong drivers in the Last Chance Qualifier on event points`);
   check(sameSet(inStage('final'), [...direct, ...finishers('lcq', 1, shape.lcqAdvance)]), `${at}: wrong drivers in the final`);
@@ -122,7 +119,7 @@ for (const gridSlots of [12, 15]) {
     check(Math.max(...s.heatRaces, ...s.quarterRaces, ...s.semiRaces, s.lcqFromSemis + s.lcqFromPoints, s.finalSize) <= gridSlots, `${n} drivers: a race is bigger than a ${gridSlots}-car grid`);
     if (n >= FORMAT.entry.min && n <= FORMAT.entry.max) {
       check(Math.min(...s.heatRaces) >= 10, `${n} drivers: a heat race has fewer than 10 cars`);
-      check(s.quarterRaces.join() === '12,12,12,12' && s.semiRaces.join() === '12,12' && s.lcqFromSemis + s.lcqFromPoints === 9, `${n} drivers: wrong knockout sizes`);
+      check(s.quarterRaces.join() === '12,12,12,12' && s.semiRaces.join() === '12,12' && s.lcqFromSemis === 10 && s.lcqFromPoints === (gridSlots === 15 ? 4 : 2), `${n} drivers: wrong knockout sizes`);
       check(s.finalSize === (gridSlots === 15 ? 13 : 12), `${n} drivers: final of ${s.finalSize}`);
     }
     for (let k = 0; k < 8; k++) {
