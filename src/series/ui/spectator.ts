@@ -8,7 +8,7 @@ import { listSlots, writeSlot } from '../saves';
 import { createSeason, type CalendarEntry } from '../season';
 import { simulateInWorker } from '../simClient';
 import { trackFacts } from './callsView';
-import { button, flag, h, seconds, weatherChip, WEATHER_NAME } from './dom';
+import { button, flag, h, logo, seconds, weatherChip, WEATHER_NAME } from './dom';
 import { table } from './tables';
 
 const root = document.getElementById('app')!;
@@ -120,7 +120,7 @@ function resultPanel(r: NonNullable<typeof result>) {
         const d = r.spec.entries[x.car].driver;
         const team = teamOf(d);
         return {
-          cells: [x.position, h('span', { class: 'driver' }, team ? flag(team) : null, h('span', { class: 'no' }, d.number), d.name), team?.name ?? '', x.gridPosition, seconds(x.bestLap),
+          cells: [x.position, h('span', { class: 'driver' }, team ? flag(team) : null, h('span', { class: 'no' }, d.number), d.name), team ? h('span', { class: 'driver' }, logo(team, 28), team.name) : '', x.gridPosition, seconds(x.bestLap),
             x.jokerLap === null ? '–' : `Lap ${x.jokerLap}`, x.status === 'dnf' ? 'DNF' : x.position === 1 || win === null ? seconds(x.totalTime) : `+${(x.totalTime! - win).toFixed(3)}`],
         };
       })));
