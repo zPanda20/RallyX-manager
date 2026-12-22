@@ -34,12 +34,12 @@ The calls the player will make in management mode are the same `RaceCalls`: joke
 
 Each car is on a route (the start spur, the main lap or the joker) at a centreline distance `s` and a lateral offset `d`, measured in metres to the right of the centreline.
 
-- **Racing line** (`src/sim/racingLine.ts`): for each route, the line that bends as little as the road allows: wide on the way in, clipping the apex, running out wide again. It minimises the summed squared bend of the line, each point sliding across the road between the edges (`EDGE_MARGIN` keeps the car off them). Small sideways nudges then keep whatever makes the lap quicker, which finds the apexes the smoothest line leaves room at. This takes about 0.4 to 0.6 s per track, once per page. A speed cap comes from the curvature of that line and the surface grip (asphalt 0.95, dirt 0.75), with a backward braking pass so cars brake before corners. Grip spent on turning isn't there for braking, so the braking eases off towards the apex. The line also finds the corners (entry, apex, exit, direction). Cars move across the road with the line (its `slope`), so they are on it at the apex instead of trailing behind it.
+- **Racing line** (`src/sim/racingLine.ts`): for each route, the line that bends as little as the road allows: wide on the way in, clipping the apex, running out wide again. It minimises the summed squared bend of the line, each point sliding across the road between the edges (`EDGE_MARGIN` keeps the car off them). Small sideways nudges then keep whatever makes the lap quicker, which finds the apexes the smoothest line leaves room at. This takes about 0.4 to 0.6 s per track, once per page. A speed cap comes from the curvature of that line and the surface grip (asphalt 0.95, dirt 0.75, ice 0.45), with a backward braking pass so cars brake before corners. Grip spent on turning isn't there for braking, so the braking eases off towards the apex. The line also finds the corners (entry, apex, exit, direction). Cars move across the road with the line (its `slope`), so they are on it at the apex instead of trailing behind it.
 - **Pace:** the target speed is the line's cap, multiplied by:
   - the driver's pace for the current surface (a mix of `pace` with `tarmac` or `gravel`, spread by `paceSpread`)
   - a per-lap variation that is bigger for less consistent drivers (`lapVariation`)
 
-  Acceleration falls off toward top speed and is lower on dirt. The launch depends on reaction time and launch quality, both from `starts`.
+  Acceleration falls off toward top speed, is lower on dirt and lowest on ice. Braking is weaker on ice too. In everything else (driver skill, setup, mistakes) ice counts as dirt. The launch depends on reaction time and launch quality, both from `starts`.
 - **Off the line:** a car away from the ideal line in a corner is slower. The inside costs more than the outside (`offLinePenaltyInside` / `offLinePenaltyOutside`), and the outside on dirt costs less again (`outsideDirtBonus`). An inside line is also physically shorter, because distance along the route is scaled by `1 − k·d`.
 - **Racecraft:**
   - *Following:* a car keeps a speed-dependent gap to the car ahead in its lane.
@@ -78,7 +78,7 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 
 ### Where the lap crosses over itself
 
-On a track with a bridge (`elevation.bridge`, track 16), a car's height comes from its place on the lap as well as its position: `Track.heightOn(path, s, x, z)`. Cars on the bridge and cars under it don't touch, don't see each other as traffic, and have their own collision groups in Rapier. On tracks without a bridge nothing changes: the first 14 tracks race exactly as before (same events, results and frames).
+On a track with a bridge (`elevation.bridge`, track 16), a car's height comes from its place on the lap as well as its position: `Track.heightOn(path, s, x, z)`. Cars on the bridge and cars under it don't touch, don't see each other as traffic, and have their own collision groups in Rapier. On tracks without a bridge nothing changes: tracks 1 to 15 race exactly as before (same events, results and frames).
 
 ## The timeline
 

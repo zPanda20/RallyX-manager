@@ -23,3 +23,9 @@
 - **File(s):** `src/render/effects.ts` (`dust`)
 - **Need:** dust is the same tan on every track. Angola's dirt is red, so red-brown dust would suit it. Could `Effects` take a dust colour from the track's theme? Tell World and we will add a `dust` colour to each theme.
 - **Workaround meanwhile:** none needed; the dust stays tan.
+
+## Water splashes at a ford   (status: open)
+- **To:** Broadcast
+- **File(s):** `src/render/effects.ts`, `src/broadcast/carField.ts`
+- **Need:** Iceland (track 15) has a river to drive through (`fords` in the track file). A proper splash, thrown up and out to both sides, would suit it better than smoke.
+- **Workaround meanwhile:** the sim sets the tyre smoke flag in a ford and on ice, so cars trail white puffs.

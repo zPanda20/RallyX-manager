@@ -246,14 +246,15 @@ export class Track {
 export function speedProfile(
   track: Track,
   pathId: PathId,
-  opts: { vMax?: number; accel?: number; brake?: number; gripAsphalt?: number; gripDirt?: number } = {},
+  opts: { vMax?: number; accel?: number; brake?: number; gripAsphalt?: number; gripDirt?: number; gripIce?: number } = {},
 ): { v: Float64Array; time: number } {
-  const { vMax = 38, accel = 6.5, brake = 10, gripAsphalt = 1.15, gripDirt = 0.9 } = opts;
+  const { vMax = 38, accel = 6.5, brake = 10, gripAsphalt = 1.15, gripDirt = 0.9, gripIce = 0.54 } = opts;
   const path = track.paths[pathId];
   const n = path.count;
   const v = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const mu = track.surfaceAt(pathId, path.ss[i]) === 'dirt' ? gripDirt : gripAsphalt;
+    const surface = track.surfaceAt(pathId, path.ss[i]);
+    const mu = surface === 'ice' ? gripIce : surface === 'dirt' ? gripDirt : gripAsphalt;
     const k = Math.abs(path.ks[i]);
     v[i] = Math.min(vMax, k > 1e-4 ? Math.sqrt((mu * 9.81) / k) : vMax);
   }

@@ -564,6 +564,15 @@ export class RaceSim {
     return this.line(c).dirt[c.i] === 1;
   }
 
+  private isIce(c: Car): boolean {
+    return this.line(c).ice[c.i] === 1;
+  }
+
+  /** Driving through a ford. */
+  private inWater(c: Car): boolean {
+    return this.ctx.track.def.fords?.some((f) => f.path === c.path && c.s >= f.from && c.s <= f.to) ?? false;
+  }
+
   /** Pace multiplier from damage and failures. */
   private healthFactor(c: Car): number {
     let f = 1 - Math.min(0.03, c.damage * 0.004);
@@ -790,6 +799,7 @@ export class RaceSim {
     const path = this.pathOf(c);
     const line = this.line(c);
     const dirt = line.dirt[c.i] === 1;
+    const ice = line.ice[c.i] === 1;
     const { vT, dT } = c;
 
     // Longitudinal (no drive or brakes in the air).
@@ -801,12 +811,12 @@ export class RaceSim {
       // Keep the speed.
     } else if (c.v < vT) {
       const top = V_MAX * (dirt ? c.pace.dirt : c.pace.asphalt) * this.healthFactor(c);
-      let a = 8.2 * (1 - Math.min(1, D.sqr(c.v / top))) * (dirt ? 0.82 : 1);
+      let a = 8.2 * (1 - Math.min(1, D.sqr(c.v / top))) * (ice ? 0.55 : dirt ? 0.82 : 1);
       if (this.t < this.startTime + 4) a *= c.launch;
       if (c.wheelspinT > 0 && this.t > this.startTime) c.wheelspinT -= dt;
       c.v = Math.min(vT, c.v + a * dt);
     } else {
-      c.v = Math.max(vT, c.v - (dirt ? BRAKE.dirt : BRAKE.asphalt) * 1.15 * dt);
+      c.v = Math.max(vT, c.v - BRAKE[ice ? 'ice' : dirt ? 'dirt' : 'asphalt'] * 1.15 * dt);
     }
 
     // Lateral.
@@ -849,7 +859,7 @@ export class RaceSim {
     const k = line.k[i];
     const ak = Math.abs(k);
     const dirt = line.dirt[i] === 1;
-    const load = clamp((c.v * c.v * ak) / (GRIP[dirt ? 'dirt' : 'asphalt'] * G * 0.8), 0, 1);
+    const load = clamp((c.v * c.v * ak) / (GRIP[line.ice[i] ? 'ice' : dirt ? 'dirt' : 'asphalt'] * G * 0.8), 0, 1);
     const tight = clamp((ak - 1 / 30) / (1 / 14 - 1 / 30), 0, 1);
     const fast = dirt ? this.k.dirtSlide : 0.08;
     const full = Math.max(fast, this.k.hairpinDrift * (dirt ? 1.1 : 1) * (0.85 + (c.aggr / 100) * 0.3));
@@ -1479,11 +1489,13 @@ export class RaceSim {
       if (c.puncture) flags |= FLAG.puncture;
       if (spinning) flags |= FLAG.spinning;
       if (c.state === 'retired') flags |= FLAG.retired;
-      const dirt = this.isDirt(c);
+      // No dust off ice or out of water: white spray, which the tyre smoke's puffs stand in for.
+      const wet = this.inWater(c);
+      const dirt = this.isDirt(c) && !this.isIce(c) && !wet;
       if (dirt) flags |= FLAG.dirt;
       const sp = D.hypot(c.vx, c.vz);
       const slide = c.state === 'drive' ? c.drift + c.slide : c.slide;
-      if ((c.wheelspinT > 0 && this.t > this.startTime && sp > 0.2) || (!dirt && sp > 6 && (Math.abs(slide) > 0.12 || c.state === 'spin'))) flags |= FLAG.tyreSmoke;
+      if ((c.wheelspinT > 0 && this.t > this.startTime && sp > 0.2) || (!dirt && sp > 6 && (Math.abs(slide) > 0.12 || wet || c.state === 'spin'))) flags |= FLAG.tyreSmoke;
       if (c.scrapeT > 0) flags |= FLAG.scrape;
       if (c.landedT > 0) flags |= FLAG.landed;
       let smoke = c.damage > 2 ? Math.min(0.6, (c.damage - 2) / 8) : 0;
