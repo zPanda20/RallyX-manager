@@ -4,11 +4,19 @@ import formatJson from '../../config/format.json';
 import pointsJson from '../../config/points.json';
 
 export interface FormatConfig {
-  /** `raceSize` is the size to aim for; races grow up to `maxRaceSize` before another race is added. */
-  heats: { rounds: number; raceSize: number; maxRaceSize: number; laps: number };
-  lastChance: { size: number; advance: number; laps: number };
-  /** `advance` is how many go through to the final from each semi. */
-  semis: { races: number; directQualifiers: number; advance: number; laps: number };
+  /**
+   * Cars per event (drawn between min and max), and how many get in on season points.
+   * The player may bring their own team up to `playerMinimum` cars at an event.
+   */
+  entry: { min: number; max: number; automatic: number; playerMinimum: number };
+  /** Everyone races once per round, in as few races as `maxRaceSize` allows. */
+  heats: { rounds: number; maxRaceSize: number; laps: number };
+  /** The top races x size on event points get in. `advance` is per race. */
+  quarters: { races: number; size: number; advance: number; laps: number };
+  /** `advance` is how many go straight to the final from each semi. */
+  semis: { races: number; advance: number; laps: number };
+  /** The next `fromEachSemi` finishers of every semi, plus the `fromPoints` best on event points not yet through. */
+  lastChance: { fromEachSemi: number; fromPoints: number; advance: number; laps: number };
   final: { laps: number };
   /** Number of events, and how likely each kind of weather is (relative weights). */
   season: { events: number; weather: Record<Weather, number> };
