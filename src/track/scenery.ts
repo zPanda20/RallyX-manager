@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -29,6 +29,8 @@
  *     "boats"?: [{ "kind": "ferry" | "junk", "x": .., "z": .., "yaw": .. }] }   open water beyond a shore line (harbour.ts)
  *   { "type": "coast", "shore": [[x, z], ...], "seaward": [-1, 0], "level": -1.6, "surf": [[x, z], ...],
  *     "boats"?: [{ "x": .., "z": .., "yaw": .. }] }                   open sea: low ground shelves into it, high ground drops in as cliffs (coast.ts)
+ *   { "type": "pit", "x0": .., "z0": .., "x1": .., "z1": .., "level": -9 }
+ *                                                                     a hole in the ground, for a landmark that fills it in (edges on whole 5 m)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
  *                                                                     a city of very light towers, all one mesh (city.ts)
  *   { "type": "paint", "x0": .., "z0": .., "x1": .., "z1": .., "shapes": [...] }
@@ -348,6 +350,29 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.28,
     rock: ['#c9764c', '#b2492e', '#d99a6a', '#a63f2a', '#e6c19a', '#c25a38', '#e3b384', '#b04a2f'],
   },
+  // The Thar desert in Rajasthan: golden sand all round, a few thorn trees and
+  // dry bushes, and sandstone where the fort's hill is steep (track 14).
+  rajasthan: {
+    sky: '#a9cfe6',
+    bounce: '#c79a5e',
+    dirt: '#d9a558',
+    dirtLine: '#c48f45',
+    verge: '#dcb478',
+    runoff: '#e0b56f',
+    grassA: '#e3b96f',
+    grassB: '#dcb066',
+    heather: '#d6a85e',
+    heatherDark: '#cc9d56',
+    paddock: '#c9ad83',
+    trees: ['#7f8a4a', '#8d9352', '#6f7c42'],
+    roundTrees: 1,
+    treeDensity: 0.22,
+    scrub: ['#a39a55', '#b3a05c', '#8f8d4e', '#c2a562'],
+    farHills: ['#d9b98c', '#d2b083', '#dfc196'],
+    hills: 0.3,
+    farHillHeight: 0.3,
+    rock: ['#c98f55', '#b97b45', '#d6a068', '#c0854c'],
+  },
 };
 
 export interface Rect {
@@ -402,7 +427,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -413,7 +438,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs (`length` m tall), beach boats and parasols: where they stand. */
+  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs (`length` m tall), beach boats, parasols, dunes (`length` m across), camels and elephants: where they stand. Fort walls (`length` m tall): their course. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -483,6 +508,11 @@ export interface CoastTag {
   boats?: { x: number; z: number; yaw: number }[];
 }
 
+/** A hole in the ground: the terrain drops to `level` one cell inside its edges, and a landmark builds its sides. */
+export interface PitTag extends Rect {
+  level: number;
+}
+
 /** One tower of a skyline: a footprint `w` x `d` (m), its height and a shape (city.ts). */
 export interface Tower {
   x: number;
@@ -546,6 +576,7 @@ export interface Scenery {
   clouds: CloudsTag | null;
   harbour: HarbourTag | null;
   coast: CoastTag | null;
+  pit: PitTag | null;
   skyline: SkylineTag | null;
   paint: PaintTag | null;
   floodlights: LampsTag[];
@@ -585,6 +616,7 @@ export function readScenery(def: TrackDef): Scenery {
     clouds: all<CloudsTag>('clouds')[0] ?? null,
     harbour: all<HarbourTag>('harbour')[0] ?? null,
     coast: all<CoastTag>('coast')[0] ?? null,
+    pit: all<PitTag>('pit')[0] ?? null,
     skyline: all<SkylineTag>('skyline')[0] ?? null,
     paint: all<PaintTag>('paint')[0] ?? null,
     floodlights: all<LampsTag>('floodlights'),

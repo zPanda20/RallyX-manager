@@ -159,6 +159,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         if (rd < 0.5) h -= 0.45; // tuck the ground under the road
         else if (rd > 7 && !theme.bare && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
         if (harbour) h = harbour.terrain(x, z, h);
+        if (scenery.pit && inRect(scenery.pit, x, z, -1)) h = scenery.pit.level;
         if (scenery.paint && inRect(scenery.paint, x, z, -4)) h -= 0.25; // clear of the paint laid over it
         H[j * (nx + 1) + i] = h;
         RD[j * (nx + 1) + i] = rd;
