@@ -4,13 +4,13 @@
     "paceSpread": 0.028,
     "surfaceSkillWeight": 0.4,
     "lapVariation": 0.006,
-    "mistakeRate": 0.009,
+    "mistakeRate": 0.015,
     "mistakeSpeedLoss": 0.2,
     "overtakeAttemptPerSecond": 1.2,
     "defendChance": 0.45,
     "slipstream": 0.02,
-    "offLinePenaltyInside": 0.09,
-    "offLinePenaltyOutside": 0.05,
+    "offLinePenaltyInside": 0.045,
+    "offLinePenaltyOutside": 0.03,
     "outsideDirtBonus": 0.4,
     "contactSpeedLoss": 0.12,
     "contactMinClosing": 1.2,
@@ -29,7 +29,8 @@
     "stallChance": 0.008,
     "wheelspinChance": 0.12,
     "badLandingChance": 0.04,
-    "dirtSlide": 0.32
+    "dirtSlide": 0.32,
+    "hairpinDrift": 0.6
   },
   "targets": {
     "overtakesPerRace": [3, 8],

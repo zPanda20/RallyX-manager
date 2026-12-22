@@ -34,7 +34,7 @@ The calls the player will make in management mode are the same `RaceCalls`: joke
 
 Each car is on a route (the start spur, the main lap or the joker) at a centreline distance `s` and a lateral offset `d`, measured in metres to the right of the centreline.
 
-- **Racing line** (`src/sim/racingLine.ts`): for each route, the centreline is relaxed toward the straightest path that stays on the road. This gives an outside–inside–outside line. A speed cap comes from the line's curvature and the surface grip (asphalt 1.2, dirt 0.95), with a backward braking pass so cars brake before corners. The line also finds the corners (entry, apex, exit, direction).
+- **Racing line** (`src/sim/racingLine.ts`): for each route, the line that bends as little as the road allows: wide on the way in, clipping the apex, running out wide again. It minimises the summed squared bend of the line, each point sliding across the road between the edges (`EDGE_MARGIN` keeps the car off them). Small sideways nudges then keep whatever makes the lap quicker, which finds the apexes the smoothest line leaves room at. This takes about 0.3 to 0.4 s per track, once per page. A speed cap comes from the curvature of that line and the surface grip (asphalt 0.95, dirt 0.75), with a backward braking pass so cars brake before corners. Grip spent on turning isn't there for braking, so the braking eases off towards the apex. The line also finds the corners (entry, apex, exit, direction). Cars move across the road with the line (its `slope`), so they are on it at the apex instead of trailing behind it.
 - **Pace:** the target speed is the line's cap, multiplied by:
   - the driver's pace for the current surface (a mix of `pace` with `tarmac` or `gravel`, spread by `paceSpread`)
   - a per-lap variation that is bigger for less consistent drivers (`lapVariation`)
@@ -55,7 +55,8 @@ Each car is on a route (the start spur, the main lap or the joker) at a centreli
   - *late* = the last lap
   - *reactive* = when stuck behind someone or with clear air behind
 
-  Every car takes it on the last lap at the latest. A car that never takes it gets `jokerMissPenalty` seconds. Cars going for the joker move left before the split.
+  Every car takes it on the last lap at the latest. A car that never takes it gets `jokerMissPenalty` seconds. Cars going for the joker line up with the joker's own racing line before the split.
+- **Pushed into the joker:** where the joker's road overlaps the lap's, at the split and the merge, there is no barrier between them. A car shoved past the edge of the lap at the split drives back if it can. Once it is over 2.5 m past the edge, or the roads part before it could get back, it is on the joker: that counts as its joker (`joker-in` with the note `forced`). A car that had already done its joker has to go round again (note `again`), which only costs time. In 15-car races this happens to one or two cars a race, nearly all on lap 1.
 - **Start and laps:** the grid is on the start spur, with pole on the inside of the first corner (`grid.poleSide`). Lights go out at `startHold`. Crossing the line the first time starts lap 1, and lap 1 is timed from lights out. After the last lap a car slows down and stays out of the way.
 
 ## The physics layer (milestone 3)
@@ -72,7 +73,7 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 - **Failures:** checked once a second. The hazard comes from `failureRate`, plus `damageFailureFactor` × damage, raised by aggression. Failures are a puncture (wobble, 16% slower), an engine problem (smoke, 6% slower) or a retirement (the car pulls over: DNF).
 - **Damage** is effects only, as decided: smoke once it builds up, and up to 3% of pace.
 - **Starts:** each car's reaction and launch come from `starts` and the start call. A launch can **wheelspin** (slow getaway, tyre smoke) or **stall** (1–3 s lost), and a car can **jump the start** (`jumpStartPenalty` seconds added to its race time). The chances are in `config/drama.json`.
-- **Slides:** a visual drift angle from lateral grip, much bigger on dirt (`dirtSlide`), plus wobbles when unsettled or punctured. Height, suspension, pitch, roll, slide and steer are worked out only when a frame is recorded; they don't feed back into the race.
+- **Drifting:** cars slide with the nose pointing into the corner and the front wheels on opposite lock. Fast corners give a little (`dirtSlide` on dirt, next to nothing on asphalt). From about a 30 m radius down it grows to a full slide of about 35 to 40 degrees in the hairpins (`hairpinDrift`), a bit more on dirt and for aggressive drivers, and less with a car alongside. It starts just before the turn-in. The body really turns, so contact uses the drifting car's shape. Wobbles when unsettled or punctured are visual only. Height, suspension, pitch, roll and steer are worked out only when a frame is recorded; they don't feed back into the race.
 
 ## The timeline
 
@@ -106,6 +107,27 @@ The full TV director, replays and polished overlays come in milestone 4.
 ## Entertainment numbers
 
 `npm run drama` simulates 1,000 seeded 5-lap races on each track, spread over worker threads (about 7 minutes for all three tracks on 8 cores with 10 cars, 12 with 15), and checks each track against the targets in `config/drama.json`. The knobs are shared by every track. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--track track-02` for one track, `--cars 15` for a bigger field (default 10), `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race. It also counts **trapped cars**: cars that finish over 30 s behind the winner with no failure, spin, stall or penalty to explain it, which usually means cars locked together somewhere. It should be 0. `npm run race` takes `--cars` too.
+
+### Current numbers
+
+With real racing lines and drifting (`mistakeRate` 0.015, `offLinePenaltyInside` 0.045, `offLinePenaltyOutside` 0.03). The tables further down are from before that change.
+
+| Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target |
+|---|---|---|---|---|
+| **10 cars, 400 races** | | | | |
+| Overtakes per race (after the start) | 2.99 | 5.6 | 3.4 | 3–8 |
+| Races with a lead change | 69% | 70% | 74% | ≥ 40% |
+| Races with a notable incident | 96% | 98% | 88% | ≥ 70% |
+| Wins by under 1.5 s | 47% | 51% | 55% | about 50% |
+| Contacts per race | 4.9 | 5.2 | 4.4 | (not set) |
+| Spins per race | 1.0 | 0.7 | 0.6 | (not set) |
+| **15 cars, 200 races** | | | | |
+| Overtakes per race (after the start) | 10.7 | 18.1 | 12.2 | 3–8 (set for 10 cars) |
+| Races with a lead change | 64% | 66% | 70% | ≥ 40% |
+| Wins by under 1.5 s | 47% | 56% | 49% | about 50% |
+| Trapped cars | 0 | 0 | 0 | 0 |
+
+A lap alone on track takes about 46 s, 47.5 s and 42 s.
 
 **Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
 

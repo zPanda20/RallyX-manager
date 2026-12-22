@@ -99,14 +99,17 @@ export interface DramaKnobs {
   wheelspinChance: number;
   /** Chance of a bad landing off a big jump, before the jumps rating and suspension. */
   badLandingChance: number;
-  /** Extra cornering slide on dirt (visual, radians at the limit). */
+  /** Drift angle in fast corners on dirt (radians at the limit). */
   dirtSlide: number;
+  /** Drift angle through tight corners and hairpins, on either surface (radians). */
+  hairpinDrift: number;
 }
 
 export type RaceEventType =
   | 'lights-out'
   | 'lap'
   | 'overtake'
+  /** note: 'forced' when the car was pushed into the joker, 'again' when it had already done its joker. */
   | 'joker-in'
   | 'joker-out'
   | 'mistake'
@@ -187,7 +190,7 @@ export const F = {
   speed: 4,
   /** Front-wheel steer (rad, positive = left, the car's +X). */
   steer: 5,
-  /** Visual slide angle (rad). */
+  /** Slide angle: facing minus direction of travel (rad, + = nose left). Already included in yaw. */
   slide: 6,
   /** Race distance covered (m). For ordering and gaps. */
   progress: 7,
