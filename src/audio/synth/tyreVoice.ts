@@ -7,6 +7,8 @@
  * - dirt:    a deep, soft roll with dull thuds
  * - ice:     a thin, glassy scrape
  * - water:   a rushing splash
+ * - wet:     spray hissing off the tyres, with no skid in it (damp is part this, part asphalt)
+ * - mud:     a heavy, squelching roll
  *
  * Scraping a wall and running on a flat tyre are here too.
  */
@@ -59,6 +61,7 @@ export class TyreVoice {
   private readonly glass: Svf[];
   private readonly splash: Svf;
   private readonly slosh: Svf;
+  private readonly spray: Svf;
   private readonly steel: Svf[];
   private readonly rubber: Svf;
 
@@ -93,6 +96,7 @@ export class TyreVoice {
     this.glass = [at(3300, 11), at(5200, 13)];
     this.splash = at(1500, 0.5);
     this.slosh = at(500, 1.5);
+    this.spray = at(1900, 0.6);
     this.steel = [at(870, 14), at(1740, 16), at(2930, 14), at(4350, 12)];
     this.rubber = at(95, 1.6);
     this.flapK = decay(0.03, sr);
@@ -118,7 +122,9 @@ export class TyreVoice {
     if ((any < 0.01 || fast < 0.02) && this.scrape < 0.01) return;
 
     const { slip } = this;
-    const asphalt = level[M.asphalt];
+    const asphalt = level[M.asphalt] + 0.8 * level[M.damp];
+    const wet = level[M.wet] + 0.3 * level[M.damp];
+    const mud = level[M.mud];
     const gravel = level[M.gravel];
     const sand = level[M.sand];
     const dirt = level[M.dirt];
@@ -133,7 +139,7 @@ export class TyreVoice {
     const treadInc = Math.min(260, this.speed * 7.5) / sr;
     const slipInc = ((330 + 120 * slip) * pitch) / sr;
     const clodRate = ((4 + 9 * fast + 7 * slip) * Math.min(1, fast * 6)) / sr;
-    const screech = asphalt * clamp((slip - 0.12) * 1.5, 0, 1) * clamp(fast * 3, 0, 1);
+    const screech = (level[M.asphalt] + 0.45 * level[M.damp]) * clamp((slip - 0.12) * 1.5, 0, 1) * clamp(fast * 3, 0, 1);
     const flat = to.puncture > 0.5 && this.speed > 1;
     const flapInc = this.speed / (2 * Math.PI * 0.33) / sr;
 
@@ -223,6 +229,22 @@ export class TyreVoice {
         if ((i & 31) === 0) this.slosh.set(260 + 900 * this.grab, 2.2);
         this.slosh.run(w);
         y += (this.splash.band * 0.8 + this.splash.high * 0.28 + this.slosh.band * 0.8) * water * Math.min(1, fast * 2) * 0.9;
+      }
+      if (wet > 0.004) {
+        // Smooth like the sand, but brighter and with water rushing in it. It swells when the car slides.
+        this.spray.run(w);
+        if ((i & 31) === 0) this.slosh.set(420 + 500 * this.grab, 1.4);
+        this.slosh.run(w);
+        y += (this.spray.band * (0.55 + 0.35 * this.swell) + this.slosh.band * 0.35) * wet * (fast * (0.4 + 0.6 * fast) + slip * 0.35 * Math.min(1, fast * 3)) * 0.85;
+      }
+      if (mud > 0.004) {
+        this.rumble.run(w);
+        this.soil.run(w);
+        this.soil2.run(this.soil.low);
+        // The squelch: a wet, low gargle that opens and closes.
+        if ((i & 31) === 0) this.slosh.set(230 + 620 * this.grab * this.grab, 2);
+        this.slosh.run(w);
+        y += (this.rumble.low * 0.8 + this.soil2.low * 0.8 + this.slosh.band * (0.35 + 0.9 * this.bumpy)) * mud * work * 1.6;
       }
       if (this.scrape > 0.004) {
         const grind = w * (0.3 + 1.5 * this.grab);

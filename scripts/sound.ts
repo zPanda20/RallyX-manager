@@ -23,13 +23,14 @@ interface Scene {
   /** What car `i` does at time t. */
   car?: (t: number, i: number) => CarValues;
   crowd?: number;
+  rain?: number;
   at?: [number, MixerMessage][];
 }
 
 const REST: CarValues = { rpm: 1700, ignition: 1, material: 0, gain: 1, cutoff: 15000, pitch: 1, behind: 0.6, gear: 3 };
 
 function render(name: string, scene: Scene) {
-  const { seconds, engines = [], car, crowd = 0, at = [] } = scene;
+  const { seconds, engines = [], car, crowd = 0, rain = 0, at = [] } = scene;
   const mixer = new RaceMixer(SR);
   mixer.message({ type: 'grid', engines });
   const n = Math.ceil((seconds * SR) / BLOCK) * BLOCK;
@@ -44,7 +45,7 @@ function render(name: string, scene: Scene) {
       engines.forEach((_, k) => {
         for (const [key, v] of Object.entries({ ...REST, ...car?.(t, k) })) cars[k * CAR_STRIDE + C[key as keyof typeof C]] = v;
       });
-      mixer.message({ type: 'frame', cars, crowd, crowdPan: 0 });
+      mixer.message({ type: 'frame', cars, crowd, crowdPan: 0, rain: t < seconds - 0.4 ? rain : 0, pace: 1 });
     }
     while (todo.length && todo[0][0] <= t) mixer.message(todo.shift()![1]);
     mixer.process(left.subarray(i, i + BLOCK), right.subarray(i, i + BLOCK), BLOCK);
@@ -85,5 +86,6 @@ const hit = (kind: 'crash' | 'landing', force: number): MixerMessage => ({ type:
 render('crashes', { seconds: 11, at: [0.05, 0.25, 0.5, 0.75, 1, 1].map((f, i) => [0.3 + i * 1.8, hit('crash', f)]) });
 render('landings', { seconds: 5, at: [0.3, 0.45, 0.8, 1].map((f, i) => [0.2 + i * 1.2, hit('landing', f)]) });
 render('crowd', { seconds: 9, crowd: 1, at: [[3, { type: 'cheer', amount: 1 }]] });
+render('rain', { seconds: 6, rain: 1 });
 render('fifteen-cars', { seconds: 8, engines: Array.from({ length: 15 }, (_, i) => i % 2), crowd: 0.5, car: (t, i) => ({ ...run((t + i * 0.37) % 9.5), material: i % 6, slip: 0.3, pan: ((i % 5) - 2) * 0.3, gain: i === 0 ? 1 : 0.5 / (1 + i * 0.4) }) });
 console.log(`\nWritten to ${dir}`);
