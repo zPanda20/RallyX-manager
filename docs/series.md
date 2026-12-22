@@ -11,20 +11,16 @@ Luke's format. An event has 60 to 75 cars:
 | Heats 1 to 4 | 10 to 15 cars, 4 laps | Everyone, once per round | The top 48 on event points |
 | Quarter-finals | 4 × 12 cars, 4 laps | The top 48, seeded on event points | Top 6 of each |
 | Semi-finals | 2 × 12 cars, 5 laps | 24 cars | Top 5 of each go straight to the final |
-| Last Chance Qualifier | 9 cars, 4 laps | The next 5 best from the semis, plus the 4 with the most event points who aren't in the final or already in this race | Top 3 |
+| Last Chance Qualifier | 14 cars, 4 laps | The next 5 from each semi, plus the 4 with the most event points who aren't in the final or already in this race | Top 3 |
 | Final | 13 cars, 6 laps | 10 + 3 | |
 
 **Event points** come from the heats: the top 10 in each heat race score. They are separate from championship points.
 
 With 60 to 75 cars and 15 to a race, that's 24 to 28 races.
 
-### The next 5 from two semi-finals
-
-The 5 places are shared across both semis. Better finishes go first: both 6th places, both 7th places, then one of the 8th places. The 8th-placed driver with the better event points ranking gets it.
-
 ### 12 grid boxes for now
 
-Every track has 12 grid boxes today, so the engine caps every race at the track's `grid.slots`. The heats run with up to 12 cars, and 2 drivers (not 3) come through the Last Chance Qualifier into a 12-car final. An event is then 28 to 36 races. When World raises `grid.slots` to 15 (see [the request](requests/series.md)), new events use the full format without a code change.
+Every track has 12 grid boxes today, so the engine caps every race at the track's `grid.slots`. The heats run with up to 12 cars. The Last Chance Qualifier takes 2 drivers on event points instead of 4, and sends 2 instead of 3 into a 12-car final. An event is then 28 to 36 races. When World raises `grid.slots` to 15 (see [the request](requests/series.md)), new events use the full format without a code change.
 
 ### Smaller fields
 
@@ -36,7 +32,7 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **Heats, quarters and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
 - **Quarters** are seeded on event points.
 - **Semis** are seeded on quarter-final finishes: the winners first, then the second places. Event points split equal finishes.
-- **Last Chance Qualifier:** the 5 from the semis start ahead of the 4 on event points.
+- **Last Chance Qualifier:** the 10 from the semis start ahead of the 4 on event points.
 - **Final:** the semi winners at the front, then the second places, and so on. The Last Chance qualifiers start at the back.
 
 ### Ties, retirements and penalties
@@ -50,14 +46,16 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 `src/series/season.ts` runs a season of 8 events (`season.events` in `config/format.json`).
 
 - **Calendar:** drawn from the season seed. Every track comes up before any is repeated, and never twice running. New tracks join the next season you start on their own.
+- **Entries:** each event draws a field size from 60 to 75. The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
+- **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. The sim doesn't use it yet, so every race still runs dry.
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
-- **Teams' standings:** both drivers' points added together.
+- **Teams' standings:** the points of all its drivers added together.
 - **A single event** is a season with one entry in its calendar.
 
 ## Saves
 
-`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 100 KB.
+`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 300 KB.
 
 - **What's saved** is the seed, team, calendar, each event's seeding and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.

@@ -105,14 +105,42 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
 function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
   const index = s.events.length;
   const id = `${s.id}-e${index + 1}`;
-  const { min, max, automatic, playerAlwaysEnters } = s.format.entry;
+  const { min, max, automatic } = s.format.entry;
   const rng = createRng(seedFrom(s.seed, `${id}/entry`));
   const size = Math.min(s.drivers.length, min + Math.floor(rng() * (max - min + 1)));
   const entered = new Set(standings.slice(0, automatic));
-  if (playerAlwaysEnters) for (const d of playerDrivers(s)) entered.add(d);
   for (const d of shuffled(s.drivers.map((x) => x.id), rng)) if (entered.size < size) entered.add(d);
   const order = standings.length ? standings : draw(s);
   return { id, seeding: order.filter((d) => entered.has(d)), gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {} };
+}
+
+/**
+ * The player's say over the entry list: which of their drivers could still be
+ * added to the current event, and how many. Only before its first race.
+ */
+export function entryChoice(s: SeasonRecord): { entered: string[]; canAdd: string[]; places: number } {
+  const ev = s.events[s.events.length - 1];
+  const mine = playerDrivers(s);
+  const entered = mine.filter((id) => ev.seeding.includes(id));
+  const canAdd = mine.filter((id) => !ev.seeding.includes(id));
+  const open = Object.keys(ev.results).length === 0;
+  return { entered, canAdd, places: open ? Math.min(canAdd.length, Math.max(0, s.format.entry.playerMinimum - entered.length)) : 0 };
+}
+
+/**
+ * Enter one of the player's drivers in the current event. They take the place
+ * of the lowest-seeded driver who got in through the draw, so the field stays
+ * the same size and nobody loses an automatic place.
+ */
+export function addPlayerCar(s: SeasonRecord, driverId: string): void {
+  const { canAdd, places } = entryChoice(s);
+  if (!places || !canAdd.includes(driverId)) throw new Error(`${driverId} can't be added to this event`);
+  const ev = s.events[s.events.length - 1];
+  const order = s.events.length > 1 ? seasonState(s).drivers.map((d) => d.id) : draw(s);
+  const automatic = new Set(s.events.length > 1 ? order.slice(0, s.format.entry.automatic) : []);
+  const out = [...ev.seeding].reverse().find((id) => !automatic.has(id) && s.drivers.find((d) => d.id === id)!.team !== s.teamId);
+  const entered = new Set([...ev.seeding.filter((id) => id !== out), driverId]);
+  ev.seeding = order.filter((id) => entered.has(id));
 }
 
 const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng(seedFrom(s.seed, 'draw')));

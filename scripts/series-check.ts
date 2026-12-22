@@ -17,7 +17,7 @@ import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
-import { applyOutcome, createSeason, eventName, playerDrivers, seasonState, shuffled, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
+import { addPlayerCar, applyOutcome, createSeason, entryChoice, eventName, playerDrivers, seasonState, shuffled, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { RacePool } from './series-pool';
 import type { CarResult, DriverDef } from '../src/sim/types';
 
@@ -68,11 +68,8 @@ function checkEvent(ev: EventRecord, st: EventState) {
   const lcq = inStage('lcq');
   const fromSemis = lcq.slice(0, shape.lcqFromSemis);
   const fromPoints = lcq.slice(shape.lcqFromSemis);
-  const semiPlace = new Map(stage('semi')!.races.flatMap((r) => r.result!).map((r) => [r.driverId, r.position]));
-  const missed = [...semiPlace.keys()].filter((id) => !direct.includes(id) && !fromSemis.includes(id));
   check(new Set(lcq).size === lcq.length && !lcq.some((id) => direct.includes(id)), `${at}: a finalist or a repeat in the Last Chance Qualifier`);
-  check(fromSemis.every((id) => missed.every((m) => semiPlace.get(id)! < semiPlace.get(m)! || (semiPlace.get(id) === semiPlace.get(m) && ranked.indexOf(id) < ranked.indexOf(m)))),
-    `${at}: a better semi-finalist missed the Last Chance Qualifier`);
+  check(sameSet(fromSemis, finishers('semi', shape.semiAdvance + 1, shape.semiAdvance + FORMAT.lastChance.fromEachSemi)), `${at}: wrong drivers in the Last Chance Qualifier from the semis`);
   const others = ranked.filter((id) => !direct.includes(id) && !fromSemis.includes(id));
   check(sameSet(fromPoints, others.slice(0, shape.lcqFromPoints)), `${at}: wrong drivers in the Last Chance Qualifier on event points`);
   check(sameSet(inStage('final'), [...direct, ...finishers('lcq', 1, shape.lcqAdvance)]), `${at}: wrong drivers in the final`);
@@ -115,7 +112,7 @@ for (const gridSlots of [12, 15]) {
     check(Math.max(...s.heatRaces, ...s.quarterRaces, ...s.semiRaces, s.lcqFromSemis + s.lcqFromPoints, s.finalSize) <= gridSlots, `${n} drivers: a race is bigger than a ${gridSlots}-car grid`);
     if (n >= FORMAT.entry.min && n <= FORMAT.entry.max) {
       check(Math.min(...s.heatRaces) >= 10, `${n} drivers: a heat race has fewer than 10 cars`);
-      check(s.quarterRaces.join() === '12,12,12,12' && s.semiRaces.join() === '12,12' && s.lcqFromSemis + s.lcqFromPoints === 9, `${n} drivers: wrong knockout sizes`);
+      check(s.quarterRaces.join() === '12,12,12,12' && s.semiRaces.join() === '12,12' && s.lcqFromSemis === 10 && s.lcqFromPoints === (gridSlots === 15 ? 4 : 2), `${n} drivers: wrong knockout sizes`);
       check(s.finalSize === (gridSlots === 15 ? 13 : 12), `${n} drivers: final of ${s.finalSize}`);
     }
     for (let k = 0; k < 8; k++) {
@@ -174,6 +171,7 @@ function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
 }
 
 let biggestSave = 0;
+let added = 0;
 for (const n of [16, 34, 60, 72, 90, 108]) {
   const rng = createRng(n);
   // Teams of up to 4 cars.
@@ -193,8 +191,20 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
       const entry = s.events[st.current].seeding;
       const { min, max, automatic } = FORMAT.entry;
       check(new Set(entry).size === entry.length && (n < min ? entry.length === n : entry.length >= min && entry.length <= Math.min(n, max)), `${race.id}: ${entry.length} cars entered`);
-      check(playerDrivers(s).every((id) => entry.includes(id)), `${race.id}: a player's driver isn't entered`);
       if (st.current > 0) check(st.drivers.slice(0, automatic).every((d) => entry.includes(d.id)), `${race.id}: a driver in the top ${automatic} isn't entered`);
+      // Bring the player's team up to the minimum, and check who made way.
+      const auto = st.current > 0 ? st.drivers.slice(0, automatic).map((d) => d.id) : [];
+      for (;;) {
+        const { entered, canAdd, places } = entryChoice(s);
+        check(places === Math.min(canAdd.length, Math.max(0, FORMAT.entry.playerMinimum - entered.length)), `${race.id}: wrong number of places for the player`);
+        if (!places) break;
+        addPlayerCar(s, canAdd[0]);
+        added++;
+      }
+      const now = s.events[st.current].seeding;
+      check(now.length === entry.length && new Set(now).size === now.length && auto.every((id) => now.includes(id)), `${race.id}: adding a player's car broke the entry list`);
+      check(now.filter((id) => playerDrivers(s).includes(id)).length >= Math.min(FORMAT.entry.playerMinimum, n), `${race.id}: the player has too few cars`);
+      if (now !== entry) continue; // grids changed: read the race again
       entries.add(entry.join());
     }
     if (st.current > 0 && race.id.endsWith('heat1-r1')) {
@@ -205,6 +215,7 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
     check(sameSet(spec.focusDriverIds, mine), `${race.id}: wrong focus drivers`);
     const outcome = fakeOutcome(race.id, race.size, rng);
     check(applyOutcome(s, outcome), `${race.id}: the outcome wasn't taken`);
+    check(entryChoice(s).places === 0 || Object.keys(s.events[s.events.length - 1].results).length === 0, `${race.id}: cars can be added after the first race`);
     check(!applyOutcome(s, outcome), `${race.id}: the same outcome was taken twice`);
     // Save, reload, carry on from the loaded copy.
     writeSlot(2, s, store);
@@ -224,6 +235,7 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
   clearSlot(2, store);
   check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
 }
+check(added > 0, 'no season needed the player to add a car, so that was not tested');
 console.log(`Seasons: 6 made-up seasons checked, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
 
 // --- 3. The real sim ---------------------------------------------------------------------------
