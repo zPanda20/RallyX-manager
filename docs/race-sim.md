@@ -34,7 +34,7 @@ The calls the player will make in management mode are the same `RaceCalls`: joke
 
 Each car is on a route (the start spur, the main lap or the joker) at a centreline distance `s` and a lateral offset `d`, measured in metres to the right of the centreline.
 
-- **Racing line** (`src/sim/racingLine.ts`): for each route, the line that bends as little as the road allows: wide on the way in, clipping the apex, running out wide again. It minimises the summed squared bend of the line, each point sliding across the road between the edges (`EDGE_MARGIN` keeps the car off them). Small sideways nudges then keep whatever makes the lap quicker, which finds the apexes the smoothest line leaves room at. This takes about 0.3 to 0.4 s per track, once per page. A speed cap comes from the curvature of that line and the surface grip (asphalt 0.95, dirt 0.75), with a backward braking pass so cars brake before corners. Grip spent on turning isn't there for braking, so the braking eases off towards the apex. The line also finds the corners (entry, apex, exit, direction). Cars move across the road with the line (its `slope`), so they are on it at the apex instead of trailing behind it.
+- **Racing line** (`src/sim/racingLine.ts`): for each route, the line that bends as little as the road allows: wide on the way in, clipping the apex, running out wide again. It minimises the summed squared bend of the line, each point sliding across the road between the edges (`EDGE_MARGIN` keeps the car off them). Small sideways nudges then keep whatever makes the lap quicker, which finds the apexes the smoothest line leaves room at. This takes about 0.4 to 0.6 s per track, once per page. A speed cap comes from the curvature of that line and the surface grip (asphalt 0.95, dirt 0.75), with a backward braking pass so cars brake before corners. Grip spent on turning isn't there for braking, so the braking eases off towards the apex. The line also finds the corners (entry, apex, exit, direction). Cars move across the road with the line (its `slope`), so they are on it at the apex instead of trailing behind it.
 - **Pace:** the target speed is the line's cap, multiplied by:
   - the driver's pace for the current surface (a mix of `pace` with `tarmac` or `gravel`, spread by `paceSpread`)
   - a per-lap variation that is bigger for less consistent drivers (`lapVariation`)
@@ -56,6 +56,7 @@ Each car is on a route (the start spur, the main lap or the joker) at a centreli
   - *reactive* = when stuck behind someone or with clear air behind
 
   Every car takes it on the last lap at the latest. A car that never takes it gets `jokerMissPenalty` seconds. Cars going for the joker line up with the joker's own racing line before the split.
+- **Coming back from the joker:** the joker's line is worked out together with the first 150 m of lap after the merge, as one line (`buildJokerLines`). A car rejoins at the speed and in the place that suit the next corner, and is on the lap's own line by the end of that stretch. A joker lap costs about 4.6 s on Serra Alta, 4.3 s on Vall d'Or and 4.9 s on Hell-Lanke (it was 5.8, 5.3 and 7.9 s when the joker's line stopped at the merge).
 - **Pushed into the joker:** where the joker's road overlaps the lap's, at the split and the merge, there is no barrier between them. A car shoved past the edge of the lap at the split drives back if it can. Once it is over 2.5 m past the edge, or the roads part before it could get back, it is on the joker: that counts as its joker (`joker-in` with the note `forced`). A car that had already done its joker has to go round again (note `again`), which only costs time. In 15-car races this happens to one or two cars a race, nearly all on lap 1.
 - **Start and laps:** the grid is on the start spur, with pole on the inside of the first corner (`grid.poleSide`). Lights go out at `startHold`. Crossing the line the first time starts lap 1, and lap 1 is timed from lights out. After the last lap a car slows down and stays out of the way.
 
@@ -114,20 +115,20 @@ With real racing lines and drifting (`mistakeRate` 0.015, `offLinePenaltyInside`
 
 | Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target |
 |---|---|---|---|---|
-| **10 cars, 400 races** | | | | |
-| Overtakes per race (after the start) | 2.99 | 5.6 | 3.4 | 3–8 |
-| Races with a lead change | 69% | 70% | 74% | ≥ 40% |
-| Races with a notable incident | 96% | 98% | 88% | ≥ 70% |
-| Wins by under 1.5 s | 47% | 51% | 55% | about 50% |
-| Contacts per race | 4.9 | 5.2 | 4.4 | (not set) |
-| Spins per race | 1.0 | 0.7 | 0.6 | (not set) |
-| **15 cars, 200 races** | | | | |
-| Overtakes per race (after the start) | 10.7 | 18.1 | 12.2 | 3–8 (set for 10 cars) |
-| Races with a lead change | 64% | 66% | 70% | ≥ 40% |
-| Wins by under 1.5 s | 47% | 56% | 49% | about 50% |
+| **10 cars, 300 races** | | | | |
+| Overtakes per race (after the start) | 2.9 | 5.7 | 3.2 | 3–8 |
+| Races with a lead change | 67% | 68% | 70% | ≥ 40% |
+| Races with a notable incident | 95% | 98% | 90% | ≥ 70% |
+| Wins by under 1.5 s | 49% | 47% | 55% | about 50% |
+| Contacts per race | 4.4 | 5.8 | 4.3 | (not set) |
+| Spins per race | 1.0 | 0.6 | 0.7 | (not set) |
+| **15 cars, 130 races** | | | | |
+| Overtakes per race (after the start) | 7.1 | 18.7 | 10.2 | 3–8 (set for 10 cars) |
+| Races with a lead change | 62% | 65% | 62% | ≥ 40% |
+| Wins by under 1.5 s | 48% | 51% | 58% | about 50% |
 | Trapped cars | 0 | 0 | 0 | 0 |
 
-A lap alone on track takes about 46 s, 47.5 s and 42 s.
+A lap alone on track takes about 45.5 s, 47 s and 41.5 s.
 
 **Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
 

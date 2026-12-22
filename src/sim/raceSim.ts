@@ -23,7 +23,7 @@ import { ROAD_LIFT, type Track } from '../track/track';
 import type { TrackPath } from '../track/trackPath';
 import type { PathId } from '../track/trackTypes';
 import { CAR_LENGTH, CAR_WIDTH, PhysicsWorld } from './physics';
-import { BRAKE, GRIP, V_MAX, buildRacingLine, type RacingLine } from './racingLine';
+import { BRAKE, GRIP, V_MAX, buildJokerLines, buildRacingLine, type RacingLine, type RejoinLine } from './racingLine';
 import { createRng } from './rng';
 import {
   FLAG,
@@ -115,6 +115,8 @@ interface Car {
   yawRate: number;
   vx: number;
   vz: number;
+  /** Back on the lap from the joker, still easing onto the lap's line. */
+  rejoining: boolean;
   /** This step's commanded velocity and yaw rate (set by control). */
   cvx: number;
   cvz: number;
@@ -156,6 +158,8 @@ interface Car {
 export interface SimContext {
   track: Track;
   lines: Record<PathId, RacingLine>;
+  /** The lap's line for a car coming back from the joker, up to `length` m past the merge. */
+  rejoin: RejoinLine;
 }
 
 export interface SimOptions {
@@ -165,14 +169,9 @@ export interface SimOptions {
 
 /** Racing lines are the slow part of setup; build them once per track and reuse. */
 export function createSimContext(track: Track): SimContext {
-  return {
-    track,
-    lines: {
-      main: buildRacingLine(track, 'main'),
-      joker: buildRacingLine(track, 'joker'),
-      start: buildRacingLine(track, 'start'),
-    },
-  };
+  const main = buildRacingLine(track, 'main');
+  const { joker, rejoin } = buildJokerLines(track, main);
+  return { track, lines: { main, joker, start: buildRacingLine(track, 'start') }, rejoin };
 }
 
 /** Simulate a whole race. Call `initPhysics()` (once) before the first race. */
@@ -384,6 +383,7 @@ export class RaceSim {
         cvx: 0,
         cvz: 0,
         cw: 0,
+        rejoining: false,
         ghost: false,
         jamT: 0,
         phaseT: 0,
@@ -531,7 +531,7 @@ export class RaceSim {
   }
 
   private line(c: Car): RacingLine {
-    return this.ctx.lines[c.path];
+    return c.rejoining ? this.ctx.rejoin.line : this.ctx.lines[c.path];
   }
 
   private pathOf(c: Car): TrackPath {
@@ -933,9 +933,15 @@ export class RaceSim {
       proj = path.project(c.x, c.z, track.jokerIn.mainS, 20);
       c.s = proj.s;
       c.jokerDone = true;
+      c.rejoining = true;
       c.jokerChangeT = this.t;
       this.event('joker-out', [c.idx], this.positionOf(c.idx) + 1);
     } else if (c.path === 'main') {
+      if (c.rejoining) {
+        // The car can be a touch short of the merge when it changes route.
+        const past = (((proj.s - track.jokerIn.mainS + 20) % this.lapLen) + this.lapLen) % this.lapLen;
+        if (past > this.ctx.rejoin.length + 20) c.rejoining = false;
+      }
       const prev = c.s;
       let ds = proj.s - prev;
       if (ds < -this.lapLen / 2) ds += this.lapLen;

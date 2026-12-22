@@ -16,6 +16,20 @@ export const V_MAX = 44;
 /** Keep the line this far from the road edge (m). */
 const EDGE_MARGIN = 1.7;
 
+/** A stretch of road to find a line along: a route, or one route running on into another. */
+interface Road {
+  closed: boolean;
+  count: number;
+  xs: Float64Array;
+  zs: Float64Array;
+  txs: Float64Array;
+  tzs: Float64Array;
+  dirt: Uint8Array;
+  /** How far left and right of the centreline the line may go, per sample. */
+  lo: Float64Array;
+  hi: Float64Array;
+}
+
 export interface Corner {
   /** Centreline distances. */
   entry: number;
@@ -55,10 +69,10 @@ export interface RacingLine {
  * corner entry to exit.) Open routes are free to start and end anywhere on the
  * road.
  */
-function smoothLine(path: TrackPath, hw: number): Float64Array {
+function smoothLine(path: Road): Float64Array {
   const n = path.count;
   const closed = path.closed;
-  let d = new Float64Array(n);
+  let d = path.lo.map((lo, i) => Math.max(lo, Math.min(path.hi[i], 0)));
   for (const spacing of [16, 8, 4, 2, 1]) {
     // Stations: sample indices about `spacing` apart.
     const m = closed ? Math.round(n / spacing) : Math.round((n - 1) / spacing) + 1;
@@ -92,7 +106,7 @@ function smoothLine(path: TrackPath, hw: number): Float64Array {
         const i = at[j];
         const rx = -path.tzs[i];
         const rz = path.txs[i];
-        e[j] = Math.max(-hw, Math.min(hw, e[j] - (1.5 * (gx * rx + gz * rz)) / w));
+        e[j] = Math.max(path.lo[i], Math.min(path.hi[i], e[j] - (1.5 * (gx * rx + gz * rz)) / w));
         px[j] = path.xs[i] + rx * e[j];
         pz[j] = path.zs[i] + rz * e[j];
       }
@@ -112,38 +126,33 @@ function smoothLine(path: TrackPath, hw: number): Float64Array {
 }
 
 /** Half-widths (m) and first step (m) of the nudges that fine-tune the line. */
-const NUDGE_WIDTHS = [30, 16];
+const NUDGE_WIDTHS = [16, 30, 50];
 const NUDGE_STEP = 1.6;
 
 /**
- * The racing line for a route. Starts from the smoothest line, then nudges it
- * sideways a stretch at a time, keeping what makes the lap quicker: that finds
- * the apexes the smoothest line leaves room at.
+ * The quickest line along a road. Starts from the smoothest line, then nudges
+ * it sideways a stretch at a time, keeping what makes the run quicker: that
+ * finds the apexes the smoothest line leaves room at.
  */
-export function buildRacingLine(track: Track, pathId: PathId): RacingLine {
-  const path = track.paths[pathId];
-  const hw = path.width / 2 - EDGE_MARGIN;
-  const dirt = new Uint8Array(path.count);
-  for (let i = 0; i < path.count; i++) dirt[i] = track.surfaceAt(pathId, path.ss[i]) === 'dirt' ? 1 : 0;
-  let best = lineAlong(path, pathId, dirt, smoothLine(path, hw));
-  let bestT = estimateTime(best);
-  const n = path.count;
-  for (let step = NUDGE_STEP; step > 0.3; step /= 2) {
+function quickestLine(road: Road): Float64Array {
+  let best = smoothLine(road);
+  let bestT = timeAlong(road, best);
+  const n = road.count;
+  for (let step = NUDGE_STEP; step > 0.1; step /= 2) {
     for (const half of NUDGE_WIDTHS) {
-      // An open route's ends stay as they are: other roads carry on from there.
-      const margin = path.closed ? 0 : half;
+      // An open road's ends stay as they are: other roads carry on from there.
+      const margin = road.closed ? 0 : half;
       for (let c = margin; c < n - margin; c += half / 2) {
         for (const amount of [step, -step]) {
-          const d = best.d.slice();
+          const d = best.slice();
           for (let o = -half + 1; o < half; o++) {
             const i = (c + o + n) % n;
             const f = 1 - (o / half) * (o / half);
-            d[i] = Math.max(-hw, Math.min(hw, d[i] + amount * f * f));
+            d[i] = Math.max(road.lo[i], Math.min(road.hi[i], d[i] + amount * f * f));
           }
-          const line = lineAlong(path, pathId, dirt, d);
-          const t = estimateTime(line);
+          const t = timeAlong(road, d);
           if (t < bestT - 1e-3) {
-            best = line;
+            best = d;
             bestT = t;
             break;
           }
@@ -154,20 +163,89 @@ export function buildRacingLine(track: Track, pathId: PathId): RacingLine {
   return best;
 }
 
-/** Everything the sim needs to know about driving a line `d`. */
-function lineAlong(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64Array): RacingLine {
+/** A route as a road, with the line free to use all of its width up to the margin. */
+function roadOf(track: Track, pathId: PathId): Road {
+  const path = track.paths[pathId];
+  const { closed, count, xs, zs, txs, tzs } = path;
+  const hw = path.width / 2 - EDGE_MARGIN;
+  const dirt = new Uint8Array(count);
+  for (let i = 0; i < count; i++) dirt[i] = track.surfaceAt(pathId, path.ss[i]) === 'dirt' ? 1 : 0;
+  return { closed, count, xs, zs, txs, tzs, dirt, lo: new Float64Array(count).fill(-hw), hi: new Float64Array(count).fill(hw) };
+}
+
+/** The racing line for a route on its own. */
+export function buildRacingLine(track: Track, pathId: PathId): RacingLine {
+  const road = roadOf(track, pathId);
+  const d = quickestLine(road);
+  return finish(track.paths[pathId], pathId, road.dirt, d, speeds(road, d));
+}
+
+/** How far past the merge (m) a car from the joker has its own line, before it is on the lap's. */
+const REJOIN_LENGTH = 150;
+/** The last of that (samples) is the lap's line exactly. */
+const REJOIN_SETTLE = 10;
+
+/**
+ * The joker's line, and the line on the lap for a car coming back from it.
+ * They are one line, found along the joker and on into the lap: a car comes
+ * back at the speed and in the place that suit the next corner, rather than
+ * swerving onto the lap's line at the merge.
+ */
+export function buildJokerLines(track: Track, main: RacingLine): { joker: RacingLine; rejoin: RejoinLine } {
+  const a = roadOf(track, 'joker');
+  const b = roadOf(track, 'main');
+  const nj = a.count;
+  const from = main.path.indexAt(track.jokerIn.mainS) + 1;
+  const on = Array.from({ length: REJOIN_LENGTH }, (_, o) => (from + o) % b.count);
+  const join = (p: Float64Array, q: Float64Array) => Float64Array.from([...p, ...on.map((i) => q[i])]);
+  const road: Road = {
+    closed: false,
+    count: nj + REJOIN_LENGTH,
+    xs: join(a.xs, b.xs),
+    zs: join(a.zs, b.zs),
+    txs: join(a.txs, b.txs),
+    tzs: join(a.tzs, b.tzs),
+    dirt: Uint8Array.from([...a.dirt, ...on.map((i) => b.dirt[i])]),
+    lo: join(a.lo, b.lo),
+    hi: join(a.hi, b.hi),
+  };
+  for (let o = REJOIN_LENGTH - REJOIN_SETTLE; o < REJOIN_LENGTH; o++) road.lo[nj + o] = road.hi[nj + o] = main.d[on[o]];
+  const d = quickestLine(road);
+  const sp = speeds(road, d, main.vCap[on[REJOIN_LENGTH - 1]]);
+  const joker = finish(track.paths.joker, 'joker', a.dirt, d.slice(0, nj), { k: sp.k.slice(0, nj), vCap: sp.vCap.slice(0, nj) });
+
+  // The lap's line with that stretch put in.
+  const rd = main.d.slice();
+  const rk = main.k.slice();
+  const rv = main.vCap.slice();
+  on.forEach((i, o) => {
+    rd[i] = d[nj + o];
+    rk[i] = sp.k[nj + o];
+    rv[i] = sp.vCap[nj + o];
+  });
+  // Just before the merge, so that the slope at the merge comes out right.
+  for (let o = 1; o <= 3; o++) rd[(from - o + b.count) % b.count] = d[nj] - o * (d[nj + 1] - d[nj]);
+  return { joker, rejoin: { line: finish(main.path, 'main', b.dirt, rd, { k: rk, vCap: rv }), length: REJOIN_LENGTH } };
+}
+
+export interface RejoinLine {
+  line: RacingLine;
+  /** Use it up to this far past the merge (m). */
+  length: number;
+}
+
+/** Curvature and speed cap along a line. */
+function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Array; vCap: Float64Array } {
   const n = path.count;
-  const closed = path.closed;
+  const { closed, dirt } = path;
   const wrap = (i: number) => (closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
-  const nx = (i: number) => -path.tzs[i];
-  const nz = (i: number) => path.txs[i];
 
   // Line points, their spacing and curvature.
   const px = new Float64Array(n);
   const pz = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    px[i] = path.xs[i] + nx(i) * d[i];
-    pz[i] = path.zs[i] + nz(i) * d[i];
+    px[i] = path.xs[i] - path.tzs[i] * d[i];
+    pz[i] = path.zs[i] + path.txs[i] * d[i];
   }
   // Curvature of the circle through each point and its neighbours 4 samples away.
   const k = new Float64Array(n);
@@ -192,6 +270,7 @@ function lineAlong(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64
     const kk = Math.abs(k[i]);
     vCap[i] = Math.min(V_MAX, kk > 1e-4 ? Math.sqrt((mu * 9.81) / kk) : V_MAX);
   }
+  if (!closed) vCap[n - 1] = Math.min(vCap[n - 1], endSpeed);
   const passes = closed ? 2 : 1;
   for (let p = 0; p < passes; p++) {
     for (let j = n - 2 + (closed ? 1 : 0); j >= 0; j--) {
@@ -206,6 +285,15 @@ function lineAlong(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64
       vCap[i] = Math.min(vCap[i], Math.sqrt(D.sqr(vCap[next]) + 2 * brake * ds));
     }
   }
+
+  return { k, vCap };
+}
+
+/** Add what the sim needs besides the speeds: the corners, and how the line moves across the road. */
+function finish(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64Array, { k, vCap }: { k: Float64Array; vCap: Float64Array }): RacingLine {
+  const n = path.count;
+  const closed = path.closed;
+  const wrap = (i: number) => (closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
 
   // Corners: runs where the line is meaningfully curved.
   const corners: Corner[] = [];
@@ -244,9 +332,9 @@ function lineAlong(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64
   return { pathId, path, d, k, dirt, vCap, corners, slope };
 }
 
-/** Lap-time estimate for a route's line with a given top-speed and acceleration. */
-export function estimateTime(line: RacingLine, accel = 7): number {
-  const { path, vCap, d } = line;
+/** Time for a run along a line: from a flying start on a lap, from a standstill on an open road. */
+function timeAlong(path: Road, d: Float64Array, accel = 7): number {
+  const { vCap } = speeds(path, d);
   const n = path.count;
   let v = path.closed ? vCap[0] : 0;
   let t = 0;
