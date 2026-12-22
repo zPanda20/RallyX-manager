@@ -24,13 +24,13 @@ export interface Harbour {
   terrain(x: number, z: number, land: number): number;
 }
 
-export function readHarbour(tag: HarbourTag, centre: P2): Harbour {
-  const { shore } = tag;
+/** Metres inland from a shore line, negative out in the water. */
+export function inlandOf(shore: P2[], seaward: P2): (x: number, z: number) => number {
   // The water's outline: the shore, closed far out to sea.
-  const [ox, oz] = tag.seaward;
+  const [ox, oz] = seaward;
   const [first, last] = [shore[0], shore[shore.length - 1]];
   const outline: P2[] = [...shore, [last[0] + ox * 9000, last[1] + oz * 9000], [first[0] + ox * 9000, first[1] + oz * 9000]];
-  const inland = (x: number, z: number) => {
+  return (x, z) => {
     let best = Infinity;
     for (let i = 0; i + 1 < shore.length; i++) {
       const [ax, az] = shore[i];
@@ -45,6 +45,10 @@ export function readHarbour(tag: HarbourTag, centre: P2): Harbour {
     }
     return wet ? -best : best;
   };
+}
+
+export function readHarbour(tag: HarbourTag, centre: P2): Harbour {
+  const inland = inlandOf(tag.shore, tag.seaward);
   const quayWidth = (x: number, z: number) => 14 + Math.max(0, Math.hypot(x - centre[0], z - centre[1]) - 420) * 0.7;
   return {
     inland,
@@ -53,7 +57,8 @@ export function readHarbour(tag: HarbourTag, centre: P2): Harbour {
   };
 }
 
-export function buildHarbour(group: THREE.Group, tag: HarbourTag, h: Harbour, landY: number, centre: P2) {
+/** A sheet of water out to the horizon, left out where `dry` says there is land over it. */
+export function buildWater(group: THREE.Group, look: { level: number; colour: string; chop: number }, dry: (x: number, z: number) => boolean, centre: P2) {
   const [cx, cz] = centre;
   const water = new FlatBuilder();
   // Coarse, slightly uneven facets: they catch the light like a light chop, for almost no triangles.
@@ -61,21 +66,27 @@ export function buildHarbour(group: THREE.Group, tag: HarbourTag, h: Harbour, la
   const n = 36;
   const at = (i: number, j: number): V3 => {
     const [x, z] = [cx + (i - n) * cell + (hash2(i, j) - 0.5) * 40, cz + (j - n) * cell + (hash2(j, i + 7) - 0.5) * 40];
-    return [x, tag.level + (hash2(i + 3, j + 11) - 0.5) * 1.1, z];
+    return [x, look.level + (hash2(i + 3, j + 11) - 0.5) * look.chop, z];
   };
-  const base = new THREE.Color(tag.colour ?? '#4f8794');
+  const base = new THREE.Color(look.colour);
   for (let j = 0; j < n * 2; j++)
     for (let i = 0; i < n * 2; i++) {
       const x = cx + (i - n + 0.5) * cell;
       const z = cz + (j - n + 0.5) * cell;
-      if (h.inland(x, z) > h.quayWidth(x, z) + cell) continue; // under the city
+      if (dry(x, z)) continue;
       const tint = (k: number) => base.clone().offsetHSL(0, 0, (hash2(i * 2 + k, j + 31) - 0.5) * 0.05);
       water.tri(at(i, j), at(i, j + 1), at(i + 1, j), tint(0));
       water.tri(at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), tint(1));
     }
   const sea = new THREE.Mesh(water.build(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.32, metalness: 0.1 }));
-  sea.name = 'Harbour';
+  sea.name = 'Water';
   group.add(sea);
+}
+
+export function buildHarbour(group: THREE.Group, tag: HarbourTag, h: Harbour, landY: number, centre: P2) {
+  const [cx, cz] = centre;
+  // No water under the city.
+  buildWater(group, { level: tag.level, colour: tag.colour ?? '#4f8794', chop: 1.1 }, (x, z) => h.inland(x, z) > h.quayWidth(x, z) + 85, centre);
 
   // The quay: paving from the shore inland, a sea wall down to the water, a pale edge and a railing.
   const fb = new FlatBuilder();
