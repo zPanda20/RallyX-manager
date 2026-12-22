@@ -113,7 +113,6 @@ body.race [hidden] { display: none !important; }
 #map .ring { fill: none; }
 #map .onair .ring { fill: #0d1117; stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
 #map .out { opacity: 0.35; }
-#credit { position: absolute; right: 20px; bottom: 9px; font-size: 0.72rem; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 2px #000; }
 
 /* Controls: gone while nobody touches the mouse, like on TV. */
 #controls { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; width: max-content; display: flex; gap: 4px; align-items: center; padding: 6px;
