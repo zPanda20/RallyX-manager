@@ -1791,30 +1791,6 @@
       }
     },
     {
-      "id": "red-bull-tropical",
-      "image": "red-bull-tropical.png",
-      "team": "red-bull",
-      "oneOff": true,
-      "paint": "#ffc40c",
-      "paint2": "#0f7a4a",
-      "number": {
-        "plate": "#0F7A4A",
-        "color": "#ffffff"
-      }
-    },
-    {
-      "id": "red-bull-watermelon",
-      "image": "red-bull-watermelon.png",
-      "team": "red-bull",
-      "oneOff": true,
-      "paint": "#e8193c",
-      "paint2": "#0c6b3a",
-      "number": {
-        "plate": "#FFFFFF",
-        "color": "#0c6b3a"
-      }
-    },
-    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
