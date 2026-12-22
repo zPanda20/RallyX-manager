@@ -65,7 +65,7 @@ const focus = () => pickedCar ?? leader;
 let leader = 0;
 let leaderSince = 0;
 
-const overlays = new Overlays({
+const overlays = new Overlays(track, {
   pickCar(car) {
     pickedCar = pickedCar === car ? null : car;
     rig.snap();
@@ -102,20 +102,14 @@ function startNewRace() {
 
 // --- Controls --------------------------------------------------------------------------------------
 
-/** Wire a group of buttons where one is active, e.g. 1x / 2x / 4x. */
-function choice(attr: string, initial: string, pick: (value: string) => void): (value: string) => void {
-  const buttons = [...document.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`)];
-  const mark = (value: string) => buttons.forEach((b) => b.classList.toggle('active', b.dataset[attr] === value));
-  for (const b of buttons) {
-    b.onclick = () => {
-      pick(b.dataset[attr]!);
-      mark(b.dataset[attr]!);
-    };
-  }
-  mark(initial);
-  return mark;
+const speedButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-speed]')];
+function setSpeed(v: number) {
+  clock.speed = v;
+  for (const b of speedButtons) b.classList.toggle('active', Number(b.dataset.speed) === v);
 }
-choice('speed', String(clock.speed), (v) => (clock.speed = Number(v)));
+for (const b of speedButtons) b.onclick = () => setSpeed(Number(b.dataset.speed));
+setSpeed(clock.speed);
+
 type CamChoice = CamMode | 'tv';
 function setCam(c: CamChoice) {
   tv = c === 'tv';
@@ -125,8 +119,10 @@ function setCam(c: CamChoice) {
 }
 const firstCam: CamChoice = CAM_MODES.find((m) => m === params.get('cam')) ?? 'tv';
 setCam(firstCam);
-const markCam = choice('cam', firstCam, (v) => setCam(v as CamChoice));
-for (const m of CAM_MODES) document.querySelector<HTMLElement>(`[data-cam="${m}"]`)!.hidden = !rig.has(m);
+const camSelect = $<HTMLSelectElement>('cam');
+for (const o of [...camSelect.options]) if (o.value !== 'tv' && !rig.has(o.value as CamMode)) o.remove();
+camSelect.value = firstCam;
+camSelect.onchange = () => setCam(camSelect.value as CamChoice);
 
 function setPaused(p: boolean) {
   clock.paused = p;
@@ -137,7 +133,6 @@ $('play').onclick = () => setPaused(!clock.paused);
 
 function seek(t: number) {
   clock.seek(t);
-  overlays.hideResults();
 }
 $('restart').onclick = () => seek(0);
 $('skip').onclick = () => clock.skipToEnd();
@@ -156,6 +151,16 @@ if (pending) {
   };
   $('new-race').onclick = startNewRace;
 }
+
+// The controls fade out while the mouse is still.
+let idle = 0;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idle);
+  idle = window.setTimeout(() => document.body.classList.add('idle'), 3000);
+}
+for (const type of ['pointermove', 'pointerdown', 'keydown']) window.addEventListener(type, wake);
+wake();
 
 window.addEventListener('keydown', (e) => {
   if (e.key === ' ') setPaused(!clock.paused);
@@ -200,11 +205,12 @@ function step(dt: number, play: boolean) {
     rig.snap();
     director.reset();
     leaderSince = -Infinity;
+    overlays.jumped();
   }
   const passed = clock.advance(dt, play);
   field.update(tl, clock.t, passed);
   const car = aimCamera(dt);
-  overlays.update(clock.t, car);
+  overlays.update({ t: clock.t, dt, speed: clock.speed, car, picked: pickedCar });
   debug?.update(director, clock.t, clock.speed, pickedCar, session.setup.entries);
   renderer.render(scene, camera);
 }
@@ -232,7 +238,7 @@ const api = {
   setPaused,
   setCam(m: CamChoice, car: number | null = null) {
     setCam(m);
-    markCam(m);
+    camSelect.value = m;
     pickedCar = car;
   },
   /** Play `seconds` of race time in fixed 30 fps frames right now. */

@@ -1,0 +1,172 @@
+/* The broadcast graphics. Flat dark panels, white type; colour means something:
+   team colours, yellow for the joker, green for gained, red for trouble. */
+body.race {
+  --panel: rgba(13, 17, 23, 0.93);
+  --panel-2: rgba(30, 38, 49, 0.95);
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #ffffff;
+  --dim: #a9b4c0;
+  --brand: #e5342b;
+  --joker: #ffd21f;
+  --good: #3ddc84;
+  --bad: #ff6161;
+  --best: #c58bff;
+  height: 100vh; margin: 0; overflow: hidden; color: var(--text); user-select: none;
+  font-family: "Bahnschrift", "Roboto Condensed", "Avenir Next Condensed", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body.race [hidden] { display: none !important; }
+#view { display: block; width: 100vw; height: 100vh; }
+
+/* A team: colour bar and logo. White rows use the logo made for light backgrounds. */
+.mark { --size: 24px; display: inline-flex; align-items: center; gap: 4px; }
+.mark .bar { width: 4px; height: 18px; }
+.mark .stripe { width: 13px; height: 18px; }
+.mark .bar, .mark .stripe { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.logo { flex: none; width: var(--size); height: var(--size); background: var(--on-dark) center / contain no-repeat; }
+#tower li.onair .logo, #results tr.win .logo { background-image: var(--on-light); }
+#tower li.onair :is(.bar, .stripe), #results tr.win :is(.bar, .stripe) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+
+/* Race header and timing tower: one column, top left. */
+#timing { position: absolute; left: 20px; top: 18px; width: 262px; }
+#header { background: var(--panel); border-top: 4px solid var(--brand); }
+#titles { padding: 7px 12px 6px; }
+#event-name { color: var(--dim); font-size: 0.74rem; }
+#race-name { font-weight: 700; font-size: 1.02rem; line-height: 1.25; }
+#status { display: flex; align-items: center; height: 30px; background: var(--panel-2); font-size: 0.86rem; }
+#lap { padding: 0 12px; height: 100%; display: flex; align-items: center; font-weight: 700; text-transform: uppercase; background: #fff; color: #0d1117; }
+#lap.final { background: var(--brand); color: #fff; }
+#clock { padding: 0 12px; color: var(--dim); }
+#weather { margin-left: auto; padding-right: 10px; display: flex; align-items: center; gap: 5px; text-transform: capitalize; font-size: 0.8rem; }
+#weather svg { width: 20px; height: 20px; fill: #fff; }
+#weather .ray { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+#tower-head { display: flex; justify-content: flex-end; background: var(--panel); border-top: 1px solid var(--line); }
+#gap-mode { background: none; border: 0; color: var(--dim); font: inherit; font-size: 0.72rem; padding: 3px 10px; cursor: pointer; }
+#gap-mode:hover { color: #fff; }
+
+#tower { position: relative; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+#tower li { position: absolute; left: 0; right: 0; top: 0; height: 27px; cursor: pointer; background: var(--panel);
+  display: grid; grid-template-columns: 28px 34px 34px 1fr 30px 22px 60px; align-items: center; transition: transform 0.45s ease; }
+#tower.still li { transition: none; }
+#tower .pos { text-align: center; font-weight: 700; }
+#tower .num { text-align: center; color: var(--dim); font-size: 0.78rem; }
+#tower .code { font-weight: 700; letter-spacing: 0.04em; }
+#tower .moved { font-size: 0.7rem; color: var(--good); }
+#tower .moved.lost { color: var(--bad); }
+#tower .joker { width: 16px; height: 16px; line-height: 16px; text-align: center; font-size: 0.68rem; font-weight: 700; color: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+#tower .joker.done { background: var(--joker); color: #111; box-shadow: none; }
+#tower .joker.on { color: var(--joker); box-shadow: inset 0 0 0 2px var(--joker); animation: blink 0.7s steps(2, jump-none) infinite; }
+#tower .gap { text-align: right; padding-right: 10px; font-size: 0.82rem; }
+#tower li.mine { box-shadow: inset 3px 0 0 var(--brand); }
+#tower li.onair { background: #fff; color: #0d1117; }
+#tower li.onair .num { color: #45505c; }
+#tower li.onair .moved { color: #0a7d3e; }
+#tower li.onair .moved.lost { color: #c22121; }
+#tower li.onair .joker { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+#tower li.onair .joker.done { box-shadow: none; }
+#tower li.onair .joker.on { color: #111; background: var(--joker); }
+#tower li.picked .code::after { content: "●"; margin-left: 5px; font-size: 0.6rem; vertical-align: 2px; color: var(--brand); }
+#tower li.out { color: #7c8792; }
+#tower li.out .gap { color: var(--bad); }
+#tower li.up .pos { animation: up 1.6s; }
+#tower li.down .pos { animation: down 1.6s; }
+@keyframes blink { from { opacity: 1; } to { opacity: 0.35; } }
+@keyframes up { 0%, 60% { background: var(--good); color: #08130c; } }
+@keyframes down { 0%, 60% { background: var(--bad); color: #1a0505; } }
+
+/* Start lights and event pop-ups, top centre. */
+#lights { position: absolute; top: 18px; left: 50%; translate: -50% 0; padding: 12px 14px; display: flex; gap: 10px; background: var(--panel); visibility: hidden; }
+#lights.show { visibility: visible; }
+#lights span { width: 26px; height: 26px; border-radius: 50%; background: #34191b; }
+#lights span.on { background: #ff2323; }
+#popup { position: absolute; top: 18px; left: 50%; display: flex; height: 42px; white-space: nowrap; font-size: 1.12rem; pointer-events: none;
+  translate: -50% 0; clip-path: inset(0 100% 0 0); transition: clip-path 0.22s ease-out; }
+#popup.show { clip-path: inset(0); }
+#popup b { display: flex; align-items: center; padding: 0 16px; text-transform: uppercase; letter-spacing: 0.03em; background: #fff; color: #0d1117; }
+#popup span { display: flex; align-items: center; gap: 10px; padding: 0 18px 0 14px; background: var(--panel); font-weight: 600; }
+#popup span.mark { gap: 4px; padding: 0; background: none; --size: 30px; }
+#popup em { font-style: normal; color: var(--dim); }
+#popup.joker b { background: var(--joker); }
+#popup.alert b { background: var(--brand); color: #fff; }
+#popup.good b { background: var(--good); }
+
+/* Driver card, bottom left. */
+#name-card { position: absolute; left: 20px; bottom: 34px; height: 64px; display: flex; background: var(--panel); pointer-events: none;
+  clip-path: inset(0 100% 0 0); transition: clip-path 0.28s ease-out; }
+#name-card.show { clip-path: inset(0); }
+#name-card .plate { width: 74px; display: grid; place-items: center; }
+#name-card .plate span { min-width: 34px; padding: 1px 6px; text-align: center; font-size: 1.35rem; font-weight: 700; background: #fff; color: #0d1117; }
+#name-card .logo { --size: 52px; margin: 6px 0 6px 12px; }
+#name-card .who { display: flex; flex-direction: column; justify-content: center; padding: 0 22px 0 14px; }
+#name-card strong { font-size: 1.32rem; line-height: 1.2; }
+#name-card .who span { color: var(--dim); font-size: 0.86rem; }
+#name-card .place { width: 58px; display: grid; place-items: center; font-size: 1.3rem; font-weight: 700; background: var(--panel-2); }
+
+/* Track map, bottom right. */
+#map { position: absolute; right: 20px; bottom: 32px; width: 210px; pointer-events: none; }
+#map svg { display: block; width: 100%; max-height: 170px; overflow: visible; }
+#map .edge { stroke: rgba(13, 17, 23, 0.85); }
+#map .road { stroke: #fff; }
+#map .spur { stroke: rgba(255, 255, 255, 0.45); }
+#map .joker { stroke: var(--joker); }
+#map .line { stroke: var(--brand); }
+#map .ring { fill: none; }
+#map .onair .ring { fill: #0d1117; stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+#map .out { opacity: 0.35; }
+#credit { position: absolute; right: 20px; bottom: 9px; font-size: 0.72rem; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 2px #000; }
+
+/* Controls: gone while nobody touches the mouse, like on TV. */
+#controls { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; width: max-content; display: flex; gap: 4px; align-items: center; padding: 6px;
+  background: var(--panel); white-space: nowrap; transition: opacity 0.25s; z-index: 2; }
+body.idle #controls:not(:focus-within, :hover) { opacity: 0; }
+body.idle { cursor: none; }
+.race button, .race select { font: inherit; }
+#controls button, #controls select { height: 30px; padding: 0 10px; font-size: 0.84rem; border: 0; background: transparent; color: #dfe5eb; cursor: pointer; }
+#controls select { background: var(--panel-2); }
+#controls button:hover { background: var(--panel-2); }
+#controls button.active { background: #fff; color: #0d1117; }
+#controls button:focus-visible, #controls select:focus-visible, #results button:focus-visible, #gap-mode:focus-visible { outline: 2px solid var(--joker); outline-offset: 1px; }
+#controls .sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.2); margin: 0 4px; }
+#quick-race { display: contents; }
+
+/* Results. */
+#results { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6, 8, 12, 0.6); z-index: 3; }
+#results .card { background: rgba(13, 17, 23, 0.98); border-top: 4px solid var(--brand); width: min(900px, 94vw); max-height: 96vh; overflow: auto; }
+#results header { padding: 14px 22px 10px; }
+#results header span { color: var(--dim); font-size: 0.86rem; }
+#results h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+#results table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+#results th { padding: 5px 9px; text-align: left; color: var(--dim); font-weight: 500; font-size: 0.76rem; background: var(--panel-2); }
+#results td { padding: 6px 9px; border-bottom: 1px solid var(--line); }
+#results .pos { width: 34px; text-align: center; font-weight: 700; }
+#results .mark { --size: 26px; margin: -5px 0; vertical-align: middle; }
+#results .num, #results .team { color: var(--dim); }
+#results .driver { font-weight: 700; }
+#results .time, #results .best { text-align: right; }
+#results .time small { display: block; color: var(--bad); font-size: 0.7rem; }
+#results .best.fastest { color: var(--best); font-weight: 700; }
+#results td.moved { color: var(--good); }
+#results td.moved.lost { color: var(--bad); }
+#results tr.win td { background: #fff; color: #0d1117; }
+#results tr.win .num, #results tr.win .team { color: #45505c; }
+#results tr.win td.moved { color: #0a7d3e; }
+#results tr.win .best.fastest { color: #7a2fd0; }
+#results tr.mine .pos { box-shadow: inset 4px 0 0 var(--brand); }
+#results tr.out td { color: #7c8792; }
+#results footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 14px; }
+#results button { height: 38px; padding: 0 20px; border: 0; background: var(--panel-2); color: #fff; font-weight: 600; cursor: pointer; }
+#results button.primary { background: var(--brand); }
+#results button:hover { filter: brightness(1.15); }
+
+#loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.3rem; background: rgba(10, 12, 16, 0.6); z-index: 4; }
+
+/* Small windows: keep the picture clear. */
+@media (max-width: 1100px), (max-height: 640px) {
+  #timing { zoom: 0.85; }
+  #map { width: 150px; }
+  #name-card { zoom: 0.85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tower li, #popup, #name-card { transition: none; }
+  #tower .joker.on { animation: none; }
+}

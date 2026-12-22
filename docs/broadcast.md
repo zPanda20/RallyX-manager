@@ -14,7 +14,8 @@
 | `moments.ts`, `shotPlan.ts` | What is worth showing, and the running order made from it. |
 | `tuning.ts` | Every number that shapes the director. |
 | `directorDebug.ts` | The `?director=debug` panel. |
-| `overlays.ts`, `eventText.ts` | Tower, lap, clock, banners, ticker and result card, and their wording. |
+| `overlays.ts` | Puts the graphics together: `tower.ts`, `popups.ts`, `nameCard.ts`, `trackMap.ts`, `resultsCard.ts`, and `teamMark.ts` for the team colours and logos. |
+| `broadcast.css` | How all of it looks. |
 
 Everything on screen is a function of the clock's time `t`, so any part can jump to any moment.
 
@@ -94,3 +95,18 @@ A track can list its own in `cameras` in `tracks/<id>.json`. A kind that appears
 - `BATTLE_GAP` (`battles.ts`): what counts as a battle, in seconds.
 - `spotScore()` (`cameraSpots.ts`): what makes a good view. Cars coming at the camera, about 30 m away, that stay in sight for the next 2.4 s score best.
 - `REACH` (`cameraSpots.ts`): the furthest a fixed camera follows a car.
+
+## Graphics
+
+- **Header:** event, race, lap, clock and weather. The lap box turns red on the final lap.
+- **Timing tower:** position, team colours, number, code, places won or lost since the grid, joker and gap. The row in white is the car in the picture. A red edge marks the player's drivers. Click "Gap" to switch to the interval to the car ahead. Click a row to stay with that car.
+- **Joker box:** empty until the joker is used, blinking while the car is on it, solid yellow afterwards.
+- **Pop-ups:** one at a time. When several events overlap, the more important one wins (`rank` in `popups.ts`).
+- **Driver card:** appears for 4.5 s when the picture cuts to another car.
+- **Track map:** dots in team colours, a ring round the car in the picture, the joker in yellow.
+- **Results:** fastest lap in purple, places against the grid, penalties under the time.
+- **Controls** fade out after 3 s without mouse or keyboard.
+
+**Team logos** come from `liveries/logos/<teamId>-on-dark.svg` and `-on-light.svg`, and show in the tower, pop-ups, driver card and results. White rows use the light version. A team without a logo file gets a block of its colours instead (`teamMark.ts`).
+
+Colours mean something everywhere: team colours for cars, yellow for the joker, green for gained, red for trouble. They are variables at the top of `broadcast.css`.
