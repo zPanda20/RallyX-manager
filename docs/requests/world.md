@@ -5,3 +5,9 @@
 - **File(s):** `src/race/main.ts` (line 38: `Math.min(12, Number(params.get('cars') ?? 10))`)
 - **Need:** every track now has 15 grid boxes, so `race.html?cars=15` can work. Please cap at `track.def.grid.slots` instead of 12.
 - **Workaround meanwhile:** none needed; 15-car races are tested with `npm run race -- 7 --cars 15 --track track-02` and `npm run drama -- --cars 15`.
+
+## Say so when a car is forced into the joker   (status: open)
+- **To:** Broadcast
+- **File(s):** `src/broadcast/popups.ts` (`joker-in`)
+- **Need:** `joker-in` events can now have a note: `forced` (the car was pushed into the joker and has to take it) or `again` (it had already done its joker). The pop-up could read "Forced into the joker" instead of "Joker".
+- **Workaround meanwhile:** none needed; the pop-up says "Joker" as before.

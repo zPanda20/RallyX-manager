@@ -23,7 +23,7 @@ import { ROAD_LIFT, type Track } from '../track/track';
 import type { TrackPath } from '../track/trackPath';
 import type { PathId } from '../track/trackTypes';
 import { CAR_LENGTH, CAR_WIDTH, PhysicsWorld } from './physics';
-import { BRAKE, V_MAX, buildRacingLine, type RacingLine } from './racingLine';
+import { BRAKE, GRIP, V_MAX, buildJokerLines, buildRacingLine, type RacingLine, type RejoinLine } from './racingLine';
 import { createRng } from './rng';
 import {
   FLAG,
@@ -99,6 +99,15 @@ interface Car {
   // This step's targets, set by decide().
   vT: number;
   dT: number;
+  /** Sideways speed that keeps the car on its line as the line crosses the road, and how much of it is in use now. */
+  ffT: number;
+  ff: number;
+  /** Following the line (not passing, lining up for the joker or squeezed). */
+  follow: boolean;
+  /** 0..1: how much of ffT is used. Eases in when the car goes back to its line. */
+  ffW: number;
+  /** Another car is alongside (less room to hang the tail out). */
+  boxed: boolean;
   // Body (from physics) and visuals.
   x: number;
   z: number;
@@ -106,6 +115,8 @@ interface Car {
   yawRate: number;
   vx: number;
   vz: number;
+  /** Back on the lap from the joker, still easing onto the lap's line. */
+  rejoining: boolean;
   /** This step's commanded velocity and yaw rate (set by control). */
   cvx: number;
   cvz: number;
@@ -121,6 +132,9 @@ interface Car {
   i: number;
   cx: number;
   cz: number;
+  /** Drift angle: how far the body points into the corner from its direction of travel (rad, + = nose left). */
+  drift: number;
+  /** Wobbles on top of the drift (visual only). */
   slide: number;
   steer: number;
   scrapeT: number;
@@ -144,6 +158,8 @@ interface Car {
 export interface SimContext {
   track: Track;
   lines: Record<PathId, RacingLine>;
+  /** The lap's line for a car coming back from the joker, up to `length` m past the merge. */
+  rejoin: RejoinLine;
 }
 
 export interface SimOptions {
@@ -153,14 +169,9 @@ export interface SimOptions {
 
 /** Racing lines are the slow part of setup; build them once per track and reuse. */
 export function createSimContext(track: Track): SimContext {
-  return {
-    track,
-    lines: {
-      main: buildRacingLine(track, 'main'),
-      joker: buildRacingLine(track, 'joker'),
-      start: buildRacingLine(track, 'start'),
-    },
-  };
+  const main = buildRacingLine(track, 'main');
+  const { joker, rejoin } = buildJokerLines(track, main);
+  return { track, lines: { main, joker, start: buildRacingLine(track, 'start') }, rejoin };
 }
 
 /** Simulate a whole race. Call `initPhysics()` (once) before the first race. */
@@ -202,6 +213,35 @@ const angDiff = (a: number, b: number) => {
 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+/**
+ * A stretch where the joker's road overlaps the lap's: the split or the merge.
+ * There's no barrier between the two roads there.
+ */
+interface Mouth {
+  /** Distance along the lap from the junction to the point where the two roads part (m, >= 0). */
+  len: number;
+  /** Which side of the lap the joker is on: +1 right, -1 left. */
+  side: number;
+}
+
+/** Follow the joker away from the junction until its road is clear of the lap's. */
+function mouthOf(track: Track, end: 'out' | 'in'): Mouth {
+  const { main, joker } = track.paths;
+  const junction = end === 'out' ? track.jokerOut.mainS : track.jokerIn.mainS;
+  const apart = (main.width + joker.width) / 2;
+  let hint = junction;
+  for (let j = 0; j < joker.count; j++) {
+    const i = end === 'out' ? j : joker.count - 1 - j;
+    const p = main.project(joker.xs[i], joker.zs[i], hint, 8);
+    hint = p.s;
+    if (p.dist < apart) continue;
+    const L = main.length;
+    const len = end === 'out' ? p.s - junction : junction - p.s;
+    return { len: ((len % L) + L) % L, side: Math.sign(p.lateral) };
+  }
+  return { len: 0, side: 1 };
+}
+
 export class RaceSim {
   readonly ctx: SimContext;
   readonly setup: RaceSetup;
@@ -226,6 +266,9 @@ export class RaceSim {
   private leadCandidate = 0;
   private leadSince = 0;
   private readonly lapLen: number;
+  /** Where on the lap's road (m right of its centreline) the joker's line starts. */
+  private readonly jokerLineUp: number;
+  private readonly mouths: { out: Mouth; in: Mouth };
 
   constructor(ctx: SimContext, setup: RaceSetup, knobs: DramaKnobs, opts: SimOptions = {}) {
     this.ctx = ctx;
@@ -235,6 +278,9 @@ export class RaceSim {
     this.rng = createRng(setup.seed);
     this.startTime = knobs.startHold;
     this.lapLen = ctx.track.paths.main.length;
+    this.mouths = { out: mouthOf(ctx.track, 'out'), in: mouthOf(ctx.track, 'in') };
+    const j0 = ctx.track.paths.joker.pointAt(0, ctx.lines.joker.d[0]);
+    this.jokerLineUp = ctx.track.paths.main.project(j0[0], j0[1], ctx.track.jokerOut.mainS, 20).lateral;
     this.jumps = (ctx.track.def.jumps ?? []).map((j) => ({ path: j.path, s: j.s }));
     this.phys = new PhysicsWorld(SIM_DT);
     const slots = ctx.track.gridSlots();
@@ -323,6 +369,11 @@ export class RaceSim {
         spinRate: 0,
         vT: 0,
         dT: 0,
+        ffT: 0,
+        ff: 0,
+        follow: true,
+        ffW: 0,
+        boxed: false,
         x: slot.x,
         z: slot.z,
         yaw: D.atan2(slot.tx, slot.tz),
@@ -332,6 +383,7 @@ export class RaceSim {
         cvx: 0,
         cvz: 0,
         cw: 0,
+        rejoining: false,
         ghost: false,
         jamT: 0,
         phaseT: 0,
@@ -340,6 +392,7 @@ export class RaceSim {
         i: 0,
         cx: slot.x,
         cz: slot.z,
+        drift: 0,
         slide: 0,
         steer: 0,
         scrapeT: 0,
@@ -478,7 +531,7 @@ export class RaceSim {
   }
 
   private line(c: Car): RacingLine {
-    return this.ctx.lines[c.path];
+    return c.rejoining ? this.ctx.rejoin.line : this.ctx.lines[c.path];
   }
 
   private pathOf(c: Car): TrackPath {
@@ -536,11 +589,11 @@ export class RaceSim {
     const hw = path.width / 2 - 1.1;
     let vT = this.baseSpeed(c);
 
-    // Default lateral target: the line a little ahead.
-    const look = path.indexAt(c.s + Math.max(4, c.v * 0.35));
-    let dTarget = line.d[look];
+    // Default: on the line, moving across the road with it.
+    let dTarget = line.d[c.i];
+    let follow = true;
 
-    // Joker: decide on the approach, keep left before the split.
+    // Joker: decide on the approach, line up for the joker's own line before the split.
     const track = this.ctx.track;
     if (c.path === 'main' && !c.jokerDone && !c.finished && c.lap >= 1) {
       const toSplit = (((track.jokerOut.mainS - c.s) % this.lapLen) + this.lapLen) % this.lapLen;
@@ -548,7 +601,10 @@ export class RaceSim {
         c.jokerDecidedLap = c.lap;
         c.jokerLap = this.wantsJoker(c) ? c.lap : null;
       }
-      if (c.jokerLap === c.lap && toSplit < 90) dTarget = -2.5;
+      if (c.jokerLap === c.lap && toSplit < 90) {
+        dTarget = clamp(this.jokerLineUp, -hw, hw);
+        follow = false;
+      }
     }
 
     // Car ahead in my lane; cars alongside.
@@ -612,7 +668,10 @@ export class RaceSim {
           // Squeezed out (the other car covered that side): give up for now.
           c.passSide = 0;
           c.passTarget = -1;
-        } else dTarget = clamp(want, -hw, hw);
+        } else {
+          dTarget = clamp(want, -hw, hw);
+          follow = false;
+        }
       }
     } else if (ahead && aheadAlong < 20 && !c.finished && this.t > this.startTime + 1.5) {
       const r = c.entry.driver.ratings;
@@ -632,7 +691,7 @@ export class RaceSim {
     c.defendCooldown -= dt;
     if (c.defendTimer > 0) {
       c.defendTimer -= dt;
-      dTarget = clamp(line.d[look] + c.defendSide * 2.4, -hw, hw);
+      dTarget = clamp(line.d[c.i] + c.defendSide * 2.4, -hw, hw);
     } else if (behindClose && c.defendCooldown <= 0) {
       c.defendCooldown = 4;
       const r = c.entry.driver.ratings;
@@ -665,9 +724,16 @@ export class RaceSim {
       }
     } else c.stuckTimer = Math.max(0, c.stuckTimer - dt);
 
-    if (leftLimit <= rightLimit) dTarget = clamp(dTarget, leftLimit, rightLimit);
+    c.boxed = leftLimit > -Infinity || rightLimit < Infinity;
+    if (leftLimit <= rightLimit) {
+      const free = dTarget;
+      dTarget = clamp(dTarget, leftLimit, rightLimit);
+      if (dTarget !== free) follow = false;
+    }
     c.vT = Math.max(0, vT);
     c.dT = dTarget;
+    c.ffT = (line.slope[c.i] * c.v) / Math.max(0.3, 1 - path.ks[c.i] * c.d);
+    c.follow = follow;
   }
 
   private chooseSide(c: Car, across: number, hw: number): number {
@@ -737,10 +803,17 @@ export class RaceSim {
     }
 
     // Lateral.
-    const maxLat = Math.min(3.4, 0.13 * c.v + 0.2);
-    const want = clamp((dT - c.d) * 1.6, -maxLat, maxLat);
-    const dd = want - c.dDot;
-    if (!c.air && !held) c.dDot += clamp(dd, -7 * dt, 7 * dt);
+    if (!c.air && !held) {
+      c.ffW = c.follow ? Math.min(1, c.ffW + 2.5 * dt) : Math.max(0, c.ffW - 5 * dt);
+      const ffStep = clamp(c.ffT * c.ffW - c.ff, -45 * dt, 45 * dt);
+      c.ff += ffStep;
+      const maxLat = Math.min(3.4, 0.13 * c.v + 0.2);
+      const want = c.ff + clamp((dT - c.d) * 1.6, -maxLat, maxLat);
+      // Tyres hold a shove back harder than a driver moves over.
+      const maxStep = (c.dDot * (want - c.dDot) < 0 ? 10 : 7) * dt + Math.abs(ffStep);
+      c.dDot += clamp(want - c.dDot, -maxStep, maxStep);
+      c.drift += (this.driftTarget(c) - c.drift) * Math.min(1, dt / 0.22);
+    }
 
     // World velocity: speed v along the route's direction half a step ahead
     // (which follows the arc), plus the lateral move. At an offset inside a
@@ -752,8 +825,29 @@ export class RaceSim {
     const vx = q.tx * c.v - q.tz * c.dDot;
     const vz = q.tz * c.v + q.tx * c.dDot;
     const heading = c.v > 0.5 ? D.atan2(vx, vz) : D.atan2(c.tx, c.tz);
-    const yawRate = clamp(angDiff(heading, c.yaw) / (dt * 4), -6, 6);
+    const yawRate = clamp(angDiff(heading + c.drift, c.yaw) / (dt * 4), -6, 6);
     this.command(c, vx, vz, yawRate);
+  }
+
+  /**
+   * The drift angle the car is aiming for: a little in fast corners (more on
+   * the dirt), and a proper slide with the tail out through tight ones, most of
+   * all hairpins. It starts before the turn-in, so the car is already rotating
+   * when it gets there. Less with a car alongside.
+   */
+  private driftTarget(c: Car): number {
+    if (c.v < 4) return 0;
+    const line = this.line(c);
+    const i = line.path.indexAt(c.s + c.v * 0.3);
+    const k = line.k[i];
+    const ak = Math.abs(k);
+    const dirt = line.dirt[i] === 1;
+    const load = clamp((c.v * c.v * ak) / (GRIP[dirt ? 'dirt' : 'asphalt'] * G * 0.8), 0, 1);
+    const tight = clamp((ak - 1 / 30) / (1 / 14 - 1 / 30), 0, 1);
+    const fast = dirt ? this.k.dirtSlide : 0.08;
+    const full = Math.max(fast, this.k.hairpinDrift * (dirt ? 1.1 : 1) * (0.85 + (c.aggr / 100) * 0.3));
+    // Right of travel is a smaller yaw, so a right-hander (k > 0) drifts to the negative side.
+    return -Math.sign(k) * load * load * (fast + (full - fast) * tight) * (c.boxed ? 0.6 : 1);
   }
 
   private controlSpin(c: Car, dt: number) {
@@ -811,6 +905,9 @@ export class RaceSim {
     c.state = 'spin';
     c.stateT = 0;
     c.spinRate = rate;
+    c.drift = 0;
+    c.ff = 0;
+    c.ffW = 0;
     c.passSide = 0;
     c.passTarget = -1;
     c.mistakeTimer = 0;
@@ -836,9 +933,15 @@ export class RaceSim {
       proj = path.project(c.x, c.z, track.jokerIn.mainS, 20);
       c.s = proj.s;
       c.jokerDone = true;
+      c.rejoining = true;
       c.jokerChangeT = this.t;
       this.event('joker-out', [c.idx], this.positionOf(c.idx) + 1);
     } else if (c.path === 'main') {
+      if (c.rejoining) {
+        // The car can be a touch short of the merge when it changes route.
+        const past = (((proj.s - track.jokerIn.mainS + 20) % this.lapLen) + this.lapLen) % this.lapLen;
+        if (past > this.ctx.rejoin.length + 20) c.rejoining = false;
+      }
       const prev = c.s;
       let ds = proj.s - prev;
       if (ds < -this.lapLen / 2) ds += this.lapLen;
@@ -854,13 +957,8 @@ export class RaceSim {
       }
       const out = track.jokerOut.mainS;
       if (ds > 0 && !c.finished && !c.jokerDone && c.jokerLap === c.lap && prev < out && prev + ds >= out && c.state === 'drive') {
-        c.path = 'joker';
+        proj = this.enterJoker(c);
         path = this.pathOf(c);
-        proj = path.project(c.x, c.z, 0, 20);
-        c.s = proj.s;
-        c.jokerTakenLap = c.lap;
-        c.jokerChangeT = this.t;
-        this.event('joker-in', [c.idx], c.lap);
       } else if (ds > 0 && c.state === 'drive') {
         // Corner entries: chance of a mistake.
         const main = this.ctx.lines.main;
@@ -872,6 +970,10 @@ export class RaceSim {
         }
       }
     } else c.s = proj.s;
+    if (this.pushedIntoJoker(c, proj.lateral)) {
+      proj = this.enterJoker(c, c.jokerDone ? 'again' : 'forced');
+      path = this.pathOf(c);
+    }
     c.d = proj.lateral;
     const p = path.sample(c.s);
     c.tx = p.tx;
@@ -899,21 +1001,27 @@ export class RaceSim {
 
     // Road edges: barriers stop the car going wider, with a scrape.
     const hwHard = path.width / 2 - 0.75;
-    if (Math.abs(c.d) > hwHard && c.state !== 'retired') {
-      const side = Math.sign(c.d);
-      const outward = side * (c.vx * -c.tz + c.vz * c.tx);
-      const nd = side * hwHard;
-      const nx = p.x - p.tz * nd;
-      const nz = p.z + p.tx * nd;
-      c.x = nx;
-      c.z = nz;
-      c.d = nd;
+    const mouth = Math.abs(c.d) > hwHard ? this.jokerRoadAt(c) : null;
+    if (Math.abs(c.d) > hwHard && c.state !== 'retired' && !(mouth && mouth.over <= 0)) {
+      // The nearest edge: this road's, or the joker's where the two overlap.
+      const useJoker = mouth !== null && mouth.over < Math.abs(c.d) - hwHard;
+      const e = useJoker ? track.paths.joker.sample(mouth.s) : p;
+      const side = Math.sign(useJoker ? mouth.lateral : c.d);
+      const nd = side * (useJoker ? track.paths.joker.width / 2 - 0.75 : hwHard);
+      const outward = side * (c.vx * -e.tz + c.vz * e.tx);
+      // Straight back towards the centreline point it is beside. Using the smoothed
+      // normal instead would shift it along the route, which on the inside of a
+      // hairpin can undo a whole step's progress and pin the car there.
+      const back = nd / (useJoker ? mouth.lateral : c.d);
+      c.x = e.x + (c.x - e.x) * back;
+      c.z = e.z + (c.z - e.z) * back;
+      c.d = useJoker ? (c.x - p.x) * -p.tz + (c.z - p.z) * p.tx : nd;
       if (outward > 0) {
         c.dDot = c.state === 'drive' ? -side * 0.3 : c.dDot;
         if (!c.onWall) c.v *= 1 - Math.min(0.25, 0.03 * outward);
         else c.v = Math.max(0, c.v - 1.5 * dt);
-        c.vx -= -c.tz * side * outward;
-        c.vz -= c.tx * side * outward;
+        c.vx -= -e.tz * side * outward;
+        c.vz -= e.tx * side * outward;
         if (outward > 1.5) c.scrapeT = 0.35;
         if (c.state === 'spin' && !c.onWall) c.spinRate *= 0.7;
       }
@@ -922,6 +1030,57 @@ export class RaceSim {
 
     this.vertical(c, dt);
     this.updateProgress(c);
+  }
+
+  /** Put a car on the joker route. note: 'forced' when it was shoved there, 'again' when it had already done its joker. */
+  private enterJoker(c: Car, note?: 'forced' | 'again') {
+    const proj = this.ctx.track.paths.joker.project(c.x, c.z, Math.max(0, c.s - this.ctx.track.jokerOut.mainS), 25);
+    c.path = 'joker';
+    c.s = proj.s;
+    c.jokerLap = c.lap;
+    c.jokerTakenLap ??= c.lap;
+    c.jokerChangeT = this.t;
+    if (note) c.passSide = 0;
+    this.event('joker-in', [c.idx], c.lap, note);
+    return proj;
+  }
+
+  /**
+   * Has a car on the lap been pushed so far into the joker's entrance that it
+   * can't get back? Then it has to take the joker. It is too far when it is a
+   * couple of metres past the edge of the lap, or when the roads part before it
+   * could move back across.
+   */
+  private pushedIntoJoker(c: Car, d: number): boolean {
+    if (c.path !== 'main' || c.finished || c.state === 'retired' || c.lap < 1) return false;
+    const { out } = this.mouths;
+    const over = d * out.side - (this.pathOf(c).width / 2 - 0.75);
+    if (over <= 0) return false;
+    const past = c.s - this.ctx.track.jokerOut.mainS;
+    if (past < 0 || past > out.len + 2) return false;
+    const joker = this.ctx.track.paths.joker;
+    if (joker.project(c.x, c.z, past, 25).dist > joker.width / 2 + 1) return false;
+    return over > 2.5 || over / 2.5 > (out.len - past) / Math.max(4, c.v);
+  }
+
+  /**
+   * For a car on the lap beside the joker's split or merge: where it is on the
+   * joker's road, and how far past that road's edge (`over`, negative on the
+   * road). The two roads are one there, with no barrier between them.
+   */
+  private jokerRoadAt(c: Car): { s: number; lateral: number; over: number } | null {
+    if (c.path !== 'main') return null;
+    const track = this.ctx.track;
+    const joker = track.paths.joker;
+    const { out, in: back } = this.mouths;
+    const past = c.s - track.jokerOut.mainS;
+    const before = track.jokerIn.mainS - c.s;
+    let hint: number;
+    if (past >= 0 && past <= out.len + 2 && c.d * out.side > 0) hint = past;
+    else if (before >= 0 && before <= back.len + 2 && c.d * back.side > 0) hint = joker.length - before;
+    else return null;
+    const q = joker.project(c.x, c.z, hint, 25);
+    return { s: q.s, lateral: q.lateral, over: q.dist - (joker.width / 2 - 0.75) };
   }
 
   /** Is the car on the run-up to (or over) one of the track's jumps? Only there can it fly. */
@@ -1005,18 +1164,16 @@ export class RaceSim {
     c.roll += (rollT - c.roll) * Math.min(1, dt / 0.12);
 
     if (c.state !== 'drive') return;
-    // Slide into corners (more on dirt), wobble when unsettled, steering with countersteer.
-    const line = this.line(c);
-    const kl = line.k[c.i];
-    const dirt = line.dirt[c.i] === 1;
-    const latAcc = c.v * c.v * Math.abs(kl);
-    let slideT = clamp((latAcc - 5) / 8, 0, 1) * (dirt ? this.k.dirtSlide : 0.1) * Math.sign(kl);
+    // On top of the drift: understeer in a mistake, wobbles when unsettled. The
+    // front wheels steer into the corner, and against the slide.
+    const kl = this.line(c).k[c.i];
+    let slideT = 0;
     if (c.mistakeTimer > 0) slideT += c.mistakeDir * -0.25;
     if (c.unsettleT > 0) slideT += D.sin(this.t * 11) * 0.18 * c.unsettleT;
     if (c.puncture) slideT += D.sin(this.t * 7.3) * 0.04;
     c.slide += (slideT - c.slide) * Math.min(1, dt / 0.3);
     const yawFromLat = D.atan2(c.dDot, Math.max(2, c.v));
-    c.steer = clamp(-D.atan(WHEELBASE * kl) - yawFromLat * 0.6 + c.slide * 1.1, -0.55, 0.55);
+    c.steer = clamp(-D.atan(WHEELBASE * kl) - yawFromLat * 0.6 - (c.drift + c.slide) * 1.1, -0.55, 0.55);
   }
 
   private land(c: Car, impact: number) {
@@ -1318,13 +1475,14 @@ export class RaceSim {
       const dirt = this.isDirt(c);
       if (dirt) flags |= FLAG.dirt;
       const sp = D.hypot(c.vx, c.vz);
-      if ((c.wheelspinT > 0 && this.t > this.startTime && sp > 0.2) || (!dirt && sp > 6 && (Math.abs(c.slide) > 0.09 || c.state === 'spin'))) flags |= FLAG.tyreSmoke;
+      const slide = c.state === 'drive' ? c.drift + c.slide : c.slide;
+      if ((c.wheelspinT > 0 && this.t > this.startTime && sp > 0.2) || (!dirt && sp > 6 && (Math.abs(slide) > 0.12 || c.state === 'spin'))) flags |= FLAG.tyreSmoke;
       if (c.scrapeT > 0) flags |= FLAG.scrape;
       if (c.landedT > 0) flags |= FLAG.landed;
       let smoke = c.damage > 2 ? Math.min(0.6, (c.damage - 2) / 8) : 0;
       if (c.engine) smoke = Math.max(smoke, 0.85);
       // Same order as F.
-      this.frames.push(c.x, c.y - c.comp * 0.5, c.z, yaw, sp, c.steer, spinning ? 0 : c.slide, c.progress, c.lap, flags, c.pitch, c.roll, smoke);
+      this.frames.push(c.x, c.y - c.comp * 0.5, c.z, yaw, sp, c.steer, spinning ? 0 : slide, c.progress, c.lap, flags, c.pitch, c.roll, smoke);
     }
   }
 
