@@ -10,8 +10,8 @@ import type { TrackPath } from '../track/trackPath';
 import type { PathId, SurfaceType } from '../track/trackTypes';
 import * as D from './dmath';
 
-export const GRIP: Record<SurfaceType, number> = { asphalt: 0.95, dirt: 0.75 };
-export const BRAKE: Record<SurfaceType, number> = { asphalt: 10.5, dirt: 8.5 };
+export const GRIP: Record<SurfaceType, number> = { asphalt: 0.95, dirt: 0.75, ice: 0.45 };
+export const BRAKE: Record<SurfaceType, number> = { asphalt: 10.5, dirt: 8.5, ice: 5 };
 export const V_MAX = 44;
 /** Keep the line this far from the road edge (m). */
 const EDGE_MARGIN = 1.7;
@@ -24,7 +24,9 @@ interface Road {
   zs: Float64Array;
   txs: Float64Array;
   tzs: Float64Array;
+  /** 1 on dirt, and on ice too: both are loose. */
   dirt: Uint8Array;
+  ice: Uint8Array;
   /** How far left and right of the centreline the line may go, per sample. */
   lo: Float64Array;
   hi: Float64Array;
@@ -48,8 +50,10 @@ export interface RacingLine {
   d: Float64Array;
   /** Curvature of the line itself per sample (1/m, + = right). */
   k: Float64Array;
-  /** Surface per sample. */
+  /** Surface per sample: 1 on dirt, and on ice too (both are loose). */
   dirt: Uint8Array;
+  /** 1 on ice. */
+  ice: Uint8Array;
   /** Speed cap per sample (m/s): cornering limit, with braking zones before corners. */
   vCap: Float64Array;
   corners: Corner[];
@@ -169,15 +173,20 @@ function roadOf(track: Track, pathId: PathId): Road {
   const { closed, count, xs, zs, txs, tzs } = path;
   const hw = path.width / 2 - EDGE_MARGIN;
   const dirt = new Uint8Array(count);
-  for (let i = 0; i < count; i++) dirt[i] = track.surfaceAt(pathId, path.ss[i]) === 'dirt' ? 1 : 0;
-  return { closed, count, xs, zs, txs, tzs, dirt, lo: new Float64Array(count).fill(-hw), hi: new Float64Array(count).fill(hw) };
+  const ice = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const surface = track.surfaceAt(pathId, path.ss[i]);
+    dirt[i] = surface === 'asphalt' ? 0 : 1;
+    ice[i] = surface === 'ice' ? 1 : 0;
+  }
+  return { closed, count, xs, zs, txs, tzs, dirt, ice, lo: new Float64Array(count).fill(-hw), hi: new Float64Array(count).fill(hw) };
 }
 
 /** The racing line for a route on its own. */
 export function buildRacingLine(track: Track, pathId: PathId): RacingLine {
   const road = roadOf(track, pathId);
   const d = quickestLine(road);
-  return finish(track.paths[pathId], pathId, road.dirt, d, speeds(road, d));
+  return finish(track.paths[pathId], pathId, road, d, speeds(road, d));
 }
 
 /** How far past the merge (m) a car from the joker has its own line, before it is on the lap's. */
@@ -206,13 +215,14 @@ export function buildJokerLines(track: Track, main: RacingLine): { joker: Racing
     txs: join(a.txs, b.txs),
     tzs: join(a.tzs, b.tzs),
     dirt: Uint8Array.from([...a.dirt, ...on.map((i) => b.dirt[i])]),
+    ice: Uint8Array.from([...a.ice, ...on.map((i) => b.ice[i])]),
     lo: join(a.lo, b.lo),
     hi: join(a.hi, b.hi),
   };
   for (let o = REJOIN_LENGTH - REJOIN_SETTLE; o < REJOIN_LENGTH; o++) road.lo[nj + o] = road.hi[nj + o] = main.d[on[o]];
   const d = quickestLine(road);
   const sp = speeds(road, d, main.vCap[on[REJOIN_LENGTH - 1]]);
-  const joker = finish(track.paths.joker, 'joker', a.dirt, d.slice(0, nj), { k: sp.k.slice(0, nj), vCap: sp.vCap.slice(0, nj) });
+  const joker = finish(track.paths.joker, 'joker', a, d.slice(0, nj), { k: sp.k.slice(0, nj), vCap: sp.vCap.slice(0, nj) });
 
   // The lap's line with that stretch put in.
   const rd = main.d.slice();
@@ -225,7 +235,7 @@ export function buildJokerLines(track: Track, main: RacingLine): { joker: Racing
   });
   // Just before the merge, so that the slope at the merge comes out right.
   for (let o = 1; o <= 3; o++) rd[(from - o + b.count) % b.count] = d[nj] - o * (d[nj + 1] - d[nj]);
-  return { joker, rejoin: { line: finish(main.path, 'main', b.dirt, rd, { k: rk, vCap: rv }), length: REJOIN_LENGTH } };
+  return { joker, rejoin: { line: finish(main.path, 'main', b, rd, { k: rk, vCap: rv }), length: REJOIN_LENGTH } };
 }
 
 export interface RejoinLine {
@@ -237,7 +247,8 @@ export interface RejoinLine {
 /** Curvature and speed cap along a line. */
 function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Array; vCap: Float64Array } {
   const n = path.count;
-  const { closed, dirt } = path;
+  const { closed } = path;
+  const surface = (i: number): SurfaceType => (path.ice[i] ? 'ice' : path.dirt[i] ? 'dirt' : 'asphalt');
   const wrap = (i: number) => (closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
 
   // Line points, their spacing and curvature.
@@ -266,7 +277,7 @@ function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Arra
   // Speed cap: cornering limit, then a backward braking pass.
   const vCap = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const mu = dirt[i] ? GRIP.dirt : GRIP.asphalt;
+    const mu = GRIP[surface(i)];
     const kk = Math.abs(k[i]);
     vCap[i] = Math.min(V_MAX, kk > 1e-4 ? Math.sqrt((mu * 9.81) / kk) : V_MAX);
   }
@@ -279,9 +290,9 @@ function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Arra
       if (!closed && i === n - 1) continue;
       const ds = D.hypot(px[next] - px[i], pz[next] - pz[i]);
       // Trail braking: grip spent on turning isn't there for slowing down.
-      const mu = dirt[i] ? GRIP.dirt : GRIP.asphalt;
+      const mu = GRIP[surface(i)];
       const turning = Math.min(1, (D.sqr(vCap[next]) * Math.abs(k[i])) / (mu * 9.81));
-      const brake = (dirt[i] ? BRAKE.dirt : BRAKE.asphalt) * Math.max(0.3, Math.sqrt(1 - turning * turning));
+      const brake = BRAKE[surface(i)] * Math.max(0.3, Math.sqrt(1 - turning * turning));
       vCap[i] = Math.min(vCap[i], Math.sqrt(D.sqr(vCap[next]) + 2 * brake * ds));
     }
   }
@@ -290,7 +301,7 @@ function speeds(path: Road, d: Float64Array, endSpeed = V_MAX): { k: Float64Arra
 }
 
 /** Add what the sim needs besides the speeds: the corners, and how the line moves across the road. */
-function finish(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64Array, { k, vCap }: { k: Float64Array; vCap: Float64Array }): RacingLine {
+function finish(path: TrackPath, pathId: PathId, { dirt, ice }: Pick<Road, 'dirt' | 'ice'>, d: Float64Array, { k, vCap }: { k: Float64Array; vCap: Float64Array }): RacingLine {
   const n = path.count;
   const closed = path.closed;
   const wrap = (i: number) => (closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
@@ -329,7 +340,7 @@ function finish(path: TrackPath, pathId: PathId, dirt: Uint8Array, d: Float64Arr
     slope[i] = (d[b] - d[a]) / (closed ? 4 * (path.length / n) : path.ss[b] - path.ss[a]);
   }
 
-  return { pathId, path, d, k, dirt, vCap, corners, slope };
+  return { pathId, path, d, k, dirt, ice, vCap, corners, slope };
 }
 
 /** Time for a run along a line: from a flying start on a lap, from a standstill on an open road. */

@@ -17,6 +17,7 @@ import { angolaFlags, baobabs, beachBoats, jango, parasols } from './luanda';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import { ferrisWheel } from './hongkong';
 import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
+import { icelandLandmark } from './iceland';
 import { outbackLandmarks } from './outback';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
@@ -132,6 +133,7 @@ export function buildLandmarks(
     }
     if (l.style === 'turkiye-hill') for (let u = 0; u <= l.length; u += 10) clear.push({ x: site.at(u, -12)[0], z: site.at(u, -12)[1], r: 20 });
     if (outback(l, site, depth, ground, rng)) return;
+    if (icelandLandmark(l, site, depth, ground, ctx)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);
