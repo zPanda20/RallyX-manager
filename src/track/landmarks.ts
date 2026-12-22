@@ -1,0 +1,495 @@
+/**
+ * Hand-described landmarks for tracks based on a real place (the old pits,
+ * grandstands on scaffolding, timbered houses, tyre barriers, painted kerbs).
+ * Render only: the race sim never sees any of this. The tags are read in
+ * scenery.ts; a track without them is built exactly as before.
+ *
+ * Buildings stand in a frame: `x, z` is one end of the front, `dirX, dirZ` the
+ * way the front runs. In the code `u` is metres along the front and `v` metres
+ * back from it, to the right of that direction.
+ */
+import * as THREE from 'three';
+import { createRng, hash2 } from '../sim/rng';
+import { FlatBuilder } from './flatBuilder';
+import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
+import type { TrackPath } from './trackPath';
+
+type V3 = [number, number, number];
+
+export interface CrowdSpot {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+
+export interface LandmarkContext {
+  groundAt(x: number, z: number): number;
+  pathById(id: string): TrackPath | undefined;
+  /** Distance to the nearest drivable road's edge. */
+  drivableDist(x: number, z: number): number;
+  mat: THREE.Material;
+}
+
+const RED = '#c4262b';
+const YELLOW = '#f3bd12';
+const STEEL = '#dc3036';
+const GLASS = '#4a6070';
+const DARK = '#25272b';
+const WHITE = '#efefeb';
+const CONCRETE = '#bdbab2';
+const CONCRETE_TOP = '#d8d5cd';
+
+/** A place to build in: plan position, direction along the front, and which way is back. */
+class Site {
+  readonly yaw: number;
+  constructor(
+    readonly f: Frame,
+    readonly fb: FlatBuilder,
+  ) {
+    this.yaw = Math.atan2(f.dirX, f.dirZ);
+  }
+  at(u: number, v: number): [number, number] {
+    const { x, z, dirX, dirZ } = this.f;
+    return [x + dirX * u - dirZ * v, z + dirZ * u + dirX * v];
+  }
+  /** A box centred on (u, v), `du` long and `dv` deep, its bottom at height y. */
+  box(u: number, v: number, y: number, du: number, dv: number, h: number, colour: string, top?: string) {
+    const [x, z] = this.at(u, v);
+    this.fb.box(x, y, z, this.yaw, dv, h, du, colour, top);
+  }
+  p(u: number, v: number, y: number): V3 {
+    const [x, z] = this.at(u, v);
+    return [x, y, z];
+  }
+  /** A straight steel member between two points. */
+  beam(u0: number, v0: number, y0: number, u1: number, v1: number, y1: number, t: number, colour: string) {
+    const [ax, az] = this.at(u0, v0);
+    const [bx, bz] = this.at(u1, v1);
+    this.fb.wall(ax, az, y0, bx, bz, y1, t, t, colour, colour, 0);
+  }
+  /** Four-sided roof over a rectangle: `ridge` is the ridge's length (0 = a pyramid). */
+  hipRoof(u0: number, u1: number, v0: number, v1: number, y: number, h: number, ridge: number, colour: string) {
+    const um = (u0 + u1) / 2;
+    const vm = (v0 + v1) / 2;
+    const a = this.p(um - ridge / 2, vm, y + h);
+    const b = this.p(um + ridge / 2, vm, y + h);
+    const [c00, c10, c11, c01] = [this.p(u0, v0, y), this.p(u1, v0, y), this.p(u1, v1, y), this.p(u0, v1, y)];
+    this.fb.quad(c00, c10, b, a, colour);
+    this.fb.tri(c10, c11, b, colour);
+    this.fb.quad(c11, c01, a, b, colour);
+    this.fb.tri(c01, c00, a, colour);
+  }
+}
+
+/** Build every landmark, barrier and kerb. Spectators are added to `crowd`; returns circles to keep trees out of. */
+export function buildLandmarks(
+  group: THREE.Group,
+  tags: { landmarks: Landmark[]; barriers: Barrier[]; kerbs: KerbRun[] },
+  ctx: LandmarkContext,
+  crowd: CrowdSpot[],
+): { x: number; z: number; r: number }[] {
+  const clear: { x: number; z: number; r: number }[] = [];
+  const add = (fb: FlatBuilder, name: string) => {
+    if (fb.empty) return;
+    const m = new THREE.Mesh(fb.build(), ctx.mat);
+    m.name = name;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+  };
+
+  const fb = new FlatBuilder();
+  const stands = new FlatBuilder();
+  tags.landmarks.forEach((l, i) => {
+    const rng = createRng(4100 + i);
+    const site = new Site(l, l.style === 'stand' ? stands : fb);
+    const depth = l.depth ?? 10;
+    // The lowest and highest ground under a stretch of the footprint.
+    const ground = (u0: number, u1: number, v0 = 0, v1 = depth) => {
+      const hs = [u0, (u0 + u1) / 2, u1].flatMap((u) => [v0, v1].map((v) => ctx.groundAt(...site.at(u, v))));
+      return { lo: Math.min(...hs), hi: Math.max(...hs) };
+    };
+    for (let u = 0; u <= l.length; u += 8) {
+      const [x, z] = site.at(u, depth / 2);
+      clear.push({ x, z, r: depth / 2 + 7 });
+    }
+    if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
+    else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
+    else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);
+    else if (l.style === 'chalet') chalet(site, l.length, depth, ground);
+    else if (l.style === 'farmhouse') {
+      const g = ground(0, l.length);
+      site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');
+      for (let u = 3; u < l.length - 2; u += 4) site.box(u, -0.05, g.hi + 1.2, 1.4, 0.2, 1.6, '#3a3430');
+      site.hipRoof(-0.8, l.length + 0.8, -0.8, depth + 0.8, g.hi + 4, 3.6, l.length * 0.55, '#7a4a35');
+    } else if (l.style === 'restaurant') {
+      // Low, dark and glazed, with a flat roof on two levels.
+      const g = ground(0, l.length);
+      site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4, GLASS, '#3b3d40');
+      site.box(l.length / 2, depth / 2, g.hi + 3.5, l.length + 2, depth + 2, 0.5, '#2c2e31', '#4a4c4f');
+      site.box(l.length * 0.35, depth * 0.6, g.hi + 4, l.length * 0.45, depth * 0.5, 2.4, '#35383c', '#4a4c4f');
+      for (let u = 1; u < l.length; u += 3) site.box(u, -0.1, g.lo, 0.25, 0.25, g.hi - g.lo + 3.5, WHITE);
+    } else if (l.style === 'tents') {
+      // White pagoda tents, two rows.
+      for (let u = 3; u < l.length; u += 6.5)
+        for (let v = 3; v < depth; v += 6.5) {
+          const y = ctx.groundAt(...site.at(u, v));
+          site.box(u, v, y - 0.3, 5.4, 5.4, 2.8, '#e9eaea');
+          site.hipRoof(u - 3, u + 3, v - 3, v + 3, y + 2.5, 2.4, 0, '#fafaf7');
+        }
+    } else if (l.style === 'trucks') {
+      const paint = ['#f1f1ee', '#e3e5e7', '#c8262c', '#1f5fae', '#2d2f33', '#f2c230', '#f1f1ee'];
+      for (let u = 2; u < l.length; u += 4.6) {
+        if (rng() < 0.18) continue;
+        const y = ctx.groundAt(...site.at(u, depth / 2));
+        const c = paint[Math.floor(rng() * paint.length)];
+        site.box(u, depth / 2 + 1.5, y + 0.2, 2.6, 10.5, 3.6, c, '#f1f1ee');
+        site.box(u, depth / 2 - 5.2, y + 0.2, 2.5, 2.2, 2.9, c);
+      }
+    } else if (l.style === 'bridge') {
+      // The dark footbridge over the straight: the front runs across the track.
+      const g = ground(0, l.length, 0, depth);
+      for (const u of [0, ...(l.legs ?? []), l.length]) site.box(u, depth / 2, ctx.groundAt(...site.at(u, depth / 2)) - 0.5, 0.8, depth, g.hi + 7 - ctx.groundAt(...site.at(u, depth / 2)), DARK);
+      site.box(l.length / 2, depth / 2, g.hi + 6, l.length + 1, depth, 2.4, '#1d1f22', '#34373b');
+    } else if (l.style === 'digger') {
+      // The yellow loader parked on the building plot.
+      const y = ctx.groundAt(l.x, l.z);
+      site.box(2, 1.2, y + 0.6, 3.6, 2.2, 1.3, YELLOW);
+      site.box(1.4, 1.2, y + 1.9, 1.5, 1.8, 1.3, DARK, YELLOW);
+      for (const u of [0.8, 3.3]) for (const v of [0, 2.4]) site.box(u, v, y, 1.2, 0.5, 1.2, '#1d1d1d');
+      site.beam(3.6, 1.2, y + 1.6, 6, 1.2, y + 0.8, 0.35, YELLOW);
+      site.box(6.3, 1.2, y + 0.2, 0.8, 2.8, 0.9, '#d9a510');
+    } else if (l.style === 'water') {
+      // The stream itself: a strip of water between low stone walls. `points` is its course.
+      const pts = l.points ?? [];
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const [a, b] = [pts[k], pts[k + 1]];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const n = Math.max(1, Math.round(d / 4));
+        const [rx, rz] = [(-(b[1] - a[1]) / d) * 2, ((b[0] - a[0]) / d) * 2];
+        for (let j = 0; j < n; j++) {
+          const q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+          const [p0, p1] = [q(j / n), q((j + 1) / n)];
+          const [y0, y1] = [ctx.groundAt(...p0) + 0.3, ctx.groundAt(...p1) + 0.3];
+          clear.push({ x: p0[0], z: p0[1], r: 6 });
+          fb.quad([p0[0] - rx, y0, p0[1] - rz], [p1[0] - rx, y1, p1[1] - rz], [p1[0] + rx, y1, p1[1] + rz], [p0[0] + rx, y0, p0[1] + rz], j % 2 ? '#5f7f86' : '#688990');
+          for (const s of [-1, 1]) fb.wall(p0[0] + rx * s, p0[1] + rz * s, y0, p1[0] + rx * s, p1[1] + rz * s, y1, 0.5, 0.5, '#8a857b', '#a39e92', 1);
+        }
+      }
+    }
+  });
+  add(fb, 'Buildings_Landmarks');
+  add(stands, 'Grandstands_Landmarks');
+
+  buildBarriers(group, tags.barriers, ctx, add);
+  buildKerbs(tags.kerbs, ctx, add);
+  return clear;
+}
+
+type Ground = (u0: number, u1: number, v0?: number, v1?: number) => { lo: number; hi: number };
+
+/**
+ * The old endurance pits at Spa: a long, uneven terrace stepping down the hill
+ * beside the start straight. Open garages at the bottom, balconies on red steel
+ * frames above, a taller lattice tower with a brown roof part-way along, and a
+ * dark-roofed block at the downhill end.
+ */
+function oldPits(s: Site, length: number, depth: number, ground: Ground, crowd: CrowdSpot[], rng: () => number) {
+  const bay = 9;
+  const n = Math.floor(length / bay);
+  const tower = Math.floor(n * 0.42);
+  const lean = 1.6; // how far the balconies stand out over the pit lane
+  // Spectators look out over the pit lane, along -v.
+  const people = (u0: number, u1: number, v: number, y: number, fill: number) => {
+    for (let u = u0 + 0.6; u < u1 - 0.4; u += 0.8) {
+      if (rng() > fill) continue;
+      const [x, z] = s.at(u, v);
+      crowd.push({ x, y, z, yaw: s.yaw });
+    }
+  };
+  for (let k = 0; k < n; k++) {
+    const u0 = k * bay;
+    const u1 = u0 + bay;
+    const um = (u0 + u1) / 2;
+    const g = ground(u0, u1, -lean, depth);
+    const y = g.hi;
+    const last = k >= n - 2;
+    const isTower = k === tower || k === tower + 1;
+    const floors = isTower ? 5 : last ? 3 : 2 + (hash2(k >> 1, 17) > 0.45 ? 1 : 0);
+    const F = 3.5;
+
+    // Garage level: white piers, a dark opening with a shutter half down, a concrete lintel.
+    s.box(um, depth / 2 + 1, g.lo - 0.5, bay, depth - 2, y - g.lo + 0.5 + F, '#bab7b0');
+    s.box(um, 1.9, y, bay - 1.2, 0.3, F - 0.7, '#1e2023');
+    s.box(um, 1.7, y + 1.9 + hash2(k, 3) * 0.6, bay - 1.2, 0.2, 0.9, hash2(k, 5) > 0.5 ? '#c9ccce' : '#9aa0a5');
+    for (const u of [u0 + 0.3, u1 - 0.3]) s.box(u, 1.4, g.lo - 0.5, 0.6, 1.2, y - g.lo + 0.5 + F, WHITE);
+    s.box(um, 1.2, y + F - 0.7, bay, 0.5, 0.7, WHITE);
+    // A coloured garage number board.
+    s.box(um, 0.9, y + F - 0.62, 1.4, 0.15, 0.5, k % 2 ? RED : '#1d3f73');
+
+    for (let f = 1; f < floors; f++) {
+      const yf = y + f * F;
+      const top = f === floors - 1;
+      const v0 = isTower ? -lean - 0.6 : -lean + (f - 1) * 0.7;
+      // Balcony slab, white fascia, red railings.
+      s.box(um, (v0 + depth) / 2, yf, bay, depth - v0, 0.3, '#c9c6bf', '#a5a29b');
+      s.box(um, v0, yf - 0.1, bay, 0.2, 0.5, f % 2 ? WHITE : STEEL);
+      for (const h of [0.55, 1.05]) s.box(um, v0 + 0.05, yf + 0.3 + h, bay, 0.09, 0.09, STEEL);
+      for (let u = u0 + 1.5; u < u1; u += 1.5) s.box(u, v0 + 0.05, yf + 0.3, 0.07, 0.07, 1.1, STEEL);
+      // Rooms behind the balcony: glazed front, some bays left open.
+      const roomV = v0 + 3;
+      const open = !isTower && !last && top && hash2(k, 29) > 0.55;
+      if (!open) {
+        s.box(um, (roomV + depth) / 2, yf + 0.3, bay, depth - roomV, F - 0.3, isTower ? '#b04a43' : '#c3c5c4');
+        s.box(um, roomV - 0.08, yf + 0.9, bay - 0.8, 0.15, F - 1.5, GLASS);
+        for (let u = u0 + 2.6; u < u1 - 1; u += 2.4) s.box(u, roomV - 0.18, yf + 0.9, 0.14, 0.1, F - 1.5, WHITE);
+      } else if (hash2(k, 31) > 0.4) {
+        // An open terrace with a white awning.
+        const c = yf + 0.3;
+        for (const u of [u0 + 1.2, u1 - 1.2]) for (const v of [v0 + 1, depth - 2]) s.box(u, v, c, 0.12, 0.12, 2.5, '#d5d7d8');
+        s.hipRoof(u0 + 0.7, u1 - 0.7, v0 + 0.5, depth - 1.5, c + 2.5, 1.2, 3, '#f7f7f4');
+      }
+      people(u0, u1, v0 + 0.8, yf + 0.3, isTower ? 0.35 : 0.6);
+      if (open) people(u0, u1, v0 + 2.2, yf + 0.3, 0.4);
+    }
+    // The red steel frame that carries the balconies: columns, beams and cross-bracing.
+    const H = floors * F;
+    const vf = -lean - (isTower ? 0.7 : 0.1);
+    for (const u of [u0, u1]) s.box(u, vf, g.lo - 0.5, 0.32, 0.32, y - g.lo + 0.5 + H, STEEL);
+    for (let f = 1; f <= floors; f++) s.box(um, vf, y + f * F - 0.45, bay, 0.24, 0.24, STEEL);
+    if (k % 3 === 0 || isTower)
+      for (let f = isTower ? 1 : floors - 1; f < floors; f++) {
+        s.beam(u0, vf, y + f * F, u1, vf, y + (f + 1) * F - 0.4, 0.16, STEEL);
+        s.beam(u1, vf, y + f * F, u0, vf, y + (f + 1) * F - 0.4, 0.16, STEEL);
+      }
+    // Roofs.
+    if (isTower) {
+      if (k === tower) {
+        s.box(u1, (vf + depth) / 2, y + H, bay * 2 + 2, depth - vf + 2, 0.5, WHITE, '#8d6a4e');
+        s.hipRoof(u0 - 1.6, u1 + bay + 1.6, vf - 1.6, depth + 1.2, y + H + 0.5, 2.2, bay, '#8d6a4e');
+        s.box(u1, depth / 2, y + H + 2, 0.25, 0.25, 7, '#d5d7d8');
+      }
+    } else if (last) {
+      s.box(um, depth / 2 - 0.5, y + H, bay + 0.4, depth + 3, 0.4, '#3a3c40', '#2f3134');
+      if (k === n - 1) s.hipRoof(u0 - bay - 0.5, u1 + 0.5, -lean, depth + 0.5, y + H + 0.4, 2, bay * 1.2, '#2f3134');
+    } else if (hash2(k, 29) <= 0.55) {
+      s.box(um, depth / 2 - 0.4, y + H, bay + 0.1, depth + 2.4, 0.35, hash2(k >> 1, 8) > 0.5 ? '#55585c' : '#dfe1e2', hash2(k >> 1, 8) > 0.5 ? '#43464a' : '#eceeef');
+    }
+  }
+  // A white screen wall closes the uphill end.
+  const g0 = ground(-1, 1, 0, depth);
+  s.box(-0.3, depth / 2, g0.lo - 0.5, 0.6, depth, g0.hi - g0.lo + 7, WHITE);
+}
+
+/** A big temporary-looking stand: seats on open scaffolding, a glazed hospitality row and a long white roof. */
+function scaffoldStand(s: Site, length: number, tiers: number, ground: Ground, crowd: CrowdSpot[], rng: () => number) {
+  const pitch = 0.95;
+  const rise = 0.55;
+  const depth = tiers * pitch;
+  const front = ground(0, length, 0, 1).hi + 2.2;
+  const lo = ground(0, length, 0, depth + 5).lo - 0.5;
+  // Seating: a stepped deck, with aisles every 14 m.
+  for (let t = 0; t < tiers; t++) {
+    const y = front + t * rise;
+    s.box(length / 2, t * pitch + pitch / 2, y - 0.5, length, pitch, 0.5, '#8d9195', t % 2 ? '#a5a9ad' : '#b1b5b8');
+    for (let u = 0.6; u < length - 0.3; u += 0.62) {
+      if (u % 14 < 1.2 || rng() < 0.13) continue;
+      const [x, z] = s.at(u, t * pitch + 0.5);
+      crowd.push({ x, y, z, yaw: s.yaw });
+    }
+  }
+  s.box(length / 2, -0.1, front - 1.1, length, 0.2, 1.3, '#e8eaeb'); // front parapet
+  const backY = front + tiers * rise;
+  // Hospitality row: glazed, with a terrace of its own.
+  s.box(length / 2, depth + 2.6, backY - 0.4, length, 5.2, 0.4, '#d7dadc');
+  s.box(length / 2, depth + 3.6, backY, length, 3.2, 3, '#e9ebec');
+  s.box(length / 2, depth + 1.95, backY + 0.7, length - 1, 0.15, 1.9, GLASS);
+  s.box(length / 2, depth + 0.1, backY + 0.9, length, 0.1, 0.1, '#e8eaeb');
+  // Roof: white, sloping forward over the back rows, on slim posts.
+  const roofY = backY + 3.3;
+  const fv = depth * 0.42;
+  const [A, B, C, D] = [s.p(-1, fv, roofY + 1.5), s.p(length + 1, fv, roofY + 1.5), s.p(length + 1, depth + 6, roofY), s.p(-1, depth + 6, roofY)];
+  s.fb.quad(A, B, C, D, '#eef0f1');
+  const up = (p: V3): V3 => [p[0], p[1] + 0.45, p[2]];
+  s.fb.quad(up(A), up(B), up(C), up(D), '#f7f8f8');
+  s.fb.quad(A, B, up(B), up(A), '#dfe2e4');
+  s.fb.quad(C, D, up(D), up(C), '#dfe2e4');
+  s.fb.quad(B, C, up(C), up(B), '#dfe2e4');
+  s.fb.quad(D, A, up(A), up(D), '#dfe2e4');
+  // Scaffolding: uprights, ledgers and braces under the deck, at the back and at both ends.
+  for (let u = 0; u <= length + 0.01; u += length / Math.round(length / 7)) {
+    s.box(u, fv + 1, front + (fv / pitch) * rise, 0.14, 0.14, roofY + 1.2 - (front + (fv / pitch) * rise), '#c9cdd0');
+    for (const v of [0.2, depth * 0.5, depth + 5]) {
+      const topY = v > depth ? roofY : front + (v / pitch) * rise - 0.5;
+      s.box(u, v, lo, 0.16, 0.16, topY - lo, '#6d7277');
+    }
+    s.beam(u, 0.2, lo + 0.4, u, depth + 5, backY - 0.8, 0.12, '#7d8287');
+    for (let y = lo + 2.5; y < backY - 1; y += 2.5) s.box(u, depth * 0.5 + ((y - front) / rise) * pitch * 0.25 + 2, y, 0.1, depth * 0.55, 0.1, '#7d8287');
+  }
+  for (let y = lo + 2.5; y < backY; y += 2.5) s.box(length / 2, depth + 5, y, length, 0.1, 0.1, '#7d8287');
+  // Sponsor cloths along the foot.
+  const cloth = ['#1b2b4a', '#12a0a8', '#1b2b4a', '#c8262c', '#1b2b4a', '#f3bd12'];
+  for (let u = 0, k = 0; u < length - 5; u += 7, k++) s.box(u + 3.5, -0.25, front - 2.2, 6.6, 0.08, 1.05, cloth[k % cloth.length]);
+}
+
+/** The modern Formula 1 pits up on the hill behind: long, grey, with a white wave of roofs and red stair towers. */
+function modernPits(s: Site, length: number, depth: number, ground: Ground) {
+  const seg = 24;
+  const g = ground(0, length);
+  const y = g.hi;
+  s.box(length / 2, depth / 2, g.lo - 1, length, depth, y - g.lo + 1 + 8.5, '#c6c9cb', '#9a9ea1');
+  for (const h of [1.4, 5]) s.box(length / 2, -0.1, y + h, length - 3, 0.3, 1.9, '#3a4754');
+  for (let u = 0; u < length - 1; u += seg) {
+    const w = Math.min(seg, length - u);
+    s.box(u + w / 2, depth / 2 - 1, y + 8.5, w - 1, depth - 3, 2.6, '#cfd3d6');
+    s.box(u + w / 2, -0.4 + 1, y + 9, w - 1.4, 0.3, 1.6, '#3a4754');
+    s.box(u + w / 2, depth / 2 - 1, y + 11.1, w - 0.3, depth + 4, 0.6, WHITE, '#f8f8f6');
+    s.box(u + 0.5, -1, y - 1, 3.2, 3, 12, STEEL);
+  }
+}
+
+/** The half-timbered house by Eau Rouge: white walls, dark beams, a big steep slate roof. */
+function chalet(s: Site, length: number, depth: number, ground: Ground) {
+  const g = ground(0, length);
+  const base = g.hi + 1;
+  s.box(length / 2, depth / 2, g.lo - 0.5, length + 3, depth + 3, base - g.lo + 0.5, '#6f6a63', '#8d877e');
+  const H = 5.6;
+  s.box(length / 2, depth / 2, base, length, depth, H, '#f3f1ea');
+  const beam = '#2f2925';
+  for (const v of [-0.06, depth + 0.06]) {
+    for (let u = 0; u <= length + 0.01; u += length / 7) s.box(u, v, base, 0.3, 0.14, H, beam);
+    for (const h of [0, 2.7, H - 0.3]) s.box(length / 2, v, base + h, length, 0.14, 0.3, beam);
+    for (const u of [length * 0.22, length * 0.5, length * 0.78]) s.box(u, v, base + 0.7, 1.5, 0.16, 1.6, GLASS);
+  }
+  for (const u of [-0.06, length + 0.06]) {
+    for (let v = 0; v <= depth + 0.01; v += depth / 5) s.box(u, v, base, 0.14, 0.3, H, beam);
+    for (const h of [0, 2.7, H - 0.3]) s.box(u, depth / 2, base + h, 0.14, depth, 0.3, beam);
+  }
+  s.hipRoof(-1.2, length + 1.2, -1.2, depth + 1.2, base + H, 6.6, length * 0.42, '#4b4f55');
+  s.box(length * 0.32, depth * 0.62, base + H + 3, 1, 1, 5, '#7b5a4a');
+  // Dormers in the front slope.
+  for (const u of [length * 0.35, length * 0.65]) {
+    s.box(u, depth * 0.16, base + H + 0.6, 1.8, 2.2, 1.7, '#f3f1ea', '#4b4f55');
+    s.box(u, depth * 0.16 - 1.15, base + H + 0.9, 1.1, 0.1, 1.1, GLASS);
+  }
+}
+
+const PAINT: Record<string, string> = { red: RED, yellow: YELLOW, black: '#26272a', white: WHITE };
+
+/**
+ * Barriers beside a route: `tyres` are painted tyre stacks two deep in long
+ * blocks of colour, `concrete` is a white block wall (with sponsor cloths if
+ * `banners`), `pitwall` is a wall with a green fence on top, and `none` just
+ * leaves the default wall out.
+ */
+function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkContext, add: (fb: FlatBuilder, name: string) => void) {
+  const fb = new FlatBuilder();
+  const stacks: { x: number; y: number; z: number; colour: string; front: boolean }[] = [];
+  const cloths = ['#f5f5f2', '#f5f5f2', '#1b2b4a', '#f5f5f2', '#12a0a8', '#1b2b4a'];
+  for (const b of barriers) {
+    const path = ctx.pathById(b.path);
+    if (!path || b.style === 'none') continue;
+    const sign = b.side === 'right' ? 1 : -1;
+    const lat = sign * (path.width / 2 + (b.gap ?? 2.4));
+    const colours = (b.colours ?? ['yellow', 'red']).map((c) => PAINT[c] ?? c);
+    const block = b.block ?? 6;
+    if (b.style === 'tyres') {
+      const d = 0.8;
+      for (const row of [0, 1]) {
+        const l = lat + sign * row * 0.72;
+        const from = b.from + row * d * 0.5;
+        let prev: [number, number] | null = null;
+        // Step by real distance, so stacks stay side by side on the outside of a bend.
+        for (let s = from; s <= b.to; s += 0.1) {
+          const q = path.pointAt(s, l);
+          if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) < d) continue;
+          prev = q;
+          if (ctx.drivableDist(q[0], q[1]) < 0.8) continue;
+          const c = colours[Math.floor((s - b.from) / block) % colours.length];
+          stacks.push({ x: q[0], y: ctx.groundAt(q[0], q[1]), z: q[1], colour: c, front: row === 0 });
+        }
+      }
+      continue;
+    }
+    let prev: [number, number] | null = null;
+    let k = 0;
+    for (let s = b.from; s <= b.to + 0.01; s += 2) {
+      const q = path.pointAt(s, lat);
+      const ok = ctx.drivableDist(q[0], q[1]) > 0.8;
+      if (ok && prev) {
+        const [ya, yb] = [ctx.groundAt(prev[0], prev[1]), ctx.groundAt(q[0], q[1])];
+        const shade = k % 2 ? CONCRETE : '#c6c3bb';
+        fb.wall(prev[0], prev[1], ya, q[0], q[1], yb, 1.05, 0.55, shade, CONCRETE_TOP);
+        const d = Math.hypot(q[0] - prev[0], q[1] - prev[1]) || 1;
+        // Unit vector from the wall towards the road.
+        const [nx, nz] = [((q[1] - prev[1]) / d) * sign, (-(q[0] - prev[0]) / d) * sign];
+        if (b.banners) {
+          const c = cloths[Math.floor(k / 3) % cloths.length];
+          for (const f of [0.31, -0.31]) {
+            const [ox, oz] = [nx * f, nz * f];
+            fb.wall(prev[0] + ox, prev[1] + oz, ya + 0.14, q[0] + ox, q[1] + oz, yb + 0.14, 0.78, 0.05, c, c, 0);
+          }
+        }
+        if (b.style === 'pitwall') {
+          const green = '#2f6b45';
+          fb.box(q[0], yb + 1, q[1], 0, 0.1, 1.9, 0.1, green);
+          for (const h of [1.5, 2.1, 2.8]) fb.wall(prev[0], prev[1], ya + h, q[0], q[1], yb + h, 0.07, 0.05, green, green, 0);
+        }
+      }
+      prev = ok ? q : null;
+      k++;
+    }
+  }
+  add(fb, 'Walls_Barriers');
+  if (!stacks.length) return;
+  // A stack of tyres, bulging where each one does; the row behind is a plain drum.
+  const profile = [[0.33, 0], [0.4, 0.27], [0.33, 0.54], [0.4, 0.81], [0.33, 1.08], [0.15, 1.02]].map(([r, y]) => new THREE.Vector2(r, y));
+  const lathe = new THREE.LatheGeometry(profile, 7);
+  const drum = new THREE.CylinderGeometry(0.38, 0.38, 1.08, 7, 1);
+  drum.translate(0, 0.54, 0);
+  const mat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.92, side: THREE.DoubleSide });
+  const m4 = new THREE.Matrix4();
+  for (const front of [true, false]) {
+    const list = stacks.filter((t) => t.front === front);
+    const inst = new THREE.InstancedMesh(front ? lathe : drum, mat, list.length);
+    list.forEach((t, i) => {
+      m4.makeTranslation(t.x, t.y - 0.06, t.z);
+      inst.setMatrixAt(i, m4);
+      inst.setColorAt(i, new THREE.Color(t.colour).offsetHSL(0, 0, (hash2(i, 41) - 0.5) * 0.05));
+    });
+    inst.name = front ? 'TyreWalls' : 'TyreWallsBack';
+    inst.castShadow = front;
+    inst.receiveShadow = true;
+    group.add(inst);
+  }
+}
+
+/** Painted kerbs along a stretch of road: `width` m of stripes from the road's edge outwards, on both asphalt and run-off. */
+function buildKerbs(kerbs: KerbRun[], ctx: LandmarkContext, add: (fb: FlatBuilder, name: string) => void) {
+  const fb = new FlatBuilder();
+  for (const r of kerbs) {
+    const path = ctx.pathById(r.path);
+    if (!path) continue;
+    const sign = r.side === 'right' ? 1 : -1;
+    const hw = path.width / 2;
+    const colours = (r.colours ?? ['red', 'yellow']).map((c) => PAINT[c] ?? c);
+    const stripe = r.stripe ?? 1.6;
+    const l0 = sign * (hw - 0.5);
+    const l1 = sign * (hw - 0.5 + r.width);
+    let k = 0;
+    for (let s = r.from; s < r.to; s += stripe, k++) {
+      const e = Math.min(r.to, s + stripe);
+      // Ease the width in and out at the ends.
+      const w = (q: number) => l0 + (l1 - l0) * Math.min(1, (q - r.from) / 5, (r.to - q) / 5);
+      const pts = [path.pointAt(s, l0), path.pointAt(e, l0), path.pointAt(e, w(e)), path.pointAt(s, w(s))];
+      if (r.width > 1 && ctx.drivableDist(...path.pointAt(s, sign * (hw + r.width - 0.5))) < 0.2) continue;
+      const y = (q: [number, number], up: number) => ctx.groundAt(q[0], q[1]) + up;
+      const [a, b, c, d] = pts;
+      fb.quad([a[0], y(a, 0.22), a[1]], [b[0], y(b, 0.22), b[1]], [c[0], y(c, 0.17), c[1]], [d[0], y(d, 0.17), d[1]], colours[k % colours.length]);
+      // The kerb's outer face, down to the ground.
+      fb.quad([d[0], y(d, 0.17), d[1]], [c[0], y(c, 0.17), c[1]], [c[0], y(c, -0.3), c[1]], [d[0], y(d, -0.3), d[1]], colours[k % colours.length]);
+    }
+  }
+  add(fb, 'KerbsPainted');
+}

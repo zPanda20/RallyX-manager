@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
+import { buildLandmarks } from './landmarks';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
 import { ROAD_LIFT, type Track } from './track';
@@ -58,6 +59,11 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // Decorative circuits (scenery only: no car ever drives them).
   const circuits = scenery.circuits.map((c) => ({ c, path: new TrackPath({ closed: false, width: c.width, points: c.points }), half: circuitHalfWidth(c) }));
   const pathById = (id: string) => (track.paths as Record<string, TrackPath>)[id] ?? circuits.find((d) => d.c.id === id)?.path;
+
+  // Stretches with a barrier or a painted kerb of their own leave the default one out.
+  const within = (runs: { path: string; side: string; from: number; to: number }[], id: string, side: number, s: number) =>
+    runs.some((r) => r.path === id && (r.side === 'right') === side > 0 && s >= r.from && s <= r.to);
+  const patchAt = (x: number, z: number) => scenery.patches.find((p) => inPolygon(p.points, x, z));
 
   // The dressed area: the track plus any decorative circuits around it.
   let [ex0, ez0, ex1, ez1] = [bx0, bz0, bx1, bz1];
@@ -150,7 +156,10 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const cz = (Z[j] + Z[j + 1]) / 2;
         const flip = hash2(i + 7, j + 3) > 0.5;
         for (let t = 0; t < 2; t++) {
-          const colour = terrainColour(theme, rd, paved(cx, cz), hash2(i * 2 + t, j), cx, cz);
+          const patch = patchAt(cx, cz);
+          const colour = patch
+            ? new THREE.Color(patch.colour).offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.04)
+            : terrainColour(theme, rd, paved(cx, cz), hash2(i * 2 + t, j), cx, cz);
           if (!flip) {
             if (t === 0) fb.tri(v(i, j), v(i, j + 1), v(i + 1, j), colour);
             else fb.tri(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1), colour);
@@ -252,11 +261,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const p = path.sample(s);
         if (Math.abs(p.k) < 1 / 50 || track.surfaceAt(id, s) !== 'asphalt') continue;
         const side = Math.sign(p.k);
+        if (within(scenery.kerbs, id, side, s)) continue;
         const l0 = side * (hw - 0.4);
         const l1 = side * (hw + 0.8);
         const pts = [path.pointAt(s, l0), path.pointAt(s + step, l0), path.pointAt(s + step, l1), path.pointAt(s, l1)];
         const y = (q: [number, number], up: number) => track.heightAt(q[0], q[1]) + ROAD_LIFT[id] + up;
-        const colour = block++ % 2 ? COL.kerbRed : COL.kerbWhite;
+        const colour = block++ % 2 ? COL.kerbRed : scenery.kerbs.length ? '#f3bd12' : COL.kerbWhite;
         fb.quad([pts[0][0], y(pts[0], 0.06), pts[0][1]], [pts[1][0], y(pts[1], 0.06), pts[1][1]], [pts[2][0], y(pts[2], 0.0), pts[2][1]], [pts[3][0], y(pts[3], 0.0), pts[3][1]], colour);
       }
     }
@@ -282,7 +292,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         for (let k = 0; k <= n; k++) {
           const s = path.closed ? (k * path.length) / n : Math.min(path.length, k * step);
           const q = path.pointAt(s, side * (hw + gap));
-          const ok = roadDist(q[0], q[1]) > gap - 0.8 && !inRect(paddock, q[0], q[1], -2);
+          const ok = roadDist(q[0], q[1]) > gap - 0.8 && !inRect(paddock, q[0], q[1], -2) && !within(scenery.barriers, id, side, s);
           if (ok && prev) {
             const panel = k % 6 === 0 ? COL.kerbRed : COL.concreteTop;
             fb.wall(prev[0], prev[1], groundAt(prev[0], prev[1]), q[0], q[1], groundAt(q[0], q[1]), 0.95, 0.5, COL.concrete, panel);
@@ -307,7 +317,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       let n = 0;
       for (let s = 0; s < path.length; s += 1.4) {
         const p = path.sample(s);
-        if (Math.abs(p.k) < 1 / 32) continue;
+        if (Math.abs(p.k) < 1 / 32 || within(scenery.barriers, id, -Math.sign(p.k), s)) continue;
         const q = path.pointAt(s, -Math.sign(p.k) * (hw + 2.0));
         if (roadDist(q[0], q[1]) < 1.2) continue;
         spots.push({ x: q[0], z: q[1], red: Math.floor(n++ / 2) % 2 === 0 });
@@ -356,6 +366,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // --- Grandstands + crowd, from the scenery tags -----------------------------------
   // Points along each stand's back, so trees keep clear of it.
   const standBacks: [number, number][] = [];
+  let keepClear: { x: number; z: number; r: number }[] = [];
   {
     const fb = new FlatBuilder();
     const crowd: { x: number; y: number; z: number; yaw: number }[] = [];
@@ -418,6 +429,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         if (Math.round(s / 0.9) % 9 === 0) standBacks.push(path.pointAt(s, sign * (hw + 6 + cb.depth)));
       }
     }
+    // Landmarks, barriers and painted kerbs (their spectators join the same crowd).
+    keepClear = buildLandmarks(group, scenery, { groundAt, pathById, drivableDist: rxDist, mat }, crowd);
     if (!fb.empty) {
       const m = new THREE.Mesh(fb.build(), mat);
       m.name = 'Grandstands';
@@ -518,7 +531,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         let prev: [number, number] | null = null;
         for (let k = 0; k <= Math.floor(path.length / 3); k++) {
           const q = path.pointAt(Math.min(path.length, k * 3), side * (half + 0.8));
-          const clear = !paved(q[0], q[1], -1) && rxDist(q[0], q[1]) > 4;
+          const clear = !paved(q[0], q[1], -1) && rxDist(q[0], q[1]) > 4 && !within(scenery.barriers, c.id, side, Math.min(path.length, k * 3));
           if (clear && prev) {
             const panel = k % 7 < 3 ? banners[Math.floor(k / 7) % banners.length] : COL.concreteTop;
             fb.wall(prev[0], prev[1], groundAt(prev[0], prev[1]), q[0], q[1], groundAt(q[0], q[1]), 1.1, 0.5, COL.concrete, panel);
@@ -652,6 +665,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       const rd = roadDist(x, z);
       if (rd < 16 || paved(x, z, 10) || blocked.some((r) => inRect(r, x, z, 8))) continue;
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
+      if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) || patchAt(x, z)) continue;
       const clump = 0.5 + 0.5 * Math.sin(x / 37 + 2) * Math.cos(z / 29 - 1);
       const r = rng();
       if (rd > 26 && r < 0.22 * clump * theme.treeDensity) trees.push(new THREE.Vector3(x, groundAt(x, z), z));
@@ -755,6 +769,17 @@ function terrainColour(COL: Theme, rd: number, paddock: boolean, n: number, x: n
   const pick = n * 0.6 + patch * 0.4;
   const base = pick < 0.3 ? COL.heatherDark : pick < 0.55 ? COL.heather : pick < 0.8 ? COL.grassB : COL.grassA;
   return new THREE.Color(base).offsetHSL(0, 0, (n - 0.5) * 0.05);
+}
+
+/** Is (x, z) inside the polygon? (Even-odd rule.) */
+function inPolygon(pts: [number, number][], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, zi] = pts[i];
+    const [xj, zj] = pts[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 /** Distance to the nearest road edge, precomputed on a grid and sampled bilinearly. */
