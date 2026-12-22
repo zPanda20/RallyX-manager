@@ -1270,6 +1270,527 @@
       }
     },
     {
+      "id": "monster-energy-1",
+      "image": "monster-energy-1.png",
+      "team": "monster-energy",
+      "paint": "#0b0c0b",
+      "paint2": "#a6cc14",
+      "number": {
+        "plate": "#A6CC14",
+        "color": "#0B0C0B"
+      }
+    },
+    {
+      "id": "monster-energy-2",
+      "image": "monster-energy-1.png",
+      "team": "monster-energy",
+      "driver": "monster-energy-driver-2",
+      "paint": "#0b0c0b",
+      "paint2": "#a6cc14",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0B0C0B"
+      }
+    },
+    {
+      "id": "monster-energy-3",
+      "image": "monster-energy-1.png",
+      "team": "monster-energy",
+      "driver": "monster-energy-driver-3",
+      "paint": "#0b0c0b",
+      "paint2": "#a6cc14",
+      "number": {
+        "plate": "#0B0C0B",
+        "color": "#A6CC14"
+      }
+    },
+    {
+      "id": "monster-energy-4",
+      "image": "monster-energy-1.png",
+      "team": "monster-energy",
+      "driver": "monster-energy-driver-4",
+      "paint": "#0b0c0b",
+      "paint2": "#a6cc14",
+      "number": {
+        "plate": "#12A012",
+        "color": "#0B0C0B"
+      }
+    },
+    {
+      "id": "scalextric-1",
+      "image": "scalextric-1.png",
+      "team": "scalextric",
+      "paint": "#1c9be6",
+      "paint2": "#0c0d0f",
+      "number": {
+        "plate": "#0c0d0f",
+        "color": "#ffe11a"
+      }
+    },
+    {
+      "id": "scalextric-2",
+      "image": "scalextric-2.png",
+      "team": "scalextric",
+      "driver": "scalextric-driver-2",
+      "paint": "#e2231a",
+      "paint2": "#0c0d0f",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0c0d0f"
+      }
+    },
+    {
+      "id": "scalextric-3",
+      "image": "scalextric-3.png",
+      "team": "scalextric",
+      "driver": "scalextric-driver-3",
+      "paint": "#f2f3f4",
+      "paint2": "#0c0d0f",
+      "number": {
+        "plate": "#1C6FB8",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "scalextric-4",
+      "image": "scalextric-4.png",
+      "team": "scalextric",
+      "driver": "scalextric-driver-4",
+      "paint": "#ffe11a",
+      "paint2": "#0c0d0f",
+      "number": {
+        "plate": "#1EC45B",
+        "color": "#0c0d0f"
+      }
+    },
+    {
+      "id": "north-face-1",
+      "image": "north-face-1.png",
+      "team": "north-face",
+      "paint": "#fecb00",
+      "paint2": "#121210",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#121210"
+      }
+    },
+    {
+      "id": "north-face-2",
+      "image": "north-face-2.png",
+      "team": "north-face",
+      "driver": "north-face-driver-2",
+      "paint": "#e5232e",
+      "paint2": "#121210",
+      "number": {
+        "plate": "#121210",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "north-face-3",
+      "image": "north-face-3.png",
+      "team": "north-face",
+      "driver": "north-face-driver-3",
+      "paint": "#f4f4f2",
+      "paint2": "#121210",
+      "number": {
+        "plate": "#E5232E",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "north-face-4",
+      "image": "north-face-4.png",
+      "team": "north-face",
+      "driver": "north-face-driver-4",
+      "paint": "#2bc4b6",
+      "paint2": "#121210",
+      "number": {
+        "plate": "#FECB00",
+        "color": "#121210"
+      }
+    },
+    {
+      "id": "backpocket-1",
+      "image": "backpocket-1.png",
+      "team": "backpocket",
+      "paint": "#0d0e11",
+      "paint2": "#f3f3f1",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0d0e11"
+      }
+    },
+    {
+      "id": "backpocket-2",
+      "image": "backpocket-2.png",
+      "team": "backpocket",
+      "driver": "backpocket-driver-2",
+      "paint": "#0d0e11",
+      "paint2": "#f3f3f1",
+      "number": {
+        "plate": "#FF7A1A",
+        "color": "#0d0e11"
+      }
+    },
+    {
+      "id": "backpocket-3",
+      "image": "backpocket-3.png",
+      "team": "backpocket",
+      "driver": "backpocket-driver-3",
+      "paint": "#0d0e11",
+      "paint2": "#f3f3f1",
+      "number": {
+        "plate": "#B6F01E",
+        "color": "#0d0e11"
+      }
+    },
+    {
+      "id": "backpocket-4",
+      "image": "backpocket-4.png",
+      "team": "backpocket",
+      "driver": "backpocket-driver-4",
+      "paint": "#0d0e11",
+      "paint2": "#ffc21a",
+      "number": {
+        "plate": "#E5232E",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "jf-design-1",
+      "image": "jf-design-1.png",
+      "team": "jf-design",
+      "paint": "#26282d",
+      "paint2": "#dfe3ea",
+      "number": {
+        "plate": "#E8F03A",
+        "color": "#1b1c20"
+      }
+    },
+    {
+      "id": "jf-design-2",
+      "image": "jf-design-2.png",
+      "team": "jf-design",
+      "driver": "jf-design-driver-2",
+      "paint": "#26282d",
+      "paint2": "#dfe3ea",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#1b1c20"
+      }
+    },
+    {
+      "id": "jf-design-3",
+      "image": "jf-design-3.png",
+      "team": "jf-design",
+      "driver": "jf-design-driver-3",
+      "paint": "#26282d",
+      "paint2": "#dfe3ea",
+      "number": {
+        "plate": "#17B8C9",
+        "color": "#1b1c20"
+      }
+    },
+    {
+      "id": "jf-design-4",
+      "image": "jf-design-4.png",
+      "team": "jf-design",
+      "driver": "jf-design-driver-4",
+      "paint": "#26282d",
+      "paint2": "#ffd873",
+      "number": {
+        "plate": "#FFC21A",
+        "color": "#1b1c20"
+      }
+    },
+    {
+      "id": "muc-off-1",
+      "image": "muc-off-1.png",
+      "team": "muc-off",
+      "paint": "#f0149a",
+      "paint2": "#f7f7f7",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0b0b0c"
+      }
+    },
+    {
+      "id": "muc-off-2",
+      "image": "muc-off-2.png",
+      "team": "muc-off",
+      "driver": "muc-off-driver-2",
+      "paint": "#f0149a",
+      "paint2": "#141416",
+      "number": {
+        "plate": "#F0149A",
+        "color": "#0B0C0B"
+      }
+    },
+    {
+      "id": "muc-off-3",
+      "image": "muc-off-3.png",
+      "team": "muc-off",
+      "driver": "muc-off-driver-3",
+      "paint": "#f7f7f7",
+      "paint2": "#f0149a",
+      "number": {
+        "plate": "#141416",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "muc-off-4",
+      "image": "muc-off-4.png",
+      "team": "muc-off",
+      "driver": "muc-off-driver-4",
+      "paint": "#f0149a",
+      "paint2": "#ffd21f",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#141416"
+      }
+    },
+    {
+      "id": "monster-energy-zero-sugar",
+      "image": "monster-energy-zero-sugar.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#0b0c0b",
+      "paint2": "#a6cc14",
+      "number": {
+        "plate": "#0B0C0B",
+        "color": "#A6CC14"
+      }
+    },
+    {
+      "id": "monster-energy-ultra",
+      "image": "monster-energy-ultra.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#f4f5f6",
+      "paint2": "#a9adb3",
+      "number": {
+        "plate": "#1B1C1F",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "monster-energy-pacific-punch",
+      "image": "monster-energy-pacific-punch.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#ecdcb4",
+      "paint2": "#c81f33",
+      "number": {
+        "plate": "#C81F33",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "monster-energy-rio-punch",
+      "image": "monster-energy-rio-punch.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#2fae33",
+      "paint2": "#ffd92b",
+      "number": {
+        "plate": "#0B5D59",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "monster-energy-pipeline-punch",
+      "image": "monster-energy-pipeline-punch.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#f6607f",
+      "paint2": "#ffc0cb",
+      "number": {
+        "plate": "#0B0B0B",
+        "color": "#ffb3c1"
+      }
+    },
+    {
+      "id": "monster-energy-aussie-lemonade",
+      "image": "monster-energy-aussie-lemonade.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#12a5a6",
+      "paint2": "#1c3fa0",
+      "number": {
+        "plate": "#1C3FA0",
+        "color": "#ffe12e"
+      }
+    },
+    {
+      "id": "monster-energy-bad-apple",
+      "image": "monster-energy-bad-apple.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#101011",
+      "paint2": "#d5122e",
+      "number": {
+        "plate": "#D5122E",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "monster-energy-mango-loco",
+      "image": "monster-energy-mango-loco.png",
+      "team": "monster-energy",
+      "oneOff": true,
+      "paint": "#0b8fb0",
+      "paint2": "#ff9d14",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#b3134f"
+      }
+    },
+    {
+      "id": "red-bull-1",
+      "image": "red-bull-1.png",
+      "team": "red-bull",
+      "paint": "#14246e",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#FFC906",
+        "color": "#14246E"
+      }
+    },
+    {
+      "id": "red-bull-2",
+      "image": "red-bull-1.png",
+      "team": "red-bull",
+      "driver": "red-bull-driver-2",
+      "paint": "#14246e",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14246E"
+      }
+    },
+    {
+      "id": "red-bull-3",
+      "image": "red-bull-1.png",
+      "team": "red-bull",
+      "driver": "red-bull-driver-3",
+      "paint": "#14246e",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#DB0A40",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "red-bull-4",
+      "image": "red-bull-1.png",
+      "team": "red-bull",
+      "driver": "red-bull-driver-4",
+      "paint": "#14246e",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#14246E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "red-bull-sugarfree",
+      "image": "red-bull-sugarfree.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#1c96d8",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#DB0A40",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "red-bull-zero",
+      "image": "red-bull-zero.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#a9cdf0",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#DB0A40",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "red-bull-blue",
+      "image": "red-bull-blue.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#2b2f8f",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#DFE4E9",
+        "color": "#2B2F8F"
+      }
+    },
+    {
+      "id": "red-bull-winter",
+      "image": "red-bull-winter.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#b9d23c",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#5A2D1E",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "red-bull-pink",
+      "image": "red-bull-pink.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#e0247c",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#C21566"
+      }
+    },
+    {
+      "id": "red-bull-cherry",
+      "image": "red-bull-cherry.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#f6f6f4",
+      "paint2": "#d5123a",
+      "number": {
+        "plate": "#D5123A",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "red-bull-lilac",
+      "image": "red-bull-lilac.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#9a6ae6",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#3FD9A0",
+        "color": "#2a1a52"
+      }
+    },
+    {
+      "id": "red-bull-iced",
+      "image": "red-bull-iced.png",
+      "team": "red-bull",
+      "oneOff": true,
+      "paint": "#58c8cf",
+      "paint2": "#dfe4e9",
+      "number": {
+        "plate": "#1F6FB0",
+        "color": "#ffffff"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
