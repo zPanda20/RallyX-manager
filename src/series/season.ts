@@ -10,6 +10,7 @@ import type { DriverDef, RaceCalls, TeamDef } from '../sim/types';
 import { TRACKS, trackDef, trackName } from '../track/tracks';
 import { FORMAT, POINTS, type FormatConfig, type PointsConfig } from './config';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
+import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
 import { seedFrom } from './seeds';
 
@@ -111,7 +112,13 @@ function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
   const entered = new Set(standings.slice(0, automatic));
   for (const d of shuffled(s.drivers.map((x) => x.id), rng)) if (entered.size < size) entered.add(d);
   const order = standings.length ? standings : draw(s);
-  return { id, seeding: order.filter((d) => entered.has(d)), gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {} };
+  const seeding = order.filter((d) => entered.has(d));
+  return { id, seeding, gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {}, liveries: oneOffs(s, id, seeding) };
+}
+
+/** Seasons started before one-off liveries use today's chance. */
+function oneOffs(s: SeasonRecord, eventId: string, seeding: string[]): Record<string, string> {
+  return drawOneOffs(s.seed, eventId, seeding, s.drivers, (s.format.oneOffLiveries ?? FORMAT.oneOffLiveries)?.chance ?? 0);
 }
 
 /**
@@ -141,6 +148,8 @@ export function addPlayerCar(s: SeasonRecord, driverId: string): void {
   const out = [...ev.seeding].reverse().find((id) => !automatic.has(id) && s.drivers.find((d) => d.id === id)!.team !== s.teamId);
   const entered = new Set([...ev.seeding.filter((id) => id !== out), driverId]);
   ev.seeding = order.filter((id) => entered.has(id));
+  // The car that made way may have had one.
+  ev.liveries = oneOffs(s, ev.id, ev.seeding);
 }
 
 const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng(seedFrom(s.seed, 'draw')));
@@ -281,6 +290,7 @@ export function specFor(s: SeasonRecord, raceId: string, returnUrl: string): Rac
     weather,
     eventName: eventName(s, found.event),
     calls: callsFor(s, found.race),
+    liveries: s.events[found.event].liveries,
     focusDriverIds: playerDrivers(s),
     returnUrl,
     drivers: s.drivers.map((d) => seasonDriver(s, d.id)),

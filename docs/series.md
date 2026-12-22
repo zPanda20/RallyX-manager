@@ -51,15 +51,16 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. The sim doesn't use it yet, so every race still runs dry.
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
 - **Teams' standings:** the points of all its drivers added together.
+- **One-off liveries:** a team with one-offs in `liveries.json` (Monster Energy and Red Bull for now) has a 1 in 4 chance per event (`oneOffLiveries.chance`) of running one on one of its cars. It's drawn from the season seed, kept for the whole event and saved with it (`oneOffs.ts`). It never changes a race.
 - **A single event** is a season with one entry in its calendar.
 
 ## Saves
 
 `src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 300 KB.
 
-- **What's saved** is the seed, team, calendar, each event's seeding and results, and your calls. Standings and grids are worked out again on load.
+- **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
-- **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save from a newer version, or one that can't be read, is reported and left alone.
+- **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. An optional field that older saves can do without doesn't need one. A save from a newer version, or one that can't be read, is reported and left alone.
 
 ## Pages
 
@@ -101,5 +102,6 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
 2. 6 made-up seasons, saved and reloaded after every race
 3. a full season through the real sim
+4. the one-off liveries over 400 seasons: how often, and only on the team's own cars
 
 It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. Real races are spread over threads by `scripts/series-pool.ts`, and stand-ins fill the pool up to 108 drivers when `data/teams.json` has fewer.

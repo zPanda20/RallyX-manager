@@ -53,6 +53,8 @@ export interface RaceCalls {
 export interface Entry {
   driver: DriverDef;
   calls: RaceCalls;
+  /** A one-off livery id for this race. Leave out for the usual livery. The sim ignores it. */
+  livery?: string;
 }
 
 export interface RaceSetup {

@@ -19,6 +19,8 @@ export interface SpecOptions {
   eventName?: string;
   /** The player's calls by driver id. Everyone else gets AI calls. */
   calls?: Record<string, RaceCalls>;
+  /** One-off livery ids by driver id. */
+  liveries?: Record<string, string>;
   focusDriverIds?: string[];
   returnUrl: string;
   /** Defaults to the game's field. */
@@ -38,7 +40,8 @@ export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
       if (!driver) throw new Error(`${race.id}: unknown driver "${id}"`);
       // A generator per driver: one driver's calls never change what the others pick.
       const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${id}`)));
-      return { driver, calls };
+      const livery = o.liveries?.[id];
+      return livery ? { driver, calls, livery } : { driver, calls };
     }),
     weather: o.weather,
     round: race.round === 'quarter' ? 'semi' : race.round,
