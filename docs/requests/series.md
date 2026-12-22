@@ -10,4 +10,4 @@
 - **To:** World
 - **File(s):** `src/sim/field.ts`
 - **Need:** `aiCalls()` always picks dry tyres. When weather reaches the sim, it needs the weather as an input, e.g. `aiCalls(driver, rng, weather = 'dry')`, or every AI driver will be on dry tyres in the wet.
-- **Workaround meanwhile:** none needed while every race runs dry.
+- **Workaround meanwhile:** none needed while every race runs dry. Series starts the player on dry tyres too (`callsFor()` in `src/series/season.ts`) and will switch that to suit the weather once the sim uses it.

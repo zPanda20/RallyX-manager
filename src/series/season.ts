@@ -207,16 +207,17 @@ export function findRace(s: SeasonRecord, raceId: string): { event: number; race
 
 /**
  * The player's calls for a race: what they set for it, or else what they last
- * used for that driver, with the tyres to suit the weather.
+ * used for that driver. Tyres go back to dry each time: the sim runs every
+ * race dry for now, so wet tyres only ever cost time.
  */
-export function callsFor(s: SeasonRecord, race: RacePlan, weather: Weather): Record<string, RaceCalls> {
+export function callsFor(s: SeasonRecord, race: RacePlan): Record<string, RaceCalls> {
   const mine = playerDrivers(s).filter((id) => race.grid?.includes(id));
   const earlier = Object.values(s.calls).reverse();
   return Object.fromEntries(mine.map((id) => {
     const set = s.calls[race.id]?.[id];
     if (set) return [id, set];
     const last = earlier.find((c) => c[id])?.[id] ?? defaultCalls();
-    return [id, { ...last, setup: { ...last.setup }, tyres: weather === 'wet' ? 'wet' : 'dry' }];
+    return [id, { ...last, setup: { ...last.setup }, tyres: 'dry' }];
   }));
 }
 
@@ -229,7 +230,7 @@ export function specFor(s: SeasonRecord, raceId: string, returnUrl: string): Rac
     trackId,
     weather,
     eventName: eventName(s, found.event),
-    calls: callsFor(s, found.race, weather),
+    calls: callsFor(s, found.race),
     focusDriverIds: playerDrivers(s),
     returnUrl,
     drivers: s.drivers.map((d) => seasonDriver(s, d.id)),
