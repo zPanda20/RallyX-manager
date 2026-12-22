@@ -57,5 +57,6 @@ export async function runSpec(spec: RaceSpec): Promise<RaceOutcome> {
   let ctx = contexts.get(spec.trackId);
   if (!ctx) contexts.set(spec.trackId, (ctx = createSimContext(new Track(trackDef(spec.trackId)))));
   const { results } = simulateRace(ctx, setupFromSpec(spec), KNOBS, { frames: false });
-  return { specId: spec.id, results, skipped: true };
+  // The contract wants entry order; the sim returns finishing order.
+  return { specId: spec.id, results: [...results].sort((a, b) => a.car - b.car), skipped: true };
 }
