@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
+import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
 
@@ -41,7 +42,7 @@ const CONCRETE = '#bdbab2';
 const CONCRETE_TOP = '#d8d5cd';
 
 /** A place to build in: plan position, direction along the front, and which way is back. */
-class Site {
+export class Site {
   readonly yaw: number;
   constructor(
     readonly f: Frame,
@@ -52,6 +53,10 @@ class Site {
   at(u: number, v: number): [number, number] {
     const { x, z, dirX, dirZ } = this.f;
     return [x + dirX * u - dirZ * v, z + dirZ * u + dirX * v];
+  }
+  /** The same builder in another frame (another face of the same building). */
+  withFrame(f: Frame): Site {
+    return new Site(f, this.fb);
   }
   /** A box centred on (u, v), `du` long and `dv` deep, its bottom at height y. */
   box(u: number, v: number, y: number, du: number, dv: number, h: number, colour: string, top?: string) {
@@ -101,6 +106,7 @@ export function buildLandmarks(
 
   const fb = new FlatBuilder();
   const stands = new FlatBuilder();
+  const istanbul = (rng: () => number) => ({ group, ctx, crowd, rng });
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
     const site = new Site(l, l.style === 'stand' ? stands : fb);
@@ -114,10 +120,17 @@ export function buildLandmarks(
       const [x, z] = site.at(u, depth / 2);
       clear.push({ x, z, r: depth / 2 + 7 });
     }
+    if (l.style === 'turkiye-hill') for (let u = 0; u <= l.length; u += 10) clear.push({ x: site.at(u, -12)[0], z: site.at(u, -12)[1], r: 20 });
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);
     else if (l.style === 'chalet') chalet(site, l.length, depth, ground);
+    else if (l.style === 'istanbul-pits') istanbulPits(istanbul(rng), site, depth, ground);
+    else if (l.style === 'istanbul-stand') istanbulStand(istanbul(rng), site, l.length, l.tiers ?? 16, ground, l.roof ?? false);
+    else if (l.style === 'turkiye-hill') turkiyeHill(istanbul(rng), site, l.length);
+    else if (l.style === 'rx-gantry') rxGantry(istanbul(rng), site, l.length, depth, ground);
+    else if (l.style === 'flagpoles') flagpoles(istanbul(rng), site, l.length);
+    else if (l.style === 'helipad') helipad(istanbul(rng), site);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');
@@ -382,7 +395,7 @@ const PAINT: Record<string, string> = { red: RED, yellow: YELLOW, black: '#26272
  * blocks of colour, `concrete` is a white block wall (with sponsor cloths if
  * `banners`), `pitwall` is a wall with a green fence on top, `shared` is the one
  * wall between two roads side by side (`gap` is half the room between them), its
- * far end capped with a tyre stack, and `none` just leaves the default wall out.
+ * far end capped with a tyre stack, `armco` is three steel rails with the top one painted, and `none` just leaves the default wall out.
  */
 function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkContext, add: (fb: FlatBuilder, name: string) => void) {
   const fb = new FlatBuilder();
@@ -411,6 +424,22 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
           const c = colours[Math.floor((s - b.from) / block) % colours.length];
           stacks.push({ x: q[0], y: ctx.groundAt(q[0], q[1]), z: q[1], colour: c, front: row === 0 });
         }
+      }
+      continue;
+    }
+    if (b.style === 'armco') {
+      // Three steel rails on posts, the top one painted.
+      const paint = b.colours?.[0] ?? '#a9afb4';
+      let prev: [number, number] | null = null;
+      for (let s = b.from; s < b.to + 1.99; s += 2) {
+        const q = path.pointAt(Math.min(b.to, s), lat);
+        const ok = ctx.drivableDist(q[0], q[1]) > Math.min(0.9, (b.gap ?? 2.4) - 1);
+        if (ok && prev) {
+          const [ya, yb] = [ctx.groundAt(prev[0], prev[1]), ctx.groundAt(q[0], q[1])];
+          fb.box(q[0], yb - 0.4, q[1], 0, 0.14, 1.6, 0.14, '#6f757a');
+          for (const [h, c] of [[0.18, '#9ba1a6'], [0.52, '#b0b5b9'], [0.86, paint]] as [number, string][]) fb.wall(prev[0], prev[1], ya + h, q[0], q[1], yb + h, 0.27, 0.12, c, c, 0);
+        }
+        prev = ok ? q : null;
       }
       continue;
     }

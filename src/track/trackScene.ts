@@ -266,7 +266,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const l1 = side * (hw + 0.8);
         const pts = [path.pointAt(s, l0), path.pointAt(s + step, l0), path.pointAt(s + step, l1), path.pointAt(s, l1)];
         const y = (q: [number, number], up: number) => track.heightAt(q[0], q[1]) + ROAD_LIFT[id] + up;
-        const colour = block++ % 2 ? COL.kerbRed : scenery.kerbs.length ? '#f3bd12' : COL.kerbWhite;
+        const colour = block++ % 2 ? COL.kerbRed : scenery.kerbs.length && !scenery.kerbs[0].colours ? '#f3bd12' : COL.kerbWhite;
         fb.quad([pts[0][0], y(pts[0], 0.06), pts[0][1]], [pts[1][0], y(pts[1], 0.06), pts[1][1]], [pts[2][0], y(pts[2], 0.0), pts[2][1]], [pts[3][0], y(pts[3], 0.0), pts[3][1]], colour);
       }
     }
@@ -734,7 +734,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * Math.PI * 2 + rng() * 0.2;
       const d = 1900 + rng() * 800;
-      const h = 160 + rng() * 300;
+      const h = (160 + rng() * 300) * (theme.farHillHeight ?? 1);
       const r = 420 + rng() * 380;
       const px = cx + Math.cos(a) * d;
       const pz = cz + Math.sin(a) * d;
