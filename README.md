@@ -16,7 +16,7 @@ npm run test-livery  # writes liveries/test-arrows.png (the orientation test liv
 
 ## Tracks and racing
 
-Tracks are data (`tracks/*.json`): Serra Alta (track 1), Vall d'Or (track 2), Hell-Lanke (track 3), Spa-Francorchamps (track 4) and Cape Town (track 5). Pick one with the track picker or `?track=track-02`. See [docs/tracks.md](docs/tracks.md). The race sim runs first and records a timeline that the race view plays back; see [docs/race-sim.md](docs/race-sim.md).
+Tracks are data (`tracks/*.json`): Serra Alta (track 1), Vall d'Or (track 2), Hell-Lanke (track 3), Spa-Francorchamps (track 4), Cape Town (track 5) and Trois-Rivières (track 7). Pick one with the track picker or `?track=track-02`. See [docs/tracks.md](docs/tracks.md). The race sim runs first and records a timeline that the race view plays back; see [docs/race-sim.md](docs/race-sim.md).
 
 ## Liveries
 

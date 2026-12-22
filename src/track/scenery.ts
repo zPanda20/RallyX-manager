@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "laurentian" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -50,6 +50,8 @@ export interface Theme {
   hills: number;
   /** Height scale for the conifers (tall spruce in the north). Default 1. */
   treeHeight?: number;
+  /** Thick forest: `trees` times as many trees round the track, and `far` big plain ones on the hills out to `reach` m. */
+  forest?: { trees: number; far: number; reach: number };
   /** Height scale for the ring of distant hills. Default 1. */
   farHillHeight?: number;
 }
@@ -161,6 +163,30 @@ export const THEMES: Record<string, Theme> = {
     hills: 0.12,
     farHillHeight: 0.22,
   },
+  // Quebec in summer: dark brown dirt, deep green grass and thick forest right up
+  // to the circuit, spruce with maples and birches in front (track 7).
+  laurentian: {
+    sky: '#b7c8d8',
+    bounce: '#566240',
+    dirt: '#84694f',
+    dirtLine: '#6d5641',
+    verge: '#8f8470',
+    runoff: '#80805f',
+    grassA: '#6a8a45',
+    grassB: '#5f7f3f',
+    heather: '#54733a',
+    heatherDark: '#4a6835',
+    paddock: '#8a8a88',
+    trees: ['#27402b', '#2f4c32', '#355638', '#446b34', '#578040'],
+    roundTrees: 0.22,
+    treeDensity: 2.4,
+    scrub: ['#4a6e33', '#567a38', '#40622f', '#5f8340'],
+    farHills: ['#3d5a45', '#456350', '#374f3e'],
+    hills: 1.5,
+    farHillHeight: 0.42,
+    treeHeight: 1.7,
+    forest: { trees: 4.5, far: 17000, reach: 1450 },
+  },
 };
 
 export interface Rect {
@@ -215,7 +241,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
