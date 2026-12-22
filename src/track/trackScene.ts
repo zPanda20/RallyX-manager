@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { buildBackdrop } from './backdrop';
+import { buildBridge } from './bridge';
 import { buildSkyline } from './city';
 import { buildCoast, readCoast } from './coast';
 import { FlatBuilder } from './flatBuilder';
@@ -21,7 +22,7 @@ import { buildGlacierFront, buildIceCut, buildSteam, buildWaters, readGlacier, r
 import { buildMonoliths, readCreek, readMonolith } from './outback';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
-import { ROAD_LIFT, type Track } from './track';
+import { bridgeHeight, ROAD_LIFT, type Track } from './track';
 import type { PathId } from './trackTypes';
 import { cityLights, floodlights, palms, streetLamps, type NightKit } from './yas';
 
@@ -145,7 +146,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   };
   const centre: [number, number] = [(bx0 + bx1) / 2, (bz0 + bz1) / 2];
   const harbour = scenery.harbour && readHarbour(scenery.harbour, centre);
-  const roadHeightAt = (x: number, z: number) => track.heightAt(x, z) + ROAD_LIFT.main;
+  // Where the lap crosses over itself, the bridge is the road you can see.
+  const bridge = track.def.elevation.bridge;
+  const roadHeightAt = (x: number, z: number) => {
+    const onDeck = bridge && Math.abs((x - bridge.x) * -bridge.dirZ + (z - bridge.z) * bridge.dirX) <= main.width / 2;
+    return ((onDeck && bridgeHeight(bridge, x, z)) || track.heightAt(x, z)) + ROAD_LIFT.main;
+  };
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
 
@@ -253,7 +259,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const row = (s: number) =>
       lats.map((l) => {
         const [x, z] = path.pointAt(s, l);
-        return [x, track.heightAt(x, z) + lift, z] as [number, number, number];
+        return [x, track.heightOn(id, s, x, z) + lift, z] as [number, number, number];
       });
     let prev = row(0);
     for (let k = 1; k <= n; k++) {
@@ -363,7 +369,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         for (let k = 0; k <= n; k++) {
           const s = path.closed ? (k * path.length) / n : Math.min(path.length, k * step);
           const q = path.pointAt(s, side * (hw + gap));
-          const ok = roadDist(q[0], q[1]) > gap - 0.8 && !inRect(paddock, q[0], q[1], -2) && !within(scenery.barriers, id, side, s);
+          const ok = roadDist(q[0], q[1]) > gap - 0.8 && !inRect(paddock, q[0], q[1], -2) && !within(scenery.barriers, id, side, s) && !track.onBridge(id, s);
           if (ok && prev) {
             const panel = k % 6 === 0 ? COL.kerbRed : COL.concreteTop;
             fb.wall(prev[0], prev[1], groundAt(prev[0], prev[1]), q[0], q[1], groundAt(q[0], q[1]), 0.95, 0.5, COL.concrete, panel);
@@ -378,6 +384,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     m.receiveShadow = true;
     group.add(m);
   }
+
+  if (bridge) buildBridge(group, track, bridge, mat, groundAt);
 
   // --- Tyre stacks on the outside of tight corners --------------------------------
   {

@@ -478,7 +478,7 @@ export class RaceSim {
       if (A.ghost || A.phaseT > 0) continue;
       for (let b = a + 1; b < n; b++) {
         const B = this.cars[b];
-        if (B.ghost || B.phaseT > 0) continue;
+        if (B.ghost || B.phaseT > 0 || this.apart(A, B)) continue;
         const dx = A.x - B.x;
         const dz = A.z - B.z;
         if (dx * dx + dz * dz > NEAR * NEAR) continue;
@@ -494,6 +494,7 @@ export class RaceSim {
     if (any) {
       for (const c of this.cars) {
         this.phys.setEnabled(c.idx, near[c.idx]);
+        if (near[c.idx] && this.ctx.track.crossing) this.phys.setLevel(c.idx, this.ctx.track.levelOf(c.path, c.s));
         if (near[c.idx]) this.phys.setState(c.idx, c.x, c.z, c.yaw, c.cvx, c.cvz, c.cw);
       }
       contacts = this.phys.step();
@@ -517,6 +518,12 @@ export class RaceSim {
       }
     }
     return contacts;
+  }
+
+  /** Is one car on a bridge and the other on the road below it? */
+  private apart(a: Car, b: Car): boolean {
+    const { track } = this.ctx;
+    return track.crossing !== null && track.levelOf(a.path, a.s) * track.levelOf(b.path, b.s) < 0;
   }
 
   private command(c: Car, vx: number, vz: number, yawRate: number) {
@@ -626,7 +633,7 @@ export class RaceSim {
     let rightLimit = Infinity;
     let leftLimit = -Infinity;
     for (const o of this.cars) {
-      if (o === c || !this.racing(o) || c.finished || c.phaseT > 0) continue;
+      if (o === c || !this.racing(o) || c.finished || c.phaseT > 0 || this.apart(c, o)) continue;
       const rx = o.x - c.x;
       const rz = o.z - c.z;
       if (rx * rx + rz * rz > 45 * 45) continue;
@@ -1111,13 +1118,13 @@ export class RaceSim {
     if (dt === 0 || (!c.air && !this.nearJump(c))) return;
     const track = this.ctx.track;
     const lift = ROAD_LIFT[c.path];
-    const h0 = track.heightAt(c.x, c.z);
+    const h0 = track.heightOn(c.path, c.s, c.x, c.z);
     const ground = h0 + lift;
     const sp = D.hypot(c.vx, c.vz);
     const ux = sp > 0.5 ? c.vx / sp : D.sin(c.yaw);
     const uz = sp > 0.5 ? c.vz / sp : D.cos(c.yaw);
-    const hF = track.heightAt(c.x + ux * 1.5, c.z + uz * 1.5);
-    const hB = track.heightAt(c.x - ux * 1.5, c.z - uz * 1.5);
+    const hF = track.heightOn(c.path, c.s, c.x + ux * 1.5, c.z + uz * 1.5);
+    const hB = track.heightOn(c.path, c.s, c.x - ux * 1.5, c.z - uz * 1.5);
     const slope = (hF - hB) / 3;
     if (!c.air) {
       const curv = (hF - 2 * h0 + hB) / 2.25;
@@ -1152,10 +1159,10 @@ export class RaceSim {
     const sp = D.hypot(c.vx, c.vz);
     const ux = sp > 0.5 ? c.vx / sp : D.sin(c.yaw);
     const uz = sp > 0.5 ? c.vz / sp : D.cos(c.yaw);
-    const h0 = track.heightAt(c.x, c.z);
+    const h0 = track.heightOn(c.path, c.s, c.x, c.z);
     if (!c.air) c.y = h0 + ROAD_LIFT[c.path];
     if (dt === 0) return;
-    const slope = (track.heightAt(c.x + ux * 1.5, c.z + uz * 1.5) - track.heightAt(c.x - ux * 1.5, c.z - uz * 1.5)) / 3;
+    const slope = (track.heightOn(c.path, c.s, c.x + ux * 1.5, c.z + uz * 1.5) - track.heightOn(c.path, c.s, c.x - ux * 1.5, c.z - uz * 1.5)) / 3;
 
     // Suspension: a damped spring (compression in m), in two half steps for stability.
     for (let k = 0; k < 2; k++) {
@@ -1168,7 +1175,7 @@ export class RaceSim {
     // Roll: the ground's cross slope and a little body lean in corners.
     const lx = D.cos(c.yaw);
     const lz = -D.sin(c.yaw);
-    const cross = (track.heightAt(c.x + lx, c.z + lz) - track.heightAt(c.x - lx, c.z - lz)) / 2;
+    const cross = (track.heightOn(c.path, c.s, c.x + lx, c.z + lz) - track.heightOn(c.path, c.s, c.x - lx, c.z - lz)) / 2;
     const lean = clamp(sp * c.yawRate * 0.006, -0.06, 0.06);
     const rollT = c.air ? c.roll * 0.98 : D.atan(cross) + (c.state === 'drive' ? lean : 0);
     c.roll += (rollT - c.roll) * Math.min(1, dt / 0.12);

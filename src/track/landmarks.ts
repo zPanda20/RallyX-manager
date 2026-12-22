@@ -18,6 +18,7 @@ import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill 
 import { ferrisWheel } from './hongkong';
 import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
 import { icelandLandmark } from './iceland';
+import { mexicoLandmarks } from './mexico';
 import { outbackLandmarks } from './outback';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
@@ -118,22 +119,24 @@ export function buildLandmarks(
   const stands = new FlatBuilder();
   const istanbul = (rng: () => number) => ({ group, ctx, crowd, rng });
   const outback = outbackLandmarks(group, ctx, crowd);
+  const mexico = mexicoLandmarks(group, ctx, crowd);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
-    const site = new Site(l, l.style === 'stand' ? stands : fb);
+    const site = new Site(l, l.style === 'stand' || l.style === 'estadio' ? stands : fb);
     const depth = l.depth ?? 10;
     // The lowest and highest ground under a stretch of the footprint.
     const ground = (u0: number, u1: number, v0 = 0, v1 = depth) => {
       const hs = [u0, (u0 + u1) / 2, u1].flatMap((u) => [v0, v1].map((v) => ctx.groundAt(...site.at(u, v))));
       return { lo: Math.min(...hs), hi: Math.max(...hs) };
     };
-    for (let u = 0; u <= l.length; u += 8) {
+    for (let u = 0; u <= l.length && l.style !== 'volcano'; u += 8) {
       const [x, z] = site.at(u, depth / 2);
       clear.push({ x, z, r: depth / 2 + 7 });
     }
     if (l.style === 'turkiye-hill') for (let u = 0; u <= l.length; u += 10) clear.push({ x: site.at(u, -12)[0], z: site.at(u, -12)[1], r: 20 });
     if (outback(l, site, depth, ground, rng)) return;
     if (icelandLandmark(l, site, depth, ground, ctx)) return;
+    if (mexico(l, site, depth, ground, rng)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);

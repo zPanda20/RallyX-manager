@@ -24,6 +24,7 @@ which has no three.js in it.
 | `elevation.profiles` | Optional: road heights (m) along each route, evenly spaced from start to end. The ground on and beside the roads follows them, level from side to side, and runs smoothly from one road to the next where they are stacked on a slope (`src/track/roadProfile.ts`). Ridges and banks are added on top. |
 | `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
 | `elevation.banks` | A banked corner: around the centre `x, z` the ground rises `slope` m per metre outwards from the circle of radius `r` (the corner's centreline), so the centreline keeps its height and the outside edge is higher. Full slope within `halfWidth` of that circle, fading out over `edge`; only between the angles `a0` and `a1` (radians, `atan2(z − cz, x − cx)`, going from `a0` towards increasing angle), easing in and out over `fade` radians. Height only: the sim's pace doesn't change, but the cars roll with the banking. |
+| `elevation.bridge` | Optional, one per track: where the lap crosses over itself. The centre `x, z`, the direction of the road on top `dirX, dirZ`, a ramp `up` metres long, a `flat` deck and a ramp `down`, all from height `base` to height `top`. The land, and so the road underneath, stays as it would be without the bridge. Leave about 5.5 m between the two roads. `src/track/bridge.ts` draws the walls and the opening |
 | `jumps` | `{path, s, note}` for each jump: where it is along a route. The sim only checks for take-off near these, and the TV director will use them in milestone 4. |
 | `fords` | Optional `{path, from, to}` stretches where a route runs through shallow water. Cars throw up spray there (drawn with the tyre smoke's white puffs); their pace doesn't change. |
 | `grid` | Rows of `perRow` behind the start line on `grid.path`, staggered. `Track.gridSlots()` turns this into positions. `slots` is 15 on every track (races of up to 15 cars, five rows of three); the back row has to fit on the start path, so `frontRowGap + 4 × rowSpacing + 2 × stagger` must stay a few metres under its length. |
@@ -337,6 +338,23 @@ A custom circuit in Iceland's black volcanic sand. Luke circled the best parts o
 - **Differs from the drawing:** the joker runs 20 m outside the lap instead of 17 m, to leave room for the bank between them.
 - **Scenery** (`src/track/iceland.ts`): the glacier and its ice blocks, the ice lagoon, the river and ford, steam vents, a geyser that goes up every 13 seconds, basalt columns, turf houses, a black church, ponies and Icelandic flags. The steam moves on the graphics card, on the page's clock rather than the race's, so it keeps rising while a race is paused.
 - **Lap times:** about 47 s in the race sim.
+
+## Track 16: Mexico
+
+A custom stadium circuit where the lap crosses over itself. Luke picked the concept "Over and under" and added a tight S-bend after the joker, two small jumps, a plain bridge and the pyramid. `tracks/source/track-16-layout.png` is the drawing Luke approved. `scripts/make-track-16.ts` builds it with the shared helpers in `scripts/lib/trackDesign.ts`. The bridge over the lap and the packed stands take a little inspiration from Wild Horse Pass in Arizona; nothing is copied from it.
+
+- **Size:** the lap is 1227 m, the road 16 m wide.
+- **The lap:** the start straight in front of the main stand, a banked left (turn 1), turn 2 onto the dirt, the banked top corner (turn 3), the tight S-bend (turns 4 and 5), two jumps, under the bridge, round the loop to the left, and over the bridge back to the line.
+- **Joker:** it goes round the outside of turn 3. It is 248 m long and costs about 3 s.
+- **Surfaces:** 64% dirt, 36% asphalt.
+- **Elevation:** 7 m from the underpass (2.6 m below the ground) to the top corner. The bridge deck is 3 m above the ground, with gentle ramps, so cars drive over it without taking off.
+  - **The jumps:** two 0.6 m ridges on the run down to the underpass. Cars fly up to about 0.75 s.
+- **Scenery:** the `mexico` theme (warm clay, straw-coloured grass, purple jacarandas, clear sky).
+  - **The stadium:** twelve blocks of painted seats with a packed crowd (`estadio`), and strings of cut-paper banners over the road (`papel-picado`).
+  - **The pyramid** (`step-pyramid`) is 65 by 90 m, with eight steps, stairs on every side and a painted temple. It is made up, after the stepped temples of central Mexico. It stands left of the joker, so it shows behind the cars.
+  - A giant flag (`mexico-flag`), a painted sugar skull inside the loop (`calavera`), marigolds, agaves, cardón cactuses and a smoking volcano on the horizon (`volcano`).
+- **Lap times:** about 50 s in the race sim.
+- **Race numbers** (60 races, 10 cars): 5.7 overtakes, a lead change in 53% of races, half won by under 1.5 s. With 15 cars: 13.6 overtakes (24 races).
 
 ## Night racing
 
