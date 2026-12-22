@@ -12,7 +12,7 @@ Code: `src/contracts/raceSpec.ts`.
   - `weather`, `round`, `raceName`, optional `eventName`
   - `focusDriverIds`: the player's drivers, for the director to favour a little
   - `returnUrl`: where to go afterwards
-- **`RaceOutcome`** is `{ specId, results: CarResult[], skipped }`. `results` is in entry order, as the sim returns it.
+- **`RaceOutcome`** is `{ specId, results: CarResult[], skipped }`. `results` is in entry order (`results[i].car === i`), and each result's `position` is the finishing place. The sim returns finishing order (see section 2), so whoever builds the outcome sorts by `car` first.
 - **Flow:**
   1. Series calls `sendRaceToBroadcast(spec)`, which saves it to sessionStorage and opens `race.html?spec=pending`.
   2. Broadcast calls `readPendingRace()`, then `simulateRace(ctx, setupFromSpec(spec), KNOBS)`, then plays the race.
@@ -24,7 +24,7 @@ Code: `src/contracts/raceSpec.ts`.
 ## 2. Simulation API (World owns it, everyone uses it)
 
 - `createSimContext(track)`, `simulateRace(ctx, setup, knobs)` → `RaceTimeline` (`src/sim/raceSim.ts`). Call `await initPhysics()` (`src/sim/physics.ts`) once before the first race.
-- `RaceTimeline` holds the frames (`F` / `FRAME_STRIDE` / `FLAG`), `events: RaceEvent[]` and `results: CarResult[]`. See `src/sim/types.ts`.
+- `RaceTimeline` holds the frames (`F` / `FRAME_STRIDE` / `FLAG`), `events: RaceEvent[]` and `results: CarResult[]`. `results` is in finishing order (winner first), so match a result to its entry by `result.car`, never by array index. See `src/sim/types.ts`.
 - Reading playback: `sampleCar`, `standingsAt`, `leaderLap`, `firstReachAt` (`src/sim/timelineReader.ts`).
 - The field: `TEAMS`, `DRIVERS`, `teamOf`, `aiCalls(driver, rng)`, `defaultCalls()` (`src/sim/field.ts`). `RaceCalls` is the player's pre-race calls.
 - Tracks: `TRACKS`, `trackDef(id)`, `trackName(def)` (`src/track/tracks.ts`). `new Track(def)`.
