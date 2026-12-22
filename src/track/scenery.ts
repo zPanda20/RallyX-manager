@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -24,6 +24,10 @@
  *   { "type": "mountain", "bearing": -0.7, "distance": 2700, "width": 2300, "height": 520, "cloud"?: [-0.2, 0.3] }
  *                                                                     Table Mountain on the horizon (backdrop.ts)
  *   { "type": "clouds", "count": 14 }                                 a few clouds in the sky
+ *   { "type": "harbour", "shore": [[x, z], ...], "seaward": [0, -1], "level": 1, "farShore"?: [[x, z], ...],
+ *     "boats"?: [{ "kind": "ferry" | "junk", "x": .., "z": .., "yaw": .. }] }   open water beyond a shore line (harbour.ts)
+ *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
+ *                                                                     a city of very light towers, all one mesh (city.ts)
  */
 import type { PathId, TrackDef } from './trackTypes';
 
@@ -54,6 +58,8 @@ export interface Theme {
   forest?: { trees: number; far: number; reach: number };
   /** Height scale for the ring of distant hills. Default 1. */
   farHillHeight?: number;
+  /** A city: the ground is paved and even, and trees only grow in `planted` ground patches. */
+  city?: boolean;
 }
 
 export const THEMES: Record<string, Theme> = {
@@ -231,6 +237,29 @@ export const THEMES: Record<string, Theme> = {
     hills: 0.1,
     farHillHeight: 0.12,
   },
+  // The Hong Kong harbourfront on a hazy winter day: pale paving, brown sand laid
+  // on the event ground, small patches of park, green hills behind the city (track 9).
+  harbourfront: {
+    sky: '#b9c8d4',
+    bounce: '#8a8a84',
+    dirt: '#a98a63',
+    dirtLine: '#8f7350',
+    verge: '#a39e94',
+    runoff: '#9b9890',
+    grassA: '#9b9993',
+    grassB: '#999791',
+    heather: '#97958f',
+    heatherDark: '#95938e',
+    paddock: '#8f8e8a',
+    trees: ['#3f6236', '#4a6f3d', '#37572f', '#557a45'],
+    roundTrees: 1,
+    treeDensity: 6,
+    scrub: ['#55783f', '#4b6d39'],
+    farHills: ['#5f7d68', '#6a8772', '#587561'],
+    hills: 0,
+    farHillHeight: 0.8,
+    city: true,
+  },
 };
 
 export interface Rect {
@@ -285,11 +314,13 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
   tiers?: number;
+  /** Rallycross gantry: the place on its board (default Türkiye, with its flag). */
+  label?: string;
   /** Istanbul stands: with the long white roof. */
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
@@ -307,7 +338,7 @@ export interface Barrier {
   style: 'tyres' | 'concrete' | 'blocks' | 'pitwall' | 'shared' | 'armco' | 'none';
   /** Distance from the road's edge (m). */
   gap?: number;
-  /** Tyres: colours of the stretches (default yellow, red), each `block` m long. Blocks: colours in turn (default red, white). */
+  /** Tyres: colours of the stretches (default yellow, red), each `block` m long. Blocks: colours in turn (default red, white). Shared: the footing's stripes (default yellow, red). */
   colours?: string[];
   block?: number;
   /** Concrete: sponsor cloths on both faces. */
@@ -330,6 +361,39 @@ export interface KerbRun {
 export interface GroundPatch {
   points: [number, number][];
   colour: string;
+  /** In a city: a park with trees. */
+  planted?: boolean;
+}
+
+/** Open water beyond a shore line (harbour.ts). */
+export interface HarbourTag {
+  /** The shore, as a line of points. */
+  shore: [number, number][];
+  /** Which way the open water lies (a unit vector). */
+  seaward: [number, number];
+  /** Height of the water. */
+  level: number;
+  colour?: string;
+  /** The shore on the other side. */
+  farShore?: [number, number][];
+  boats?: { kind: 'ferry' | 'junk'; x: number; z: number; yaw: number }[];
+}
+
+/** One tower of a skyline: a footprint `w` x `d` (m), its height and a shape (city.ts). */
+export interface Tower {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  yaw?: number;
+  style: 'box' | 'setback' | 'crown' | 'pyramid' | 'facets' | 'gate' | 'round' | 'waist' | 'wings';
+  colour: string;
+  accent?: string;
+}
+
+export interface SkylineTag {
+  towers: Tower[];
 }
 
 /** Table Mountain on the horizon. `bearing` is where it stands seen from the track: 0 is up the drawing (north), clockwise, in radians. */
@@ -361,6 +425,8 @@ export interface Scenery {
   patches: GroundPatch[];
   mountain: MountainTag | null;
   clouds: CloudsTag | null;
+  harbour: HarbourTag | null;
+  skyline: SkylineTag | null;
 }
 
 /** Half the width a circuit takes up, run-off included. */
@@ -392,5 +458,7 @@ export function readScenery(def: TrackDef): Scenery {
     patches: all<GroundPatch>('ground'),
     mountain: all<MountainTag>('mountain')[0] ?? null,
     clouds: all<CloudsTag>('clouds')[0] ?? null,
+    harbour: all<HarbourTag>('harbour')[0] ?? null,
+    skyline: all<SkylineTag>('skyline')[0] ?? null,
   };
 }

@@ -10,7 +10,9 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { buildBackdrop } from './backdrop';
+import { buildSkyline } from './city';
 import { FlatBuilder } from './flatBuilder';
+import { buildHarbour, readHarbour } from './harbour';
 import { buildLandmarks } from './landmarks';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
@@ -112,6 +114,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const base = cx === x && cz === z ? track.heightAt(x, z) : track.heightAt(cx, cz);
     return base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad;
   };
+  const centre: [number, number] = [(bx0 + bx1) / 2, (bz0 + bz1) / 2];
+  const harbour = scenery.harbour && readHarbour(scenery.harbour, centre);
   const roadHeightAt = (x: number, z: number) => track.heightAt(x, z) + ROAD_LIFT.main;
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
@@ -144,7 +148,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const rd = roadDist(x, z);
         let h = groundAt(x, z);
         if (rd < 0.5) h -= 0.45; // tuck the ground under the road
-        else if (rd > 7 && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(0.9, (rd - 7) * 0.06);
+        else if (rd > 7 && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
+        if (harbour) h = harbour.terrain(x, z, h);
         H[j * (nx + 1) + i] = h;
         RD[j * (nx + 1) + i] = rd;
       }
@@ -664,9 +669,11 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       const x = tx0 + rng() * (tx1 - tx0);
       const z = tz0 + rng() * (tz1 - tz0);
       const rd = roadDist(x, z);
+      const patch = patchAt(x, z);
+      if (theme.city ? !patch?.planted : patch) continue;
       if (rd < 16 || paved(x, z, 10) || blocked.some((r) => inRect(r, x, z, 8))) continue;
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
-      if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) || patchAt(x, z)) continue;
+      if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
       const clump = 0.5 + 0.5 * Math.sin(x / 37 + 2) * Math.cos(z / 29 - 1);
       // Thick forest has no bare patches between the clumps.
       const r = rng();
@@ -785,6 +792,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     group.add(m);
   }
 
+  if (scenery.harbour && harbour) buildHarbour(group, scenery.harbour, harbour, track.heightAt(...centre), centre);
+  if (scenery.skyline) buildSkyline(group, scenery.skyline, track.heightAt(...centre));
   buildBackdrop(group, scenery.mountain, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
 
   return { group, groundAt, roadHeightAt };
@@ -800,7 +809,7 @@ function terrainColour(COL: Theme, rd: number, paddock: boolean, n: number, x: n
   const patch = 0.5 + 0.5 * Math.sin(x / 53 + Math.cos(z / 41) * 2);
   const pick = n * 0.6 + patch * 0.4;
   const base = pick < 0.3 ? COL.heatherDark : pick < 0.55 ? COL.heather : pick < 0.8 ? COL.grassB : COL.grassA;
-  return new THREE.Color(base).offsetHSL(0, 0, (n - 0.5) * 0.05);
+  return new THREE.Color(base).offsetHSL(0, 0, (n - 0.5) * (COL.city ? 0.018 : 0.05));
 }
 
 /** Is (x, z) inside the polygon? (Even-odd rule.) */

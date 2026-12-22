@@ -585,7 +585,7 @@ export function turkiyeHill(o: IstanbulContext, s: Site, length: number) {
 // --- Smaller things -------------------------------------------------------------------------------
 
 /** The truss gantry across the straight: navy and turquoise boards both ways. */
-export function rxGantry(o: IstanbulContext, s: Site, length: number, depth: number, ground: Ground) {
+export function rxGantry(o: IstanbulContext, s: Site, length: number, depth: number, ground: Ground, label?: string) {
   const y = ground(0, length, 0, depth).hi;
   const steel = '#7b8087';
   for (const u of [0, length]) {
@@ -615,8 +615,8 @@ export function rxGantry(o: IstanbulContext, s: Site, length: number, depth: num
     g.fillText('RX', w * 0.04, h * 0.52);
     g.font = `700 ${h * 0.25}px ${FONT}`;
     g.fillText('RALLYCROSS', w * 0.2, h * 0.36);
-    g.fillText('OF TÜRKİYE', w * 0.2, h * 0.68);
-    turkishFlag(g, w * 0.58, h * 0.22, h * 0.84, h * 0.56);
+    g.fillText(label ? `OF ${label.toUpperCase()}` : 'OF TÜRKİYE', w * 0.2, h * 0.68);
+    if (!label) turkishFlag(g, w * 0.58, h * 0.22, h * 0.84, h * 0.56);
   };
   const across = (a: V3, b: V3): V3 => [b[0] - a[0], 0, b[2] - a[2]];
   const [a, b] = [s.p(length + 0.7, -0.05, y + 7.7), s.p(-0.7, -0.05, y + 7.7)];

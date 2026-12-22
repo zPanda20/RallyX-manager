@@ -13,6 +13,7 @@ import { createRng, hash2 } from '../sim/rng';
 import { argentinaFlags, markerPosts } from './argentina';
 import { FlatBuilder } from './flatBuilder';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
+import { ferrisWheel } from './hongkong';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
 
@@ -129,11 +130,12 @@ export function buildLandmarks(
     else if (l.style === 'istanbul-pits') istanbulPits(istanbul(rng), site, depth, ground);
     else if (l.style === 'istanbul-stand') istanbulStand(istanbul(rng), site, l.length, l.tiers ?? 16, ground, l.roof ?? false);
     else if (l.style === 'turkiye-hill') turkiyeHill(istanbul(rng), site, l.length);
-    else if (l.style === 'rx-gantry') rxGantry(istanbul(rng), site, l.length, depth, ground);
+    else if (l.style === 'rx-gantry') rxGantry(istanbul(rng), site, l.length, depth, ground, l.label);
     else if (l.style === 'flagpoles') flagpoles(istanbul(rng), site, l.length);
     else if (l.style === 'helipad') helipad(istanbul(rng), site);
     else if (l.style === 'argentina-flags') argentinaFlags(site, l.length, ctx);
     else if (l.style === 'marker-posts') markerPosts(site, l.points ?? [], ctx);
+    else if (l.style === 'ferris-wheel') ferrisWheel(site, l.length, ctx);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');
@@ -620,7 +622,7 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
         const [p, q] = [at(i), at(i + 1)];
         const [yp, yq] = [ctx.groundAt(p[0], p[1]), ctx.groundAt(q[0], q[1])];
         // A kerbed footing fills the gap between the roads; red and yellow, like the kerbs.
-        const paint = i % 2 ? RED : YELLOW;
+        const paint = b.colours ? colours[i % colours.length] : i % 2 ? RED : YELLOW;
         fb.wall(p[0], p[1], yp, q[0], q[1], yq, 0.24, (b.gap ?? 1) * 2 + 0.2, paint, paint, 0.6);
         fb.wall(p[0], p[1], yp, q[0], q[1], yq, 1.1, 0.5, i % 2 ? CONCRETE : '#c6c3bb', CONCRETE_TOP);
       }
