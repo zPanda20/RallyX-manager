@@ -63,10 +63,13 @@ That's 12 races.
 | `index.html` | Main menu, saved seasons and dev tools |
 | `new-season.html` | Team picker, with the car in its livery |
 | `season.html?slot=1` | Event hub, pre-race calls, race results and standings |
+| `spectator.html` | Quick race, full event or random season, with no team |
+| `credits.html` | Credits. The car's credit must stay. Add new ones as another `<article>` |
 
 - **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
 - **Skip rest of event** uses those same calls for your drivers without asking.
 - **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
+- **Spectator events and seasons** are seasons without a team, so they use the same save slots. A quick race isn't saved.
 - **Skipped races** run in a Web Worker (`simWorker.ts`).
 - The pages live in `src/series/ui/`, with their styles in `series.css`.
 

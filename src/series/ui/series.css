@@ -147,3 +147,22 @@ body.home { display: grid; min-height: 100vh; grid-template-rows: 1fr auto; }
   .ratings { grid-template-columns: 1fr; }
   .bar .spacer { display: none; }
 }
+
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
+.mode { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-top: 5px solid var(--red); }
+.mode h2 { font-size: 1.4rem; line-height: 1.1; }
+.mode p { color: var(--muted); }
+.mode .facts { font-size: 0.86rem; margin-top: -8px; }
+.mode .go { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
+.mode .go .btn { flex: 1; }
+.mode .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { display: grid; gap: 5px; font-weight: 600; font-size: 0.92rem; }
+.field select { font: inherit; font-weight: 500; color: var(--text); background: var(--raised); border: 1px solid var(--line); padding: 9px 10px; width: 100%; }
+.quick-result { margin-bottom: 20px; }
+.quick-result h2 { display: flex; gap: 14px; align-items: center; font-size: 1rem; padding: 10px 16px; background: var(--raised); }
+.series .note { margin-top: 18px; font-size: 0.9rem; }
+
+.credits main { max-width: 760px; }
+.credits h1 { font-size: 2.1rem; padding: 32px 0 6px; }
+.credits h2 { font-size: 1rem; color: var(--yellow); margin: 24px 0 8px; }
+.credits article { padding: 16px 20px; margin-bottom: 8px; display: grid; gap: 6px; }
