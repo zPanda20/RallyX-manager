@@ -17,6 +17,7 @@ import { buildHarbour, readHarbour } from './harbour';
 import { buildGroundPaint } from './groundPaint';
 import { buildLandmarks } from './landmarks';
 import { buildNightSky, FloodField, Glows } from './night';
+import { buildMonoliths, readCreek, readMonolith } from './outback';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
 import { ROAD_LIFT, type Track } from './track';
@@ -111,14 +112,27 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // Far from the track the hillside's tilt levels off (so it doesn't climb for kilometres).
   const PLANE_REACH = 220;
   const coast = scenery.coast && readCoast(scenery.coast);
-  const groundAt = (x: number, z: number) => {
+  const creek = scenery.creek && readCreek(scenery.creek);
+  /** The ground without the giant rocks that stand on it. */
+  const landAt = (x: number, z: number) => {
     const rd = roadDist(x, z);
     const pad = paved(x, z, 12) ? 0 : 1;
     const cx = Math.max(bx0 - PLANE_REACH, Math.min(bx1 + PLANE_REACH, x));
     const cz = Math.max(bz0 - PLANE_REACH, Math.min(bz1 + PLANE_REACH, z));
     const base = cx === x && cz === z ? track.heightAt(x, z) : track.heightAt(cx, cz);
-    const land = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad;
+    const level = creek ? smooth(20, 90, creek.dist(x, z)) : 1; // the plain stays level along a creek
+    const land = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad * level;
+    if (creek) return creek.terrain(x, z, land, rd);
     return coast ? coast.terrain(x, z, land) : land;
+  };
+  const rocks = scenery.monoliths.map(readMonolith);
+  const rockFoot = rocks.map((r) => landAt(...r.centre));
+  const groundAt = (x: number, z: number) => {
+    const land = landAt(x, z);
+    return rocks.reduce((top, r, i) => {
+      const h = r.tag.far ? 0 : r.height(x, z);
+      return h > 0 ? Math.max(top, rockFoot[i] + h) : top;
+    }, land);
   };
   const centre: [number, number] = [(bx0 + bx1) / 2, (bz0 + bz1) / 2];
   const harbour = scenery.harbour && readHarbour(scenery.harbour, centre);
@@ -155,7 +169,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const x = X[i];
         const z = Z[j];
         const rd = roadDist(x, z);
-        let h = groundAt(x, z);
+        let h = landAt(x, z);
         if (rd < 0.5) h -= 0.45; // tuck the ground under the road
         else if (rd > 7 && !theme.bare && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
         if (harbour) h = harbour.terrain(x, z, h);
@@ -177,6 +191,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
           const colour = patch
             ? new THREE.Color(patch.colour).offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.04)
             : terrainColour(theme, rd, paved(cx, cz), hash2(i * 2 + t, j), cx, cz);
+          if (scenery.creek && creek && creek.dist(cx, cz) < scenery.creek.width / 2 + 1) colour.set(scenery.creek.colour ?? '#e2b98a').offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.05);
           if (theme.snow && !patch && rd > 9) {
             // Old snow lies in patches first, joining up higher on. Far off, where the cells are long and thin, one even snow line.
             const lie = rd > 450 ? 0.5 : 0.5 + 0.3 * Math.sin(cx / 17 + 2 * Math.sin(cz / 23)) + 0.2 * (hash2(i * 2 + t, j + 11) - 0.5);
@@ -705,6 +720,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       const patch = patchAt(x, z);
       if (theme.city ? !patch?.planted : patch) continue;
       if (coast && coast.inland(x, z) < 6) continue;
+      if (creek && creek.dist(x, z) < scenery.creek!.width / 2 + 3) continue;
+      if (rocks.some((r) => r.height(x, z) > 0)) continue;
       if (rd < 16 || paved(x, z, 10) || blocked.some((r) => inRect(r, x, z, 8))) continue;
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
       if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
@@ -829,6 +846,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
 
   if (scenery.harbour && harbour) buildHarbour(group, scenery.harbour, harbour, track.heightAt(...centre), centre);
   if (scenery.coast && coast) buildCoast(group, scenery.coast, coast, centre);
+  if (rocks.length) buildMonoliths(group, rocks, landAt);
   if (scenery.skyline) buildSkyline(group, scenery.skyline, track.heightAt(...centre));
   // --- Paint on the ground, palms, and everything that shines at night ---------------------
   if (scenery.paint) buildGroundPaint(group, scenery.paint, groundAt, roadDist);

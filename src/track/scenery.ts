@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -31,6 +31,10 @@
  *     "boats"?: [{ "x": .., "z": .., "yaw": .. }] }                   open sea: low ground shelves into it, high ground drops in as cliffs (coast.ts)
  *   { "type": "pit", "x0": .., "z0": .., "x1": .., "z1": .., "level": -9 }
  *                                                                     a hole in the ground, for a landmark that fills it in (edges on whole 5 m)
+ *   { "type": "creek", "points": [[x, z], ...], "width": 24, "level": 0.6, "colour"?: ".." }
+ *                                                                     a dry, sandy creek bed cut into the plain (outback.ts)
+ *   { "type": "monolith", "outline": [[x, z], ...], "height": 38, "colour"?: "..", "far"?: true }
+ *                                                                     a giant bare rock; "far" ones on the horizon are plainer (outback.ts)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
  *                                                                     a city of very light towers, all one mesh (city.ts)
  *   { "type": "paint", "x0": .., "z0": .., "x1": .., "z1": .., "shapes": [...] }
@@ -373,6 +377,28 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.3,
     rock: ['#c98f55', '#b97b45', '#d6a068', '#c0854c'],
   },
+  // Australia's red centre: rust-red sand, pale gold spinifex, a few grey-green
+  // desert oaks and a hard blue sky (track 13).
+  outback: {
+    sky: '#6fb0e6',
+    bounce: '#b06a42',
+    dirt: '#ad5230',
+    dirtLine: '#974527',
+    verge: '#c27a52',
+    runoff: '#bf7449',
+    grassA: '#bd7148',
+    grassB: '#b86a42',
+    heather: '#bd8152',
+    heatherDark: '#b2633d',
+    paddock: '#b98f70',
+    trees: ['#6f7f52', '#7f8c5c', '#617248', '#8a9364'],
+    roundTrees: 1,
+    treeDensity: 0.28,
+    scrub: ['#c9b269', '#b9a75f', '#d3bd78', '#a39a58'],
+    farHills: ['#b06a50', '#a8644e', '#b8745a'],
+    hills: 0.13,
+    farHillHeight: 0.14,
+  },
 };
 
 export interface Rect {
@@ -427,7 +453,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -438,7 +464,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs (`length` m tall), beach boats, parasols, dunes (`length` m across), camels and elephants: where they stand. Fort walls (`length` m tall): their course. */
+  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants and kangaroos: where they stand. Fort walls (`length` m tall): their course. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -513,6 +539,26 @@ export interface PitTag extends Rect {
   level: number;
 }
 
+/** A dry creek bed (outback.ts). */
+export interface CreekTag {
+  /** Its course. */
+  points: [number, number][];
+  width: number;
+  /** Height of the sand in the bed. */
+  level: number;
+  colour?: string;
+}
+
+/** A giant bare rock standing on the plain (outback.ts). */
+export interface MonolithTag {
+  /** Its foot. The middle must see every part of the edge. */
+  outline: [number, number][];
+  height: number;
+  colour?: string;
+  /** On the horizon: far fewer triangles. */
+  far?: boolean;
+}
+
 /** One tower of a skyline: a footprint `w` x `d` (m), its height and a shape (city.ts). */
 export interface Tower {
   x: number;
@@ -577,6 +623,8 @@ export interface Scenery {
   harbour: HarbourTag | null;
   coast: CoastTag | null;
   pit: PitTag | null;
+  creek: CreekTag | null;
+  monoliths: MonolithTag[];
   skyline: SkylineTag | null;
   paint: PaintTag | null;
   floodlights: LampsTag[];
@@ -617,6 +665,8 @@ export function readScenery(def: TrackDef): Scenery {
     harbour: all<HarbourTag>('harbour')[0] ?? null,
     coast: all<CoastTag>('coast')[0] ?? null,
     pit: all<PitTag>('pit')[0] ?? null,
+    creek: all<CreekTag>('creek')[0] ?? null,
+    monoliths: all<MonolithTag>('monolith'),
     skyline: all<SkylineTag>('skyline')[0] ?? null,
     paint: all<PaintTag>('paint')[0] ?? null,
     floodlights: all<LampsTag>('floodlights'),
