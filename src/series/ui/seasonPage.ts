@@ -1,0 +1,272 @@
+/** season.html?slot=1: the event hub, the pre-race calls and the results. */
+import './series.css';
+import { sendRaceToBroadcast, takeRaceOutcome } from '../../contracts/raceSpec';
+import type { RaceCalls } from '../../sim/types';
+import { trackDef } from '../../track/tracks';
+import type { RacePlan, Stage } from '../format';
+import { readSlot, writeSlot } from '../saves';
+import { addPlayerCar, applyOutcome, callsFor, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
+import { simulateInWorker } from '../simClient';
+import { callsCards, trackFacts } from './callsView';
+import { button, h, logo, weatherChip } from './dom';
+import { classificationTable, driverCell, heatRankingTable, raceResultTable, standingsTable } from './tables';
+
+type View = { kind: 'hub' } | { kind: 'calls'; raceId: string; calls: Record<string, RaceCalls> } | { kind: 'result'; raceId: string };
+type Tab = 'event' | 'drivers' | 'teams' | 'calendar';
+
+const params = new URLSearchParams(location.search);
+const slot = Number(params.get('slot') ?? 1);
+const root = document.getElementById('app')!;
+const loaded = readSlot(slot);
+
+// Coming back with the browser's Back button can restore an old copy of this page.
+addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});
+
+if (loaded.status !== 'ok') {
+  const why = { empty: 'There is no season in this slot.', newer: 'This save is from a newer version of the game.', broken: 'This save can’t be read.' }[loaded.status];
+  root.append(h('main', { class: 'narrow' }, h('h1', {}, 'No season here'), h('p', {}, why), h('p', {}, h('a', { class: 'btn primary', href: './index.html' }, 'Main menu'))));
+} else {
+  run(loaded.season);
+}
+
+function run(season: SeasonRecord) {
+  const mine = new Set(playerDrivers(season));
+  let view: View = { kind: 'hub' };
+  let tab: Tab = 'event';
+  let busy: string | null = null;
+  let problem: string | null = null;
+  /** Rounds the player opened or closed by hand; the rest follow the race that's up next. */
+  const opened = new Map<string, boolean>();
+  const clampEvent = (i: number) => Math.max(0, Math.min(season.events.length - 1, i));
+  let shown = clampEvent(params.has('event') ? Number(params.get('event')) || 0 : (seasonState(season).current ?? season.events.length - 1));
+
+  function save() {
+    try {
+      writeSlot(slot, season);
+      problem = null;
+    } catch {
+      problem = 'The browser would not save your season. Free some storage or delete an old save, or this progress is lost when you close the page.';
+    }
+  }
+
+  function go(v: View) {
+    view = v;
+    render();
+    scrollTo(0, 0);
+  }
+
+  const isMine = (race: RacePlan) => !!race.grid?.some((id) => mine.has(id));
+  const openCalls = (race: RacePlan) => go({ kind: 'calls', raceId: race.id, calls: structuredClone(callsFor(season, race)) });
+
+  const outcome = takeRaceOutcome();
+  if (outcome && applyOutcome(season, outcome)) {
+    save();
+    shown = findRace(season, outcome.specId)!.event;
+    view = { kind: 'result', raceId: outcome.specId };
+  }
+  render();
+
+  function start(race: RacePlan, how: 'watch' | 'skip') {
+    if (isMine(race) && view.kind !== 'calls') return openCalls(race);
+    if (view.kind === 'calls') {
+      season.calls[race.id] = view.calls;
+      save();
+    }
+    if (how === 'watch') sendRaceToBroadcast(specFor(season, race.id, `./season.html?slot=${slot}&event=${shown}`));
+    else void skip([race.id]);
+  }
+
+  async function simulate(raceId: string) {
+    const race = findRace(season, raceId)!.race;
+    busy = `Simulating ${race.name}`;
+    render();
+    applyOutcome(season, await simulateInWorker(specFor(season, raceId, './')));
+    save();
+  }
+
+  /** Skip one race and show its result. */
+  async function skip(ids: string[]) {
+    await working(async () => {
+      for (const id of ids) await simulate(id);
+      go({ kind: 'result', raceId: ids[ids.length - 1] });
+    });
+  }
+
+  /** Skip races in this event until one matches, or the event is over. */
+  async function skipUntil(stop: (race: RacePlan) => boolean) {
+    await working(async () => {
+      for (;;) {
+        const race = seasonState(season).events[shown].nextRace;
+        if (!race) return go({ kind: 'hub' });
+        if (stop(race)) return stop === isMine ? openCalls(race) : go({ kind: 'hub' });
+        await simulate(race.id);
+      }
+    });
+  }
+
+  async function working(job: () => Promise<void>) {
+    if (busy) return;
+    busy = 'Simulating';
+    try {
+      await job();
+    } catch (err) {
+      console.error(err);
+      problem = `That race could not be simulated (${err instanceof Error ? err.message : err}).`;
+    }
+    busy = null;
+    render();
+  }
+
+  // --- Rendering -------------------------------------------------------------------------------
+
+  function render() {
+    const st = seasonState(season);
+    const cal = season.calendar[shown];
+    const team = season.teamId === null ? null : seasonTeam(season, season.teamId);
+    root.replaceChildren(
+      h('header', { class: 'topbar' },
+        h('a', { class: 'brand', href: './index.html' }, 'Rallycross Manager'),
+        h('div', { class: 'event-name' }, eventName(season, shown)),
+        weatherChip(cal.weather),
+        h('span', { class: 'spacer' }),
+        team ? h('span', { class: 'my-team' }, logo(team, 32), team.name) : h('span', { class: 'my-team' }, 'Spectator'),
+        h('a', { class: 'btn', href: './index.html' }, 'Menu')),
+      h('div', { class: 'alerts', role: 'status' }, problem ? h('p', { class: 'problem' }, problem) : null, busy ? h('p', { class: 'busy' }, busy, '…') : null),
+      view.kind === 'calls' ? callsScreen(view.raceId, view.calls) : view.kind === 'result' ? resultScreen(view.raceId) : hub(st));
+    if (busy) root.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  }
+
+  function callsScreen(raceId: string, calls: Record<string, RaceCalls>) {
+    const { race, event } = findRace(season, raceId)!;
+    return h('main', {},
+      h('div', { class: 'bar' },
+        h('div', {}, h('p', { class: 'kicker' }, 'Pre-race calls'), h('h1', {}, race.name),
+          h('p', {}, `${race.laps} laps · ${race.size} cars · ${trackFacts(trackDef(season.calendar[event].trackId))}`)),
+        h('span', { class: 'spacer' }),
+        button('Back', () => go({ kind: 'hub' })),
+        button('Skip to result', () => start(race, 'skip')),
+        button('Watch race', () => start(race, 'watch'), 'primary')),
+      callsCards(season, race, calls));
+  }
+
+  function resultScreen(raceId: string) {
+    const st = seasonState(season);
+    const { race, event } = findRace(season, raceId)!;
+    const next = st.events[event].nextRace;
+    return h('main', {},
+      h('div', { class: 'bar' },
+        h('div', {}, h('p', { class: 'kicker' }, 'Result'), h('h1', {}, race.name)),
+        h('span', { class: 'spacer' }),
+        button(next ? 'Back to the event' : 'Event result', () => go({ kind: 'hub' }), next ? '' : 'primary'),
+        next ? button(isMine(next) ? `Set calls: ${next.name}` : `Watch ${next.name}`, () => start(next, 'watch'), 'primary') : null),
+      h('section', { class: 'panel scroll' }, raceResultTable(season, st.events[event], race)));
+  }
+
+  function hub(st: ReturnType<typeof seasonState>) {
+    const e = st.events[shown];
+    const next = e.nextRace;
+    const entered = season.events[shown].seeding.filter((id) => mine.has(id));
+    const actions = h('div', { class: 'bar' });
+    if (next) {
+      actions.append(
+        h('div', {}, h('p', { class: 'kicker' }, 'Next race'), h('h1', {}, next.name),
+          h('p', {}, isMine(next) ? next.grid!.filter((id) => mine.has(id)).map((id) => seasonDriver(season, id).name).join(' and ') + ' on the grid' : `${next.laps} laps · ${next.size} cars`)),
+        h('span', { class: 'spacer' }),
+        button('Skip rest of event', () => void skipUntil(() => false)),
+        ...(next.round === 'heat' || next.round === 'quarter' ? [button('Skip round', () => void skipUntil((r) => r.id.replace(/-r\d+$|\d+$/, '') !== next.id.replace(/-r\d+$|\d+$/, '')))] : []),
+        ...(entered.length && !isMine(next) ? [button('Skip to my next race', () => void skipUntil(isMine))] : []),
+        ...(isMine(next)
+          ? [button('Set calls and race', () => openCalls(next), 'primary')]
+          : [button('Skip race', () => start(next, 'skip')), button('Watch race', () => start(next, 'watch'), 'primary')]));
+    } else {
+      const winner = seasonDriver(season, e.classification![0].driverId);
+      const over = st.current === null && shown === season.events.length - 1;
+      const champion = seasonDriver(season, st.drivers[0].id);
+      const full = season.calendar.length > 1;
+      actions.append(
+        h('div', {},
+          h('p', { class: 'kicker' }, over && full ? 'Season over' : 'Event winner'),
+          h('h1', {}, over && full ? `${champion.name} is champion` : winner.name),
+          h('p', {}, over && full ? `Teams’ champion: ${seasonTeam(season, st.teams[0].id).name}. ${winner.name} won the last event.` : seasonTeam(season, winner.team).name)),
+        h('span', { class: 'spacer' }),
+        shown < season.events.length - 1
+          ? button(`Go to ${eventName(season, shown + 1)}`, () => { shown++; tab = 'event'; go({ kind: 'hub' }); }, 'primary')
+          : h('a', { class: 'btn primary', href: './index.html' }, 'Main menu'));
+    }
+    const tabs: [Tab, string][] = [['event', e.classification ? 'Event result' : 'Event points'], ['drivers', 'Drivers'], ['teams', 'Teams'], ['calendar', 'Calendar']];
+    const available = season.calendar.length > 1 ? tabs : tabs.slice(0, 1);
+    return h('main', {}, actions, entryPanel(e.stages, entered),
+      h('div', { class: 'columns' },
+        h('div', { class: 'schedule' }, e.stages.map((x) => stagePanel(x, next))),
+        h('section', { class: 'panel side' },
+          h('div', { class: 'tabs', role: 'group', 'aria-label': 'Standings' }, available.map(([k, label]) =>
+            button(label, () => { tab = k; render(); }, 'tab', { 'aria-pressed': String(tab === k) }))),
+          tab === 'event' ? (e.classification ? classificationTable(season, e.classification) : heatRankingTable(season, e))
+            : tab === 'calendar' ? calendar(st) : standingsTable(season, st, tab))));
+  }
+
+  /** Before the first race: who of the player's team got in, and the cars they may add. */
+  function entryPanel(stages: Stage[], entered: string[]) {
+    if (!mine.size || stages[0].races.some((r) => r.result)) return null;
+    const choice = shown === season.events.length - 1 ? entryChoice(season) : null;
+    const field = season.events[shown].seeding.length;
+    const names = entered.map((id) => driverCell(season, id));
+    return h('section', { class: `panel entry ${choice?.places ? 'needs' : ''}` },
+      h('div', {},
+        h('h2', {}, `Your cars in this event: ${entered.length} of ${mine.size}`),
+        h('p', {}, choice?.places ? `You can add ${choice.places === 1 ? 'one more car' : `up to ${choice.places} cars`}. Each takes a place from the random draw.` : `${field} cars are entered.`),
+        names.length ? h('div', { class: 'names' }, names) : null),
+      choice?.places ? h('div', { class: 'add' }, choice.canAdd.map((id) => button(`Add ${seasonDriver(season, id).name}`, () => {
+        addPlayerCar(season, id);
+        save();
+        render();
+      }))) : null);
+  }
+
+  function stagePanel(stage: Stage, next: RacePlan | null) {
+    const e = seasonState(season).events[shown];
+    const { shape } = e;
+    const goes = stage.round === 'quarter' ? `Top ${shape.quarterAdvance} of each to the semis`
+      : stage.round === 'semi' ? `Top ${shape.semiAdvance} of each to the final, next ${shape.lcqFromEachSemi} to the Last Chance`
+      : stage.round === 'lcr' ? `Top ${shape.lcqAdvance} to the final`
+      : stage.round === 'final' ? ''
+      : `${stage.races.filter((r) => r.result).length} of ${stage.races.length} races done`;
+    const key = `${shown}-${stage.key}`;
+    const isOpen = opened.get(key) ?? (next ? stage.races.some((r) => r.id === next.id) : !['heat', 'quarter'].includes(stage.round));
+    const panel = h('details', { class: 'panel stage', open: isOpen },
+      h('summary', {}, h('h2', {}, stage.name), h('small', {}, goes)),
+      stage.races.map((r) => raceRow(r, r.id === next?.id)));
+    panel.querySelector('summary')!.addEventListener('click', () => opened.set(key, !panel.open));
+    return panel;
+  }
+
+  function raceRow(race: RacePlan, isNext: boolean) {
+    const ours = race.grid?.filter((id) => mine.has(id)) ?? [];
+    // The stage's heading already names a stage with one race.
+    const title = race.round === 'heat' ? race.name.split(' · ')[1] : race.round === 'quarter' || race.round === 'semi' ? race.name.replace('Quarter-final', 'Quarter').replace('Semi-final', 'Semi') : 'Race';
+    const info = race.result
+      ? h('span', { class: 'info' }, driverCell(season, race.result[0].driverId), h('em', {}, 'won'),
+        race.result.filter((r) => mine.has(r.driverId)).map((r) => h('span', { class: 'ours' }, `${seasonDriver(season, r.driverId).code} ${r.dnf ? 'DNF' : `P${r.position}`}`)))
+      : h('span', { class: 'info' }, race.grid ? `${race.size} cars · pole ${seasonDriver(season, race.grid[0]).name}` : `${race.size} cars · grid to be decided`,
+        ours.map((id) => h('span', { class: 'ours' }, `${seasonDriver(season, id).code} starts P${race.grid!.indexOf(id) + 1}`)));
+    return h('div', { class: `race ${isNext ? 'next' : ''} ${ours.length ? 'has-ours' : ''}` },
+      h('b', {}, title), info,
+      race.result ? button('Result', () => go({ kind: 'result', raceId: race.id }), 'small', { 'aria-label': `Result of ${race.name}` })
+        : race.grid ? h('span', { class: 'pair' },
+          button('Skip', () => start(race, 'skip'), 'small', { 'aria-label': `Skip ${race.name}` }),
+          button('Watch', () => start(race, 'watch'), 'small', { 'aria-label': `Watch ${race.name}` }))
+          : null);
+  }
+
+  function calendar(st: ReturnType<typeof seasonState>) {
+    return h('ol', { class: 'calendar' }, season.calendar.map((c, i) => {
+      const winner = st.events[i]?.classification?.[0];
+      return h('li', { class: i === shown ? 'here' : '' },
+        h('b', {}, eventName(season, i)), weatherChip(c.weather),
+        winner ? driverCell(season, winner.driverId) : h('span', { class: 'muted' }, i < season.events.length ? 'Under way' : 'To come'),
+        i < season.events.length && i !== shown ? button('Open', () => { shown = i; tab = 'event'; go({ kind: 'hub' }); }, 'small') : h('span'));
+    }));
+  }
+}

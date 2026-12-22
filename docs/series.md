@@ -61,6 +61,22 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save from a newer version, or one that can't be read, is reported and left alone.
 
+## Pages
+
+| Page | What it does |
+|---|---|
+| `index.html` | Main menu, saved seasons and dev tools |
+| `new-season.html` | Team picker, with the car in its livery |
+| `season.html?slot=1` | Event hub, pre-race calls, race results and standings |
+
+- **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
+- **Your entries** show on the event hub before the first race, with buttons to add cars when fewer than 2 got in.
+- **Skip round** runs the rest of a heat or the quarter-finals. **Skip rest of event** runs everything. Both use those same calls for your drivers without asking.
+- **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
+- **Skipped races** run in a Web Worker (`simWorker.ts`).
+- **Team logos** come from `liveries/logos/<teamId>-on-dark.svg`. A team without one shows its two colours instead.
+- The pages live in `src/series/ui/`, with their styles in `series.css`.
+
 ## Config
 
 - **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. `entry` is the field size and how many get in on season points.

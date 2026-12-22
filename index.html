@@ -6,18 +6,24 @@
     <title>Rallycross Manager</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body class="landing">
+  <body class="series home">
     <main>
-      <h1>Rallycross Manager</h1>
-      <p>Milestone 1: car and liveries.</p>
-      <p><a href="./livery-preview.html">Open the livery preview</a></p>
-      <p><a href="./race.html">Watch a race</a></p>
-      <p><a href="./track-preview.html">Open the track preview</a></p>
-      <footer>
-        "Rally Car 01" by vinish.dev, CC BY 4.0
-        (<a href="https://vinish.dev/free-3d-models/low-poly-cars#rally-car-01">source</a>,
-        <a href="https://creativecommons.org/licenses/by/4.0/">licence</a>)
-      </footer>
+      <h1>Rallycross<br />Manager</h1>
+      <nav id="menu" aria-label="Main menu"></nav>
+      <section id="saves" aria-label="Saved seasons"></section>
     </main>
+    <footer>
+      <span id="credits">
+        "Rally Car 01" by <a href="https://vinish.dev/free-3d-models/low-poly-cars#rally-car-01">vinish.dev</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </span>
+      <span>
+        Dev tools:
+        <a href="./race.html">quick race</a> ·
+        <a href="./track-preview.html">track preview</a> ·
+        <a href="./livery-preview.html">livery preview</a>
+      </span>
+    </footer>
+    <script type="module" src="/src/series/ui/menu.ts"></script>
   </body>
 </html>
