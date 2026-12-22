@@ -146,6 +146,19 @@ const jokerCtrl = controlPoints(jokerPx, 6, false);
 const startCtrl = controlPoints(startPx, 6, false);
 const startLen = polylineLength(startCtrl, false);
 
+// The surrounding third of the Grand Prix circuit, as scenery: in from the
+// north-east, along the back of the stadium section, round the long last corner
+// at the west end, then the main straight (pits and main grandstand on its far
+// side) and on into turn 1. In track metres; no car drives it.
+const F1: [number, number][] = [
+  [600, -560], [530, -480], [465, -410], [400, -355], [330, -312], [250, -288], [160, -280], [70, -280], [-20, -282], [-110, -280],
+  [-180, -270], [-232, -248], [-266, -210], [-284, -155], [-290, -90], [-286, -25], [-270, 35], [-240, 82], [-190, 108], [-120, 117],
+  [-40, 118], [60, 118], [160, 118], [260, 118], [360, 118], [460, 118], [560, 118], [650, 120], [715, 138], [752, 180], [768, 240], [772, 310],
+];
+const f1Path = new TrackPath({ closed: false, width: 13, points: F1 });
+/** Distance along the F1 ribbon nearest a point (for placing its grandstands). */
+const f1S = (x: number, z: number) => Math.round(f1Path.project(x, z).s);
+
 /** A drawing position in track metres (for elevation features and scenery). */
 const at = (x: number, y: number) => toM([x, y]);
 
@@ -189,6 +202,18 @@ const track: TrackDef = {
     { type: 'grandstand', path: 'main', from: 600, to: 772, side: 'right', tiers: 9 },
     // In the infield beside the Salto (jump).
     { type: 'grandstand', path: 'main', from: 296, to: 368, side: 'right', tiers: 6 },
+    // The Grand Prix circuit around it all, with its pit lane, buildings and stands.
+    { type: 'circuit', id: 'f1', points: F1, width: 13, runoff: 9, green: true, kerbs: true, walls: true },
+    { type: 'circuit', id: 'pitlane', points: [[-96, 141], [-50, 148], [420, 148], [470, 141]], width: 10, runoff: 0 },
+    { type: 'apron', x0: -60, z0: 154, x1: 430, z1: 232 },
+    { type: 'building', style: 'pits', x0: -30, z0: 156, x1: 402, z1: 174, face: 'north' },
+    { type: 'building', style: 'tower', x0: -86, z0: 156, x1: -64, z1: 170, face: 'north' },
+    { type: 'building', style: 'motorhomes', x0: -20, z0: 186, x1: 420, z1: 230 },
+    // Main grandstand, red and white, out of the last corner.
+    { type: 'grandstand', path: 'f1', from: f1S(-212, 98), to: f1S(-104, 117), side: 'right', tiers: 16, seats: ['#c8262c', '#c8262c', '#f1f1ee'] },
+    // Stadium-section stands behind the back straight and round the last corner.
+    { type: 'grandstand', path: 'f1', from: f1S(150, -280), to: f1S(-90, -280), side: 'right', tiers: 12, seats: ['#c9c2b2', '#bdb5a4'] },
+    { type: 'grandstand', path: 'f1', from: f1S(-286, -140), to: f1S(-287, -20), side: 'right', tiers: 10, seats: ['#c9c2b2', '#bdb5a4'] },
   ],
 };
 
