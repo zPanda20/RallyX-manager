@@ -1,0 +1,136 @@
+/** The cars on screen: models, liveries, poses from the timeline, and their dust, smoke and sparks. */
+import * as THREE from 'three';
+import carUrl from '../../assets/cars/rally-car-01.glb?url';
+import { loadCarTemplate, type CarTemplate } from '../car/carModel';
+import { RaceCar } from '../car/raceCar';
+import { resolveLivery } from '../livery/liveries';
+import type { Effects } from '../render/effects';
+import { castShadows } from '../render/stage';
+import { teamOf } from '../sim/field';
+import { sampleCar, type CarSample } from '../sim/timelineReader';
+import { FLAG, type Entry, type RaceTimeline } from '../sim/types';
+
+const WHEEL_RADIUS = 0.33;
+
+export class CarField {
+  cars: RaceCar[] = [];
+  private template: CarTemplate | null = null;
+  private readonly s = {} as CarSample;
+  private readonly emitAcc = new Map<string, number>();
+  private readonly rearL = new THREE.Vector3();
+  private readonly rearR = new THREE.Vector3();
+  private readonly front = new THREE.Vector3();
+
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly effects: Effects,
+  ) {}
+
+  /** Swap the cars on track for this grid. */
+  async setEntries(entries: Entry[]) {
+    this.template ??= await loadCarTemplate(carUrl);
+    const next: RaceCar[] = [];
+    for (const e of entries) {
+      const car = new RaceCar(this.template);
+      await car.applyLivery(resolveLivery({ driverId: e.driver.id, teamId: e.driver.team, teamColours: teamOf(e.driver)?.colours }));
+      car.setNumber(e.driver.number);
+      castShadows(car.object);
+      next.push(car);
+    }
+    // Swap in one go: the old race may still be playing while the liveries load.
+    for (const c of this.cars) {
+      this.scene.remove(c.object);
+      c.dispose();
+    }
+    for (const c of next) this.scene.add(c.object);
+    this.cars = next;
+    this.emitAcc.clear();
+  }
+
+  /** Pose every car at time t; `dt` is the race time that passed since the last frame. */
+  update(tl: RaceTimeline, t: number, dt: number) {
+    this.cars.forEach((car, i) => {
+      const s = sampleCar(tl, t, i, this.s);
+      this.pose(car, s, t, i, dt);
+      if (dt > 0) this.trail(car, s, i, dt);
+    });
+    if (dt > 0) this.bursts(tl, t - dt, t);
+    this.effects.update(dt);
+  }
+
+  private pose(car: RaceCar, s: CarSample, t: number, i: number, dt: number) {
+    const o = car.object;
+    let { roll, y } = s;
+    if (s.flags & FLAG.puncture) {
+      // A flat corner: wobble and sit low.
+      roll += Math.sin(t * 17 + i) * 0.025 * Math.min(1, s.speed / 8) - 0.03;
+      y -= 0.04;
+    }
+    o.position.set(s.x, y, s.z);
+    o.rotation.set(-s.pitch, s.yaw, roll, 'YXZ');
+    car.car.steerFL.rotation.y = s.steer;
+    car.car.steerFR.rotation.y = s.steer;
+    for (const w of Object.values(car.car.wheels)) w.rotation.x += (s.speed * dt) / WHEEL_RADIUS;
+  }
+
+  /** How many particles to emit this frame for a steady rate (keeps the fraction per car and kind). */
+  private due(key: string, rate: number, dt: number): number {
+    const acc = (this.emitAcc.get(key) ?? 0) + rate * dt;
+    const n = Math.floor(acc);
+    this.emitAcc.set(key, acc - n);
+    return n;
+  }
+
+  /** Dust, tyre smoke, engine smoke and scraping sparks behind a moving car. */
+  private trail(car: RaceCar, s: CarSample, i: number, dt: number) {
+    const { effects, rearL, rearR, front } = this;
+    const o = car.object;
+    o.updateMatrixWorld();
+    rearL.set(0.8, 0.25, -1.3).applyMatrix4(o.matrixWorld);
+    rearR.set(-0.8, 0.25, -1.3).applyMatrix4(o.matrixWorld);
+    const vx = Math.sin(s.yaw) * s.speed;
+    const vz = Math.cos(s.yaw) * s.speed;
+    const air = (s.flags & FLAG.airborne) !== 0;
+    if (s.flags & FLAG.dirt && s.speed > 3 && !air) {
+      const n = this.due(`d${i}`, s.speed * 1.1 + Math.abs(s.slide) * 50, dt);
+      for (let k = 0; k < n; k++) {
+        const p = k % 2 ? rearL : rearR;
+        effects.emit('dust', 1, p.x, p.y, p.z, vx * 0.2, 0.6, vz * 0.2, 1.4);
+      }
+    }
+    if (s.flags & FLAG.tyreSmoke && !air) {
+      const n = this.due(`t${i}`, 45, dt);
+      for (let k = 0; k < n; k++) {
+        const p = k % 2 ? rearL : rearR;
+        effects.emit('tyreSmoke', 1, p.x, p.y, p.z, vx * 0.1, 0.4, vz * 0.1, 0.8);
+      }
+    }
+    if (s.smoke > 0.05) {
+      front.set(0, 1.0, 1.2).applyMatrix4(o.matrixWorld);
+      effects.emit('smoke', this.due(`s${i}`, 26 * s.smoke, dt), front.x, front.y, front.z, vx * 0.3, 0.8, vz * 0.3, 0.5);
+    }
+    if (s.flags & FLAG.scrape) {
+      effects.emit('spark', this.due(`k${i}`, 120, dt), o.position.x, o.position.y + 0.3, o.position.z, vx * 0.6, 2, vz * 0.6, 3);
+    }
+  }
+
+  /** One-off bursts for events in (from, to]. */
+  private bursts(tl: RaceTimeline, from: number, to: number) {
+    const { effects } = this;
+    for (const e of tl.events) {
+      if (e.t <= from || e.t > to) continue;
+      if (e.type === 'contact') {
+        const a = this.cars[e.cars[0]].object.position;
+        const b = this.cars[e.cars[1]].object.position;
+        effects.emit('spark', 10 + Math.round(Math.min(30, (e.value ?? 1) * 6)), (a.x + b.x) / 2, (a.y + b.y) / 2 + 0.4, (a.z + b.z) / 2, 0, 2.5, 0, 3.5);
+      } else if (e.type === 'jump') {
+        const s = sampleCar(tl, to, e.cars[0], this.s);
+        const n = Math.round(18 + (e.value ?? 0.5) * 20);
+        if (s.flags & FLAG.dirt) effects.emit('dust', n, s.x, s.y, s.z, Math.sin(s.yaw) * s.speed * 0.25, 1.2, Math.cos(s.yaw) * s.speed * 0.25, 2.5);
+      } else if (e.type === 'spin' || e.type === 'failure') {
+        const s = sampleCar(tl, to, e.cars[0], this.s);
+        if (!(s.flags & FLAG.dirt)) effects.emit('tyreSmoke', 20, s.x, s.y + 0.2, s.z, 0, 0.5, 0, 1.5);
+      }
+    }
+  }
+}
