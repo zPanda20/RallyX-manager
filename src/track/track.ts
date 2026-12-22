@@ -3,7 +3,7 @@
  * No three.js here, so the race simulation can use it as is.
  */
 import { TrackPath } from './trackPath';
-import type { PathId, RidgeDef, SurfaceType, TrackDef } from './trackTypes';
+import type { BankDef, PathId, RidgeDef, SurfaceType, TrackDef } from './trackTypes';
 import * as D from '../sim/dmath';
 
 const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -19,6 +19,23 @@ export function ridgeHeight(r: RidgeDef, x: number, z: number): number {
   if (across <= 0) return 0;
   const along = u <= 0 ? smoothstep(1 + u / r.up) : 1 - smoothstep(u / r.down);
   return r.h * along * across;
+}
+
+const TAU = 2 * Math.PI;
+
+/** Height a banked corner adds at (x, z): zero on its centreline, up outside, down inside. */
+export function bankHeight(b: BankDef, x: number, z: number): number {
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const d = D.hypot(dx, dz) - b.r;
+  const ad = Math.abs(d);
+  if (ad >= b.halfWidth + b.edge) return 0;
+  const across = 1 - smoothstep((ad - b.halfWidth) / b.edge);
+  const span = (((b.a1 - b.a0) % TAU) + TAU) % TAU;
+  const u = (((D.atan2(dz, dx) - b.a0) % TAU) + TAU) % TAU;
+  if (u > span) return 0;
+  const along = smoothstep(u / b.fade) * smoothstep((span - u) / b.fade);
+  return b.slope * d * across * along;
 }
 
 /** Road surface height above the ground field, per route (keeps overlapping roads from flickering). */
@@ -80,6 +97,7 @@ export class Track {
       if (d2 < 9) h += b.h * D.exp(-d2);
     }
     if (e.ridges) for (const r of e.ridges) h += ridgeHeight(r, x, z);
+    if (e.banks) for (const b of e.banks) h += bankHeight(b, x, z);
     return h;
   }
 
