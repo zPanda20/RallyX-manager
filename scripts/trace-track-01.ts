@@ -151,7 +151,7 @@ const track: TrackDef = {
     ],
   },
   startLine: { path: 'main', s: 0 },
-  grid: { path: 'start', frontRowGap: 6, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'right', slots: 12 },
+  grid: { path: 'start', frontRowGap: 6, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'right', slots: 15 },
   jumps: [],
   cameras: [],
   scenery: [

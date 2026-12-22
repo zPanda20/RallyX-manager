@@ -1,5 +1,5 @@
 /**
- * npm run race -- [seed] [laps] [event types] [--track track-02]
+ * npm run race -- [seed] [laps] [event types] [--track track-02] [--cars 15]
  * Simulates one race and prints the result, events and timing,
  * then runs it again to check it comes out identical (determinism).
  */
@@ -14,13 +14,15 @@ import type { RaceTimeline } from '../src/sim/types';
 const argv = process.argv.slice(2);
 const ti = argv.indexOf('--track');
 const def = trackDef(ti >= 0 ? argv.splice(ti, 2)[1] : 'track-01');
+const ci = argv.indexOf('--cars');
+const cars = ci >= 0 ? Number(argv.splice(ci, 2)[1]) : 10;
 process.argv.splice(2, process.argv.length, ...argv);
 const seed = Number(process.argv[2] ?? 1);
 const laps = Number(process.argv[3] ?? 5);
 await initPhysics();
 const track = new Track(def);
 const ctx = createSimContext(track);
-const entries = drawGrid(pickField(DRIVERS, 10, seed), seed);
+const entries = drawGrid(pickField(DRIVERS, cars, seed), seed);
 
 const t0 = performance.now();
 const tl = simulateRace(ctx, { seed, laps, entries }, KNOBS);

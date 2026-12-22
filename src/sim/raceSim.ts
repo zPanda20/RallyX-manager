@@ -111,6 +111,10 @@ interface Car {
   cvz: number;
   cw: number;
   ghost: boolean;
+  /** Time spent nearly stopped while trying to drive (a jam with other cars). */
+  jamT: number;
+  /** While > 0 the car passes through other cars and ignores them, to work free of a jam. */
+  phaseT: number;
   tx: number;
   tz: number;
   /** Route sample index at s, and the centreline point there (set by readBack). */
@@ -329,6 +333,8 @@ export class RaceSim {
         cvz: 0,
         cw: 0,
         ghost: false,
+        jamT: 0,
+        phaseT: 0,
         tx: slot.tx,
         tz: slot.tz,
         i: 0,
@@ -416,10 +422,10 @@ export class RaceSim {
     let any = false;
     for (let a = 0; a < n; a++) {
       const A = this.cars[a];
-      if (A.ghost) continue;
+      if (A.ghost || A.phaseT > 0) continue;
       for (let b = a + 1; b < n; b++) {
         const B = this.cars[b];
-        if (B.ghost) continue;
+        if (B.ghost || B.phaseT > 0) continue;
         const dx = A.x - B.x;
         const dz = A.z - B.z;
         if (dx * dx + dz * dz > NEAR * NEAR) continue;
@@ -555,7 +561,7 @@ export class RaceSim {
     let rightLimit = Infinity;
     let leftLimit = -Infinity;
     for (const o of this.cars) {
-      if (o === c || !this.racing(o) || c.finished) continue;
+      if (o === c || !this.racing(o) || c.finished || c.phaseT > 0) continue;
       const rx = o.x - c.x;
       const rz = o.z - c.z;
       if (rx * rx + rz * rz > 45 * 45) continue;
@@ -877,7 +883,19 @@ export class RaceSim {
       // The body's velocity is the truth: a shove stays a shove.
       c.v = Math.max(0, c.vx * c.tx + c.vz * c.tz);
       c.dDot = c.vx * -c.tz + c.vz * c.tx;
+      // Jams: where the joker and the lap run side by side at a shallow angle,
+      // cars can wedge against each other (each held inside its own road), or
+      // each see the other as the car ahead and wait for it. Nothing in a race
+      // stops a driving car for long otherwise, so after 1.5 s nearly stopped
+      // the car ignores and passes through the others for 3 s.
+      if (c.v < 1 && !c.finished) c.jamT += dt;
+      else c.jamT = 0;
+      if (c.jamT > 1.5) {
+        c.jamT = 0;
+        c.phaseT = 3;
+      }
     }
+    if (c.phaseT > 0) c.phaseT -= dt;
 
     // Road edges: barriers stop the car going wider, with a scrape.
     const hwHard = path.width / 2 - 0.75;

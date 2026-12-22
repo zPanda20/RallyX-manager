@@ -24,7 +24,7 @@ const track = new Track(trackDef(params.get('track')));
 const main = track.paths.main;
 
 // Ten painted liveries, one per grid slot (the test and fallback entries are left out).
-const gridLiveries = LIVERIES.filter((l) => l.image && l.id !== 'test-arrows').slice(0, 10);
+const gridLiveries = LIVERIES.filter((l) => l.image && l.id !== 'test-arrows').slice(0, 15); // a full grid: every track has 15 boxes
 const teamColours: [string, string][] = [];
 const seenTeams = new Set<string>();
 for (const l of gridLiveries) {
@@ -201,15 +201,29 @@ function setView(v: View) {
   } else if (v === 'grid') {
     const spur = track.paths.start;
     const front = spur.length - track.def.grid.frontRowGap;
-    camera.position.copy(at(front + 13, 7, 3.2, spur));
-    controls.target.copy(at(front - 9, 0, 0.6, spur));
+    // High enough to see all five rows.
+    camera.position.copy(at(front + 14, 8, 7.5, spur));
+    controls.target.copy(at(front - 15, 0, 0.6, spur));
     shadowFocus.copy(controls.target);
-    setShadowArea(40);
+    setShadowArea(55);
   } else if (v === 'straight') {
     camera.position.copy(at(12, -2, 4.5));
     controls.target.copy(at(150, 0, 0));
     shadowFocus.copy(at(80, 0, 0));
     setShadowArea(140);
+  } else if (v === 'jump' && !track.def.jumps.length && track.def.elevation.banks?.length) {
+    // No jump on this track: from the inside of the first banked corner, looking across at the banking.
+    const bk = track.def.elevation.banks[0];
+    const span = (((bk.a1 - bk.a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    const am = bk.a0 + span / 2;
+    const tx = bk.x + Math.cos(am) * bk.r;
+    const tz = bk.z + Math.sin(am) * bk.r;
+    const cx = bk.x - Math.cos(am) * bk.r * 0.6;
+    const cz = bk.z - Math.sin(am) * bk.r * 0.6;
+    camera.position.set(cx, built.groundAt(cx, cz) + 5, cz);
+    controls.target.set(tx, built.groundAt(tx, tz) + 1, tz);
+    shadowFocus.copy(controls.target);
+    setShadowArea(70);
   } else if (v === 'jump') {
     // Beside the landing, looking back up at the crest.
     const js = track.def.jumps[0]?.s ?? 0;
@@ -247,6 +261,11 @@ function updateChase(dt: number) {
 }
 
 document.querySelectorAll<HTMLButtonElement>('#view-buttons button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view as View)));
+// A track with no jump shows its banked corner on that button instead.
+if (!track.def.jumps.length && track.def.elevation.banks?.length) {
+  const jb = document.querySelector<HTMLButtonElement>('#view-buttons button[data-view="jump"]');
+  if (jb) jb.textContent = 'Banking';
+}
 
 // --- Loop ------------------------------------------------------------------------------------
 function resize() {

@@ -100,3 +100,56 @@ export function snapSideways(
 }
 
 export { catmullRom, polylineLength } from '../../src/track/spline';
+
+/**
+ * Like snapSideways, but for drawings where bands of different colours touch
+ * (a grey joker beside a black lap): only pixels of the same colour class as
+ * the nearest inked pixel count as road, so the run stops where one band meets
+ * the other. `classOf` returns a class per pixel (0 = background); `prefer`
+ * picks a class to look for first.
+ */
+export function snapSidewaysByColour(
+  dr: Drawing,
+  p: [number, number],
+  dir: [number, number],
+  maxShift: number,
+  classOf: (rgba: [number, number, number, number]) => number,
+  prefer = 0,
+): [number, number] {
+  const len = Math.hypot(dir[0], dir[1]) || 1;
+  const nx = -dir[1] / len;
+  const ny = dir[0] / len;
+  const cls = (t: number) => classOf(colourAt(dr, p[0] + nx * t, p[1] + ny * t));
+  // Nearest inked pixel along the normal (of the preferred class, if one is given and in reach).
+  let start = NaN;
+  if (prefer)
+    for (let d = 0; d <= maxShift; d += 0.5) {
+      if (cls(d) === prefer) {
+        start = d;
+        break;
+      }
+      if (cls(-d) === prefer) {
+        start = -d;
+        break;
+      }
+    }
+  if (Number.isNaN(start)) for (let d = 0; d <= maxShift; d += 0.5) {
+    if (cls(d) > 0) {
+      start = d;
+      break;
+    }
+    if (cls(-d) > 0) {
+      start = -d;
+      break;
+    }
+  }
+  if (Number.isNaN(start)) return p;
+  const c = cls(start);
+  let lo = start;
+  let hi = start;
+  while (lo - start > -maxShift * 2 && cls(lo - 0.5) === c) lo -= 0.5;
+  while (hi - start < maxShift * 2 && cls(hi + 0.5) === c) hi += 0.5;
+  let mid = (lo + hi) / 2;
+  mid = Math.max(-maxShift, Math.min(maxShift, mid));
+  return [p[0] + nx * mid, p[1] + ny * mid];
+}

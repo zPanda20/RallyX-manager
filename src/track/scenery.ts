@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -10,8 +10,10 @@
  *   { "type": "circuit", "id": "f1", "points": [[x, z], ...], "width": 13,
  *     "runoff": 9, "green"?: true, "kerbs"?: true, "walls"?: true }      a decorative race track nobody drives on
  *   { "type": "apron", "x0": .., "z0": .., "x1": .., "z1": .. }        flat paved ground (no trucks)
- *   { "type": "building", "style": "pits" | "tower" | "bridge" | "motorhomes",
+ *   { "type": "building", "style": "pits" | "tower" | "bridge" | "motorhomes" | "barn" | "house" | "cabin",
  *     "x0": .., "z0": .., "x1": .., "z1": .., "face"?: "north" | "south" }  boxes in the low-poly style
+ *   { "type": "crowd", "path": "main", "from": 40, "to": 120, "side": "left", "depth": 12 }
+ *                                                                     spectators standing on the bank beside a route
  */
 import type { PathId, TrackDef } from './trackTypes';
 
@@ -36,6 +38,8 @@ export interface Theme {
   farHills: string[];
   /** Scale on the scenery hills around the track. */
   hills: number;
+  /** Height scale for the conifers (tall spruce in the north). Default 1. */
+  treeHeight?: number;
 }
 
 export const THEMES: Record<string, Theme> = {
@@ -79,6 +83,28 @@ export const THEMES: Record<string, Theme> = {
     farHills: ['#8d9cab', '#8394a5', '#97a5b2'],
     hills: 0.45,
   },
+  // Norwegian summer: lush green banks, grey crushed-rock gravel, dense spruce
+  // with a few birches, forested hills all round (track 3).
+  nordic: {
+    sky: '#b3cfe8',
+    bounce: '#56683f',
+    dirt: '#9b978e',
+    dirtLine: '#8b877e',
+    verge: '#a8a497',
+    runoff: '#a39f92',
+    grassA: '#6f9a45',
+    grassB: '#64903f',
+    heather: '#5f853b',
+    heatherDark: '#557a37',
+    paddock: '#8e8d89',
+    trees: ['#2c4630', '#334f36', '#28402c', '#3b573a', '#2f4a33'],
+    roundTrees: 0.14,
+    treeDensity: 1.9,
+    scrub: ['#4f7436', '#5a7f3b', '#466a33', '#62843f'],
+    farHills: ['#4a6248', '#536b4f', '#435a43'],
+    hills: 1.35,
+    treeHeight: 1.6,
+  },
 };
 
 export interface Rect {
@@ -111,8 +137,17 @@ export interface Circuit {
 }
 
 export interface Building extends Rect {
-  style: 'pits' | 'tower' | 'bridge' | 'motorhomes';
+  style: 'pits' | 'tower' | 'bridge' | 'motorhomes' | 'barn' | 'house' | 'cabin';
   face: 'north' | 'south';
+}
+
+/** Spectators standing on the ground beside a route, `depth` m deep. */
+export interface CrowdBank {
+  path: PathId | string;
+  from: number;
+  to: number;
+  side: 'left' | 'right';
+  depth: number;
 }
 
 export interface Scenery {
@@ -120,6 +155,7 @@ export interface Scenery {
   paddock: Rect | null;
   aprons: Rect[];
   grandstands: Grandstand[];
+  crowds: CrowdBank[];
   circuits: Circuit[];
   buildings: Building[];
 }
@@ -136,6 +172,7 @@ export function readScenery(def: TrackDef): Scenery {
     paddock: paddock ? { x0: paddock.x0, z0: paddock.z0, x1: paddock.x1, z1: paddock.z1 } : null,
     aprons: tags.filter((t) => t.type === 'apron') as unknown as Rect[],
     grandstands: tags.filter((t) => t.type === 'grandstand') as unknown as Grandstand[],
+    crowds: tags.filter((t) => t.type === 'crowd') as unknown as CrowdBank[],
     circuits: tags
       .filter((t) => t.type === 'circuit')
       .map((t) => {

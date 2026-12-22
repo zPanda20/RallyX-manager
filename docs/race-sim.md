@@ -8,9 +8,11 @@ The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSi
 
 ## The field
 
-`data/teams.json` holds the 17 teams that have liveries. Team names come from the liveries; the drivers are placeholders until Luke picks real ones:
-- two fictional drivers per team, each with a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
-- `pickField(drivers, 10, seed)` picks a seeded 10-car field for each race; the event format in milestone 5 will replace this
+`data/teams.json` (owned by the Liveries lane) holds 34 teams of four cars, 136 drivers, each car with its own livery. The drivers are placeholders until Luke picks real ones:
+- each has a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
+- cars 3 and 4 of a team use the number of car 1 or 2 plus 100
+- `pickField(drivers, n, seed)` picks a seeded field of `n` cars, for the test scripts and the quick race; in the game the Series lane's event format picks who races
+- a race can have up to `grid.slots` cars, which is 15 on every track (the event format's biggest races)
 
 Liveries come from `resolveLivery`: the driver's own livery first, then the team's.
 
@@ -103,7 +105,7 @@ The full TV director, replays and polished overlays come in milestone 4.
 
 ## Entertainment numbers
 
-`npm run drama` simulates 1,000 seeded 5-lap races on each track, spread over worker threads (about 3.5 minutes for both tracks on 8 cores), and checks each track against the targets in `config/drama.json`. The knobs are shared by every track. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--track track-02` for one track, `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race.
+`npm run drama` simulates 1,000 seeded 5-lap races on each track, spread over worker threads (about 7 minutes for all three tracks on 8 cores with 10 cars, 12 with 15), and checks each track against the targets in `config/drama.json`. The knobs are shared by every track. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--track track-02` for one track, `--cars 15` for a bigger field (default 10), `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race. It also counts **trapped cars**: cars that finish over 30 s behind the winner with no failure, spin, stall or penalty to explain it, which usually means cars locked together somewhere. It should be 0. `npm run race` takes `--cars` too.
 
 **Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
 
@@ -144,5 +146,45 @@ Track 2 (Vall d'Or), with the same knobs and no extra tuning, gave:
 | Bad landings per race | 1.3 | (not set) |
 
 Track 2 has more passing (longer lap, more corners, a long start run that funnels the field) and slightly wider winning margins.
+
+Track 3 (Hell-Lanke), same knobs, with the 108-driver field and the jam fix below:
+
+| Measure | Result | Target |
+|---|---|---|
+| Overtakes per race (after the start) | 3.5 | 3–8 |
+| Races with a lead change | 75% (1.9 per race, 1.2 through the joker) | ≥ 40% |
+| Races with a notable incident | 88% | ≥ 70% |
+| Wins by under 1.5 s | 57% (mean 1.56 s, median 1.32 s) | about 50% |
+| Places changed at the start | 5.7 | (not set) |
+| Decided on the last lap | 48% | (not set) |
+| Joker decided the winner | 56% | (not set) |
+| Winner from pole | 44% (front row 78%) | (not set) |
+| Contacts per race | 4.4 (1.6 hard) | (not set) |
+| Spins per race | 0.59 | (not set) |
+
+With the same field, track 1 still meets every target (4.6 overtakes, 73% lead changes, 96% incidents, 48% under 1.5 s). Track 2 gives 6.9, 70%, 96% and 40% under 1.5 s; that last one sits right on the edge of the target's ±10% band (39.9% in the latest run, so the harness marks it OFF), as it already did before 15 grid boxes and the jam fix.
+
+Hell-Lanke has fewer corners the sim counts (turns 5 and 6 run together as one long right-hander) and no jump, so fewer mistakes and passes; the joker does more of the work. At the drawing's width of 14 m it gave 2.7 overtakes per race; at 16 m it meets every target.
+
+**Jams.** Where the joker and the lap run side by side at a shallow angle (track 3, before turn 1), cars could lock together for good: wedged against each other, each held inside its own road's edges, or each seeing the other as the car ahead and waiting for it (seed 7 lost three cars 90 s; with 15 cars, 13 races in 1,000 lost up to 10 cars). Nothing in a race stops a driving car for long otherwise, so a car that sits nearly stopped for 1.5 s after the start now ignores and passes through other cars for 3 s and drives free. The drama harness counts trapped cars to catch this; it is 0 on every track with 10 and with 15 cars (once, 2 cars in 1,000 races on Hell-Lanke with 10).
+
+### 15-car races
+
+Every track has 15 grid boxes now (the event format's biggest races). With the same knobs and 15 cars (1,000 races with the 108-driver field; 300 races with the 136-driver field gave the same picture, with no trapped cars):
+
+| Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target (set for 10 cars) |
+|---|---|---|---|---|
+| Overtakes per race (after the start) | 14.4 | 21.7 | 12.5 | 3–8 |
+| Races with a lead change | 71% | 70% | 70% | ≥ 40% |
+| Races with a notable incident | 100% | 100% | 99% | ≥ 70% |
+| Wins by under 1.5 s | 48% | 39% | 46% | about 50% |
+| Places changed at the start | 17.3 | 16.6 | 13.1 | (not set) |
+| Contacts per race | 12.2 (2.5 hard) | 14.2 (3.2 hard) | 10.3 (3.5 hard) | (not set) |
+| Spins per race | 1.6 | 1.5 | 1.2 | (not set) |
+| Winner from pole | 39% (front row 70%) | 46% (front row 80%) | 45% (front row 77%) | (not set) |
+| Trapped cars | 0 | 0 | 0 | 0 |
+
+The front of the race behaves as with 10 cars (lead changes, margins, pole), but there are two to three times as many overtakes and contacts, mostly further back. The 3–8 overtake target was set for 10-car races, so it may want to scale with the field size (`config/drama.json`); that is Luke's call.
+
 
 What changed in tuning: spins came down (`spinChance` 0.5 → 0.3, `mistakeSpinShare` 0.12 → 0.06), along with mistakes (`mistakeRate` 0.012 → 0.009) and bad landings (`badLandingChance` 0.08 → 0.04). Each spin costs about 1.4 places, so spins were the biggest source of passes. Pole now wins 38% of the time, down from 75% in milestone 2.

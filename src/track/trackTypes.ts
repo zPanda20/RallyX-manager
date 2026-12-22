@@ -41,6 +41,29 @@ export interface ElevationDef {
   bumps: { x: number; z: number; r: number; h: number }[];
   /** Jumps: a ridge across the road. */
   ridges?: RidgeDef[];
+  /** Banked corners: the road tilts up towards the outside. */
+  banks?: BankDef[];
+}
+
+/**
+ * A banked corner. Around the centre (x, z), the ground rises `slope` m per
+ * metre outwards from the circle of radius `r` (the road's centreline through
+ * the corner), so the centreline keeps its height and the outside edge is
+ * higher than the inside. Full slope within `halfWidth` of that circle, fading
+ * out over `edge` m beyond. Only between the angles a0 and a1 (radians,
+ * atan2(z - cz, x - cx), going from a0 towards increasing angle), easing in and
+ * out over `fade` radians at each end.
+ */
+export interface BankDef {
+  x: number;
+  z: number;
+  r: number;
+  slope: number;
+  halfWidth: number;
+  edge: number;
+  a0: number;
+  a1: number;
+  fade: number;
 }
 
 /**
@@ -75,6 +98,22 @@ export interface GridDef {
   slots: number;
 }
 
+/**
+ * A camera placed by hand for the broadcast (see docs/broadcast.md, "Placing
+ * cameras by hand"). `s` and `lateral` (m right of the centreline) place it on
+ * `path`, `height` is above the ground there, and it points at `aim` on the
+ * same path when idle. A kind listed here replaces the broadcast's generated
+ * spots of that kind; an empty list means every spot is generated.
+ */
+export interface CameraDef {
+  kind: 'corner' | 'jump' | 'joker' | 'start';
+  path: PathId;
+  s: number;
+  lateral: number;
+  height: number;
+  aim?: number;
+}
+
 export interface TrackDef {
   id: string;
   name: string;
@@ -88,8 +127,8 @@ export interface TrackDef {
   grid: GridDef;
   /** Jumps (milestone 3). */
   jumps: { path: PathId; s: number; note?: string }[];
-  /** Trackside cameras (milestone 4). */
-  cameras: unknown[];
+  /** Cameras placed by hand for the broadcast (usually empty: the broadcast generates them). */
+  cameras: CameraDef[];
   /** Scenery tags. */
   scenery: { type: string; [key: string]: unknown }[];
 }

@@ -20,12 +20,13 @@ which has no three.js in it.
 | `paths.start` | The start spur holding the grid. It is open and ends on the start line. |
 | `width` | Road width per route (m). |
 | `surfaces.main` | `{from, to, type}` runs by distance along the lap (`asphalt` or `dirt`). Anything not listed is asphalt. |
-| `elevation` | `plane` (tilt), `bumps` (Gaussian hills and hollows) and `ridges` (jumps). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
+| `elevation` | `plane` (tilt), `bumps` (Gaussian hills and hollows), `ridges` (jumps) and `banks` (banked corners). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
 | `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
+| `elevation.banks` | A banked corner: around the centre `x, z` the ground rises `slope` m per metre outwards from the circle of radius `r` (the corner's centreline), so the centreline keeps its height and the outside edge is higher. Full slope within `halfWidth` of that circle, fading out over `edge`; only between the angles `a0` and `a1` (radians, `atan2(z − cz, x − cx)`, going from `a0` towards increasing angle), easing in and out over `fade` radians. Height only: the sim's pace doesn't change, but the cars roll with the banking. |
 | `jumps` | `{path, s, note}` for each jump: where it is along a route. The sim only checks for take-off near these, and the TV director will use them in milestone 4. |
-| `grid` | Rows of `perRow` behind the start line on `grid.path`, staggered. `Track.gridSlots()` turns this into positions. |
-| `scenery` | Tags for the 3D dressing (render only, the sim ignores them): `{type: 'theme', name}` picks the colours and plants (`highland` or `mediterranean`, in `src/track/scenery.ts`); `{type: 'paddock', x0, z0, x1, z1}` is a flat service area with the team trucks; `{type: 'grandstand', path, from, to, side, tiers}` is a covered stand with crowd beside a route (bays that would sit on another road are left out; `path` may be a circuit id; `seats` colours the tiers); `{type: 'circuit', id, points, width, runoff, green, kerbs, walls}` is a decorative race track nobody drives on, with green edge bands, paved run-off, kerbs in the corners and walls with sponsor-coloured panels; `{type: 'apron', ...rect}` is flat paved ground; `{type: 'building', style, ...rect, face}` is a `pits` building (garages and a glazed floor facing `face`), the red race-control `tower`, or a paddock of `motorhomes`. |
-| `cameras` | Reserved for milestone 4. |
+| `grid` | Rows of `perRow` behind the start line on `grid.path`, staggered. `Track.gridSlots()` turns this into positions. `slots` is 15 on every track (races of up to 15 cars, five rows of three); the back row has to fit on the start path, so `frontRowGap + 4 × rowSpacing + 2 × stagger` must stay a few metres under its length. |
+| `scenery` | Tags for the 3D dressing (render only, the sim ignores them): `{type: 'theme', name}` picks the colours and plants (`highland`, `mediterranean` or `nordic`, in `src/track/scenery.ts`); `{type: 'paddock', x0, z0, x1, z1}` is a flat service area with the team trucks; `{type: 'grandstand', path, from, to, side, tiers}` is a covered stand with crowd beside a route (bays that would sit on another road are left out; `path` may be a circuit id; `seats` colours the tiers); `{type: 'circuit', id, points, width, runoff, green, kerbs, walls}` is a decorative race track nobody drives on, with green edge bands, paved run-off, kerbs in the corners and walls with sponsor-coloured panels; `{type: 'apron', ...rect}` is flat paved ground; `{type: 'building', style, ...rect, face}` is a `pits` building (garages and a glazed floor facing `face`), the red race-control `tower`, a paddock of `motorhomes`, a red farm `barn` or `house` (gable roofs), or a grey race-control `cabin`; `{type: 'crowd', path, from, to, side, depth}` is spectators standing on the bank beside a route, thick at the fence and thinning out behind. |
+| `cameras` | Cameras placed by hand for the broadcast: `{kind, path, s, lateral, height, aim?}` with `kind` one of `corner`, `jump`, `joker`, `start` (see `docs/broadcast.md`, "Placing cameras by hand"). The broadcast generates spots from each track's shape; a kind listed here replaces the generated ones of that kind. Empty on every track so far. |
 
 Every track is listed in `src/track/tracks.ts`. The race view and track preview take `?track=track-02` and have a track picker; `npm run race` takes `--track track-02`; `npm run drama` runs every track (or `--track` for one).
 
@@ -73,6 +74,26 @@ How the drawing was read:
 - **Scenery:** the `mediterranean` theme (dry grass, umbrella pines, hazy blue mountains), a big stand along the start straight, a long stand on the outside of the top straight, a stand in the infield beside the jump, and the paddock east of the start loop.
 - **The Grand Prix circuit's final sector** (decoration only): the rallycross grid sits on the F1 straight that runs from turn 10 to the last corner, so the start spur is part of the F1 track. Behind the grid that straight carries on west under the red bridge (with its stair tower) and round the turn 10 hairpin. Where the rallycross turns off north, the F1 track carries on east into the last corner and comes back west along the main straight. The pit building, pit lane and F1 paddock sit between the two straights, with the red-and-white main grandstand opposite the pits and seated stands round the last corner and turn 10. The F1 pieces (`F1_WEST`, `F1_EAST` in `scripts/trace-track-02.ts`) start exactly on the spur. Their walls open where they meet a drivable road, and they sit just below the drivable roads, so the spur always draws on top. The rallycross paddock moved east, clear of the last corner.
 - **Lap times:** about 48.5–50 s in the race sim.
+
+## Track 3: Hell-Lanke
+
+Based on Hell-Lånke in Norway. Traced from Luke's drawing, `tracks/source/track-03-layout.png`, by `scripts/trace-track-03.ts` (black is asphalt, grey is gravel):
+
+- The scale is set so that the main lap is **1019 m**. The road is 16 m wide (the real one is wide, and it gave the passing the targets ask for).
+- In two places the bands touch at a shallow angle (the grid straight merging with the lap, and the joker leaving it under the lap's band before turn 1), and the waypoints there are laid on the band centres measured from the drawing. Elsewhere the snapping only counts pixels of the band's own colour, so a grey band beside a black one doesn't pull the line across. `tracks/source/track-03-trace-check.png` shows the result.
+
+How the drawing was read:
+
+- **Start:** the grid is on the straight by race control at the bottom right, facing west. Its front row is 70 m before the merge, so all five rows fit on the 110 m straight. It merges with the end of the lap, and the timing line is just past the merge (the drawing's chequered flag is about 65 m earlier, on the lap's return).
+- **The lap:** steeply uphill from the line to turn 1, the long right-hander up the west side, east to the turn 3 hairpin (left), back west and up through turns 4 and 5 to the banked gravel hairpin at the top (turn 6), the long gravel descent through turns 7 and 8, east to the turn 9 hairpin at the far right, then very steeply back up to the line.
+- **Joker (2a):** all gravel. It leaves on the outside before turn 1, runs out west to a banked hairpin and rejoins after turn 1. It is 255 m long and replaces 155 m of the lap.
+- **Surfaces:** 78% asphalt and 22% gravel on the lap, as drawn (Luke's figure for the real track is 63/37; the drawing has the gravel at turn 6 and down the descent only).
+- **Elevation:** about 32 m from the bottom of turn 9 to the top of turn 6. Heights are set at points along each route and fitted with smooth bumps over a level base, with level shoulders beside every road so a road is flat across unless banked.
+  - The climb from the line to turn 1 is 9–13%; the grid itself climbs about 6%.
+  - Turn 6 is banked about 24% (13.5°) right through the hairpin; the joker's far end about 10%. The joker is otherwise level.
+  - Out of turn 9 the lap climbs at up to 20%, the steepest piece of road in the game.
+- **Scenery:** the `nordic` theme (lush green banks, grey gravel, dense tall spruce with a few birches, forested hills all round), a terraced stand along the grid, crowds on the grass banks (the start climb, turn 1, turn 3, the top of turn 6, the descent and turn 9), race control behind the grid, the paddock east of it, and red farm buildings on the hillsides.
+- **Lap times:** about 43.5 s in the race sim.
 
 ## 3D build
 

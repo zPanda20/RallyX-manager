@@ -397,6 +397,27 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         fb.box(roof[0], bb + g.tiers * 0.75 + 3.6, roof[1], yaw, depth + 2.5, 0.3, 4.05, '#e6e8ea', '#d9dde1');
       }
     }
+    // Spectators standing on the banks (no stand), packed close to the fence and thinning out behind.
+    for (const cb of scenery.crowds) {
+      const path = pathById(cb.path);
+      if (!path) continue;
+      const sign = cb.side === 'right' ? 1 : -1;
+      const hw = path.width / 2;
+      const yawOf = (s: number) => {
+        const p = path.sample(s);
+        return Math.atan2(p.tx, p.tz);
+      };
+      for (let s = cb.from; s < cb.to; s += 0.9) {
+        const yaw = yawOf(s);
+        for (let d = 0; d < cb.depth; d += 0.9) {
+          if (rng() < 0.25 + 0.55 * (d / cb.depth)) continue;
+          const q = path.pointAt(s + (rng() - 0.5) * 0.6, sign * (hw + 6 + d + (rng() - 0.5) * 0.5));
+          if (roadDist(q[0], q[1]) < 5 || paved(q[0], q[1])) continue;
+          crowd.push({ x: q[0], y: groundAt(q[0], q[1]), z: q[1], yaw });
+        }
+        if (Math.round(s / 0.9) % 9 === 0) standBacks.push(path.pointAt(s, sign * (hw + 6 + cb.depth)));
+      }
+    }
     if (!fb.empty) {
       const m = new THREE.Mesh(fb.build(), mat);
       m.name = 'Grandstands';
@@ -556,6 +577,40 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         fb.box(cx, y0, tz, 0, w, deck + 9, 12, '#c8262c', '#b31f25');
         for (let k = 0; k < 4; k++) fb.box(cx, y0 + 3 + k * 3.6, tz, 0, w + 0.2, 0.6, 12.2, '#f1f1ee');
         fb.box(cx, y0 + deck + 9, tz, 0, w + 0.4, 0.6, 12.4, '#f1f1ee');
+      } else if (b.style === 'barn' || b.style === 'house') {
+        // A red Norwegian farm building: plank walls, white corner boards and trim, a dark gable roof.
+        const barn = b.style === 'barn';
+        const wall = barn ? '#a3302a' : '#b5372e';
+        const eaves = barn ? 6 : 5;
+        const ridgeH = barn ? 4.5 : 3.2;
+        const alongX = w >= d;
+        fb.box(cx, y0, cz, 0, w, eaves + 0.5, d, wall, wall);
+        for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) fb.box(x, y0, z, 0, 0.5, eaves + 0.5, 0.5, '#f1f1ee');
+        // Door and windows on the front, in white frames.
+        if (barn) fb.box(cx, y0 + 0.5, front + out * 0.05, 0, Math.min(w, d) * 0.3, 4, 0.2, '#f1f1ee');
+        else for (const f of [-0.3, 0, 0.3]) fb.box(cx + f * w, y0 + 2.2, front + out * 0.05, 0, 1.3, 1.5, 0.2, '#f1f1ee');
+        // Gable roof over the long side, overhanging a little.
+        const top = y0 + eaves + 0.5;
+        const o = 0.6;
+        const [ax0, ax1, az0, az1] = [b.x0 - o, b.x1 + o, b.z0 - o, b.z1 + o];
+        const roof = '#38383a';
+        if (alongX) {
+          const rz = cz;
+          fb.quad([ax0, top, az0], [ax1, top, az0], [ax1, top + ridgeH, rz], [ax0, top + ridgeH, rz], roof);
+          fb.quad([ax1, top, az1], [ax0, top, az1], [ax0, top + ridgeH, rz], [ax1, top + ridgeH, rz], roof);
+          for (const x of [b.x0, b.x1]) fb.tri([x, top, b.z0], [x, top + ridgeH - 0.4, rz], [x, top, b.z1], wall);
+        } else {
+          const rx = cx;
+          fb.quad([ax1, top, az0], [ax1, top, az1], [rx, top + ridgeH, az1], [rx, top + ridgeH, az0], roof);
+          fb.quad([ax0, top, az1], [ax0, top, az0], [rx, top + ridgeH, az0], [rx, top + ridgeH, az1], roof);
+          for (const z of [b.z0, b.z1]) fb.tri([b.x0, top, z], [rx, top + ridgeH - 0.4, z], [b.x1, top, z], wall);
+        }
+      } else if (b.style === 'cabin') {
+        // Race control: a two-storey grey cabin with a glazed upper floor facing the track and a flat roof.
+        fb.box(cx, y0, cz, 0, w, 7.5, d, '#8a8d90', '#6f7276');
+        fb.box(cx, y0 + 4.2, front + out * 0.1, 0, w - 1.5, 2.4, 0.3, '#2c3a47');
+        fb.box(cx, y0 + 7.5, cz, 0, w + 1.2, 0.4, d + 1.2, '#f1f1ee');
+        fb.box(cx, y0 + 6.3, front + out * 0.2, 0, w * 0.6, 0.8, 0.3, '#f1f1ee');
       } else {
         // Rows of motorhomes and trucks in a paved paddock.
         const liveries = ['#f1f1ee', '#dfe1e3', '#2d2f33', '#c8262c', '#1f5fae', '#f2c230', '#3c8d4a', '#7a3fa0'];
@@ -609,6 +664,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     trees.push(...cones);
     const treeGeo = new THREE.ConeGeometry(2.1, 7, 6);
     treeGeo.translate(0, 4.2, 0);
+    treeGeo.scale(1, theme.treeHeight ?? 1, 1);
     const trunkless = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 });
     const treeMesh = new THREE.InstancedMesh(treeGeo, trunkless, trees.length);
     const crownGeo = new THREE.IcosahedronGeometry(2.6, 0);
