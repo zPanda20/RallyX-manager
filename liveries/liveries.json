@@ -629,8 +629,8 @@
       "paint": "#F7F5F0",
       "paint2": "#6026A0",
       "number": {
-        "plate": "#F7F5F0",
-        "color": "#151519"
+        "plate": "#6026A0",
+        "color": "#F7F5F0"
       }
     },
     {
@@ -641,7 +641,7 @@
       "paint": "#F7F5F0",
       "paint2": "#FF5024",
       "number": {
-        "plate": "#F7F5F0",
+        "plate": "#FF5024",
         "color": "#151519"
       }
     },
@@ -653,7 +653,7 @@
       "paint": "#532099",
       "paint2": "#79ED18",
       "number": {
-        "plate": "#79ED18",
+        "plate": "#F7F5F0",
         "color": "#111111"
       }
     },
@@ -665,8 +665,8 @@
       "paint": "#79ED18",
       "paint2": "#532099",
       "number": {
-        "plate": "#532099",
-        "color": "#F7F5F0"
+        "plate": "#111111",
+        "color": "#79ED18"
       }
     },
     {
@@ -677,8 +677,8 @@
       "paint": "#F5F5F5",
       "paint2": "#484D5B",
       "number": {
-        "plate": "#F5F5F5",
-        "color": "#181A20"
+        "plate": "#D9222E",
+        "color": "#FFFFFF"
       }
     },
     {
@@ -689,8 +689,8 @@
       "paint": "#484D5B",
       "paint2": "#F5F5F5",
       "number": {
-        "plate": "#181A20",
-        "color": "#F5F5F5"
+        "plate": "#FFC72C",
+        "color": "#181A20"
       }
     },
     {
@@ -701,8 +701,8 @@
       "paint": "#151719",
       "paint2": "#C5F52D",
       "number": {
-        "plate": "#151719",
-        "color": "#C5F52D"
+        "plate": "#F5F5F5",
+        "color": "#151719"
       }
     },
     {
@@ -713,7 +713,7 @@
       "paint": "#333638",
       "paint2": "#C5F52D",
       "number": {
-        "plate": "#C5F52D",
+        "plate": "#FF6A1A",
         "color": "#151719"
       }
     },
@@ -725,8 +725,8 @@
       "paint": "#10246F",
       "paint2": "#F5F3EB",
       "number": {
-        "plate": "#F5F3EB",
-        "color": "#10246F"
+        "plate": "#C9222C",
+        "color": "#F5F3EB"
       }
     },
     {
@@ -737,8 +737,8 @@
       "paint": "#F5F3EB",
       "paint2": "#10246F",
       "number": {
-        "plate": "#10246F",
-        "color": "#F5F3EB"
+        "plate": "#FFC72C",
+        "color": "#10246F"
       }
     },
     {
@@ -749,8 +749,8 @@
       "paint": "#691B32",
       "paint2": "#FAF2DF",
       "number": {
-        "plate": "#FAF2DF",
-        "color": "#691B32"
+        "plate": "#1A7374",
+        "color": "#FAF2DF"
       }
     },
     {
@@ -761,8 +761,8 @@
       "paint": "#FAF2DF",
       "paint2": "#691B32",
       "number": {
-        "plate": "#691B32",
-        "color": "#FAF2DF"
+        "plate": "#F2A33A",
+        "color": "#4A0F20"
       }
     },
     {
@@ -773,8 +773,8 @@
       "paint": "#ABB3BE",
       "paint2": "#111318",
       "number": {
-        "plate": "#F0F1F2",
-        "color": "#111318"
+        "plate": "#B92334",
+        "color": "#F0F1F2"
       }
     },
     {
@@ -785,8 +785,8 @@
       "paint": "#111318",
       "paint2": "#ABB3BE",
       "number": {
-        "plate": "#111318",
-        "color": "#F0F1F2"
+        "plate": "#FFD21F",
+        "color": "#111318"
       }
     },
     {
@@ -797,7 +797,7 @@
       "paint": "#191B20",
       "paint2": "#FF267D",
       "number": {
-        "plate": "#FF267D",
+        "plate": "#F5F5F5",
         "color": "#191B20"
       }
     },
@@ -809,7 +809,7 @@
       "paint": "#191B20",
       "paint2": "#C9FA20",
       "number": {
-        "plate": "#C9FA20",
+        "plate": "#27D9E7",
         "color": "#191B20"
       }
     },
@@ -821,7 +821,7 @@
       "paint": "#F8F8F5",
       "paint2": "#0D1118",
       "number": {
-        "plate": "#F8F8F5",
+        "plate": "#F52436",
         "color": "#0D1118"
       }
     },
@@ -833,7 +833,7 @@
       "paint": "#0D1118",
       "paint2": "#F8F8F5",
       "number": {
-        "plate": "#0D1118",
+        "plate": "#155AFF",
         "color": "#F8F8F5"
       }
     },
@@ -845,7 +845,7 @@
       "paint": "#17171B",
       "paint2": "#F0EDE7",
       "number": {
-        "plate": "#F0EDE7",
+        "plate": "#B69483",
         "color": "#17171B"
       }
     },
@@ -857,7 +857,7 @@
       "paint": "#F0EDE7",
       "paint2": "#17171B",
       "number": {
-        "plate": "#17171B",
+        "plate": "#7B2D3B",
         "color": "#F0EDE7"
       }
     },
@@ -869,8 +869,8 @@
       "paint": "#182B68",
       "paint2": "#FF902B",
       "number": {
-        "plate": "#F7F4E9",
-        "color": "#182B68"
+        "plate": "#C91629",
+        "color": "#F7F4E9"
       }
     },
     {
@@ -881,8 +881,8 @@
       "paint": "#FF902B",
       "paint2": "#182B68",
       "number": {
-        "plate": "#182B68",
-        "color": "#F7F4E9"
+        "plate": "#FF902B",
+        "color": "#182B68"
       }
     },
     {
@@ -893,8 +893,8 @@
       "paint": "#F5F5F5",
       "paint2": "#101112",
       "number": {
-        "plate": "#101112",
-        "color": "#F5F5F5"
+        "plate": "#59F52A",
+        "color": "#101112"
       }
     },
     {
@@ -905,7 +905,7 @@
       "paint": "#101112",
       "paint2": "#F5F5F5",
       "number": {
-        "plate": "#F5F5F5",
+        "plate": "#FFD21F",
         "color": "#101112"
       }
     },
@@ -917,7 +917,7 @@
       "paint": "#073D43",
       "paint2": "#159D9B",
       "number": {
-        "plate": "#F0E6D0",
+        "plate": "#E9A93C",
         "color": "#073D43"
       }
     },
@@ -929,7 +929,7 @@
       "paint": "#159D9B",
       "paint2": "#073D43",
       "number": {
-        "plate": "#073D43",
+        "plate": "#B9303F",
         "color": "#F0E6D0"
       }
     },
@@ -941,7 +941,7 @@
       "paint": "#14171C",
       "paint2": "#E2202E",
       "number": {
-        "plate": "#F8F8F5",
+        "plate": "#FFD21F",
         "color": "#14171C"
       }
     },
@@ -953,7 +953,7 @@
       "paint": "#E2202E",
       "paint2": "#14171C",
       "number": {
-        "plate": "#14171C",
+        "plate": "#2563EB",
         "color": "#F8F8F5"
       }
     },
@@ -965,8 +965,8 @@
       "paint": "#14171C",
       "paint2": "#D9DDE0",
       "number": {
-        "plate": "#E2202E",
-        "color": "#F8F8F5"
+        "plate": "#F8F8F5",
+        "color": "#14171C"
       }
     },
     {
@@ -977,7 +977,7 @@
       "paint": "#D9DDE0",
       "paint2": "#14171C",
       "number": {
-        "plate": "#E2202E",
+        "plate": "#14171C",
         "color": "#F8F8F5"
       }
     },
@@ -989,8 +989,8 @@
       "paint": "#FFD128",
       "paint2": "#F8F8F5",
       "number": {
-        "plate": "#14171C",
-        "color": "#FFD128"
+        "plate": "#1D5FD1",
+        "color": "#F8F8F5"
       }
     },
     {
@@ -1001,8 +1001,8 @@
       "paint": "#F8F8F5",
       "paint2": "#FFD128",
       "number": {
-        "plate": "#FFD128",
-        "color": "#14171C"
+        "plate": "#D11A28",
+        "color": "#F8F8F5"
       }
     },
     {
@@ -1013,8 +1013,8 @@
       "paint": "#14171C",
       "paint2": "#F8F8F5",
       "number": {
-        "plate": "#E2202E",
-        "color": "#F8F8F5"
+        "plate": "#D8AE4A",
+        "color": "#14171C"
       }
     },
     {
@@ -1025,8 +1025,8 @@
       "paint": "#14171C",
       "paint2": "#F8F8F5",
       "number": {
-        "plate": "#F8F8F5",
-        "color": "#14171C"
+        "plate": "#6B3FB5",
+        "color": "#F8F8F5"
       }
     },
     {
@@ -1037,8 +1037,8 @@
       "paint": "#81C9ED",
       "paint2": "#FFF4DD",
       "number": {
-        "plate": "#FFF4DD",
-        "color": "#173D57"
+        "plate": "#F36B28",
+        "color": "#0E2230"
       }
     },
     {
@@ -1049,7 +1049,7 @@
       "paint": "#FFF4DD",
       "paint2": "#81C9ED",
       "number": {
-        "plate": "#173D57",
+        "plate": "#B3263A",
         "color": "#FFF4DD"
       }
     },
@@ -1061,7 +1061,7 @@
       "paint": "#123F30",
       "paint2": "#F3E8CE",
       "number": {
-        "plate": "#F3E8CE",
+        "plate": "#D2AB63",
         "color": "#123F30"
       }
     },
@@ -1073,7 +1073,7 @@
       "paint": "#F3E8CE",
       "paint2": "#123F30",
       "number": {
-        "plate": "#123F30",
+        "plate": "#7A1F2E",
         "color": "#F3E8CE"
       }
     },
@@ -1085,8 +1085,8 @@
       "paint": "#1054ED",
       "paint2": "#F3FAFF",
       "number": {
-        "plate": "#F3FAFF",
-        "color": "#1054ED"
+        "plate": "#61DAF9",
+        "color": "#0B205A"
       }
     },
     {
@@ -1097,8 +1097,8 @@
       "paint": "#F3FAFF",
       "paint2": "#1054ED",
       "number": {
-        "plate": "#1054ED",
-        "color": "#F3FAFF"
+        "plate": "#FFD21F",
+        "color": "#0B205A"
       }
     },
     {
@@ -1109,7 +1109,7 @@
       "paint": "#E7C58D",
       "paint2": "#A8462E",
       "number": {
-        "plate": "#202124",
+        "plate": "#17696B",
         "color": "#FFF0D3"
       }
     },
@@ -1121,8 +1121,8 @@
       "paint": "#A8462E",
       "paint2": "#E7C58D",
       "number": {
-        "plate": "#FFF0D3",
-        "color": "#A8462E"
+        "plate": "#23508F",
+        "color": "#FFF0D3"
       }
     },
     {
@@ -1133,8 +1133,8 @@
       "paint": "#F8F2EE",
       "paint2": "#F4AFCB",
       "number": {
-        "plate": "#791C49",
-        "color": "#F8F2EE"
+        "plate": "#F08DB5",
+        "color": "#4A0E2B"
       }
     },
     {
@@ -1145,8 +1145,8 @@
       "paint": "#F4AFCB",
       "paint2": "#F8F2EE",
       "number": {
-        "plate": "#F8F2EE",
-        "color": "#791C49"
+        "plate": "#2F7D4F",
+        "color": "#F8F2EE"
       }
     },
     {
@@ -1157,7 +1157,7 @@
       "paint": "#086652",
       "paint2": "#C4F5DE",
       "number": {
-        "plate": "#FAFCF2",
+        "plate": "#FFC845",
         "color": "#10392E"
       }
     },
@@ -1169,8 +1169,8 @@
       "paint": "#C4F5DE",
       "paint2": "#086652",
       "number": {
-        "plate": "#10392E",
-        "color": "#FAFCF2"
+        "plate": "#FF7A4D",
+        "color": "#10392E"
       }
     },
     {
@@ -1181,8 +1181,8 @@
       "paint": "#FF841A",
       "paint2": "#202329",
       "number": {
-        "plate": "#202329",
-        "color": "#E1E4E6"
+        "plate": "#FFD21F",
+        "color": "#202329"
       }
     },
     {
@@ -1193,7 +1193,7 @@
       "paint": "#202329",
       "paint2": "#FF841A",
       "number": {
-        "plate": "#FF841A",
+        "plate": "#E1E4E6",
         "color": "#202329"
       }
     },
@@ -1205,7 +1205,7 @@
       "paint": "#211435",
       "paint2": "#BB9CEB",
       "number": {
-        "plate": "#BB9CEB",
+        "plate": "#3FE0E8",
         "color": "#211435"
       }
     },
@@ -1217,8 +1217,8 @@
       "paint": "#BB9CEB",
       "paint2": "#211435",
       "number": {
-        "plate": "#211435",
-        "color": "#E5E6EE"
+        "plate": "#FF4FA3",
+        "color": "#211435"
       }
     },
     {
@@ -1229,7 +1229,7 @@
       "paint": "#641B35",
       "paint2": "#161416",
       "number": {
-        "plate": "#D3AA63",
+        "plate": "#F8F5EE",
         "color": "#161416"
       }
     },
@@ -1241,7 +1241,7 @@
       "paint": "#161416",
       "paint2": "#641B35",
       "number": {
-        "plate": "#641B35",
+        "plate": "#176340",
         "color": "#F1E0B4"
       }
     },
@@ -1253,7 +1253,7 @@
       "paint": "#181717",
       "paint2": "#F0E6CB",
       "number": {
-        "plate": "#F0E6CB",
+        "plate": "#E0622E",
         "color": "#181717"
       }
     },
@@ -1265,8 +1265,8 @@
       "paint": "#F0E6CB",
       "paint2": "#181717",
       "number": {
-        "plate": "#181717",
-        "color": "#F0E6CB"
+        "plate": "#F2C230",
+        "color": "#181717"
       }
     },
     {
