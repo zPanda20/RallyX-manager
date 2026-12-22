@@ -1,5 +1,6 @@
 /**
- * The event format engine: heats, Last Chance Race, semi-finals, final.
+ * The event format engine: heats, quarter-finals, semi-finals, Last
+ * Chance Qualifier, final.
  *
  * An event is an EventRecord (who takes part, in what seeding order, plus the
  * results so far). Everything else (grids, rankings, who goes through, the
@@ -22,19 +23,24 @@ export interface RaceRow {
   jokerLap: number | null;
 }
 
+/** The contract has no round for quarter-finals yet; buildSpec() sends them as semis (docs/requests/series.md). */
+export type StageRound = Exclude<RaceRound, 'exhibition'> | 'quarter';
+
 export interface EventRecord {
   /** Unique in the season, e.g. "s1-e3". Race ids start with it. */
   id: string;
   /** Driver ids, top seed first (championship order, or a draw for the first event). */
   seeding: string[];
+  /** Grid boxes at the track, which cap the race sizes. */
+  gridSlots: number;
   /** Finished races by race id, in finishing order. */
   results: Record<string, RaceRow[]>;
 }
 
 export interface RacePlan {
   id: string;
-  round: RaceRound;
-  /** "Heat 2 · Race 1", "Semi-final 1", "Final"... */
+  round: StageRound;
+  /** "Heat 2 · Race 1", "Quarter-final 3", "Final"... */
   name: string;
   laps: number;
   /** Number of cars, known before the grid is. */
@@ -45,10 +51,10 @@ export interface RacePlan {
 }
 
 export interface Stage {
-  /** "heat1", "heat2", "lcr", "semi", "final". */
+  /** "heat1" to "heat4", "quarter", "semi", "lcq", "final". */
   key: string;
   name: string;
-  round: RaceRound;
+  round: StageRound;
   races: RacePlan[];
   done: boolean;
 }
@@ -63,7 +69,7 @@ export interface HeatStanding {
 }
 
 /** How far a driver got. */
-export type Reached = 'heats' | 'lcr' | 'semi' | 'final';
+export type Reached = 'heats' | 'quarter' | 'semi' | 'lcq' | 'final';
 
 export interface Classified {
   driverId: string;
@@ -88,15 +94,17 @@ export interface EventState {
 export interface EventShape {
   field: number;
   heatRaces: number[];
-  /** Ranks 1..direct go straight to the semis. */
-  direct: number;
-  /** Cars in the Last Chance Race; 0 when there isn't one. */
-  lcrSize: number;
-  lcrAdvance: number;
-  /** Drivers out after the heats. */
-  outAfterHeats: number;
+  /** Ranks 1..quarterCars on event points go to the quarter-finals. */
+  quarterCars: number;
+  quarterRaces: number[];
+  quarterAdvance: number;
   semiRaces: number[];
+  /** Straight to the final, per semi. */
   semiAdvance: number;
+  /** Next best from the semis (in total), and best on event points, into the Last Chance Qualifier. */
+  lcqFromSemis: number;
+  lcqFromPoints: number;
+  lcqAdvance: number;
   finalSize: number;
 }
 
@@ -105,26 +113,34 @@ function evenSizes(n: number, k: number): number[] {
   return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
 }
 
-export function eventShape(f: FormatConfig, field: number): EventShape {
-  if (field < f.semis.races * 2) throw new Error(`a field of ${field} is too small for ${f.semis.races} semi-finals`);
-  const heats = Math.max(1, Math.round(field / f.heats.raceSize), Math.ceil(field / f.heats.maxRaceSize));
-  // A field that fits in the semis goes straight there: a Last Chance Race nobody can lose is no race.
-  const semiPlaces = f.semis.directQualifiers + f.lastChance.advance;
-  const lcr = field > semiPlaces;
-  const direct = lcr ? f.semis.directQualifiers : field;
-  const lcrSize = lcr ? Math.min(f.lastChance.size, field - direct) : 0;
-  const lcrAdvance = lcr ? Math.min(f.lastChance.advance, lcrSize) : 0;
-  const semiRaces = evenSizes(direct + lcrAdvance, f.semis.races);
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+/** Cars that get through when up to `advance` go through from each race. */
+const through = (races: number[], advance: number) => sum(races.map((n) => Math.min(n, advance)));
+
+export function eventShape(f: FormatConfig, field: number, gridSlots: number): EventShape {
+  const heatRaces = evenSizes(field, Math.ceil(field / Math.min(f.heats.maxRaceSize, gridSlots)));
+  const quarterCars = Math.min(field, f.quarters.races * f.quarters.size);
+  const quarterRaces = evenSizes(quarterCars, f.quarters.races);
+  const semiCars = through(quarterRaces, f.quarters.advance);
+  const semiRaces = evenSizes(semiCars, f.semis.races);
+  const direct = through(semiRaces, f.semis.advance);
+  if (field < f.quarters.races * 3 || direct >= gridSlots) throw new Error(`the format doesn't work for ${field} cars on a ${gridSlots}-car grid`);
+  const lcqFromSemis = Math.min(f.lastChance.fromSemis, semiCars - direct);
+  const lcqFromPoints = Math.min(f.lastChance.fromPoints, field - direct - lcqFromSemis);
+  // A full final needs 13 grid boxes. Fewer boxes means fewer places from the Last Chance Qualifier.
+  const lcqAdvance = Math.min(f.lastChance.advance, gridSlots - direct, lcqFromSemis + lcqFromPoints);
   return {
     field,
-    heatRaces: evenSizes(field, heats),
-    direct,
-    lcrSize,
-    lcrAdvance,
-    outAfterHeats: field - direct - lcrSize,
+    heatRaces,
+    quarterCars,
+    quarterRaces,
+    quarterAdvance: f.quarters.advance,
     semiRaces,
     semiAdvance: f.semis.advance,
-    finalSize: semiRaces.reduce((a, n) => a + Math.min(n, f.semis.advance), 0),
+    lcqFromSemis,
+    lcqFromPoints,
+    lcqAdvance,
+    finalSize: direct + lcqAdvance,
   };
 }
 
@@ -145,7 +161,7 @@ export function snake(ranked: string[], k: number): string[][] {
 }
 
 /**
- * Heat ranking. Ties on points are split by the best finishes, then the most
+ * Event points: the ranking over the heats. Ties on points are split by the best finishes, then the most
  * recent round, then the fastest lap, then the seeding.
  */
 function rankHeats(ev: EventRecord, rounds: RacePlan[][], points: PointsConfig): HeatStanding[] {
@@ -186,12 +202,12 @@ const byPosition = (rows: RaceRow[]) => [...rows].sort((a, b) => a.position - b.
 
 /** Everything about an event, worked out from its record. */
 export function eventState(ev: EventRecord, format: FormatConfig, points: PointsConfig): EventState {
-  const shape = eventShape(format, ev.seeding.length);
-  const race = (key: string, round: RaceRound, name: string, laps: number, size: number, grid: string[] | null): RacePlan => {
+  const shape = eventShape(format, ev.seeding.length, ev.gridSlots);
+  const race = (key: string, round: StageRound, name: string, laps: number, size: number, grid: string[] | null): RacePlan => {
     const id = `${ev.id}-${key}`;
     return { id, round, name, laps, size, grid, result: grid ? (ev.results[id] ?? null) : null };
   };
-  const stage = (key: string, name: string, round: RaceRound, races: RacePlan[]): Stage => ({
+  const stage = (key: string, name: string, round: StageRound, races: RacePlan[]): Stage => ({
     key, name, round, races, done: races.every((r) => r.result !== null),
   });
   const stages: Stage[] = [];
@@ -209,31 +225,40 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
   }
   const heatRanking = rankHeats(ev, heatRounds, points);
 
-  // Last Chance Race.
-  let lcrRows: RaceRow[] = [];
-  let semiField: string[] | null = ranked;
-  if (shape.lcrSize > 0) {
-    const grid = ranked && ranked.slice(shape.direct, shape.direct + shape.lcrSize);
-    const st = stage('lcr', 'Last Chance Race', 'lcr', [race('lcr', 'lcr', 'Last Chance Race', format.lastChance.laps, shape.lcrSize, grid)]);
-    stages.push(st);
-    lcrRows = byPosition(st.races[0].result ?? []);
-    semiField = ranked && st.done ? [...ranked.slice(0, shape.direct), ...lcrRows.slice(0, shape.lcrAdvance).map((r) => r.driverId)] : null;
-  }
+  /** The better finish goes ahead; the same finish in different races goes by event points. */
+  const eventRank = new Map(heatRanking.map((r) => [r.driverId, r.rank]));
+  const finishers = (st: Stage) => st.races.flatMap((r) => r.result ?? [])
+    .sort((a, b) => a.position - b.position || eventRank.get(a.driverId)! - eventRank.get(b.driverId)!);
+  const names = (rows: RaceRow[]) => rows.map((r) => r.driverId);
 
-  // Semi-finals.
-  const semiGrids = semiField && snake(semiField, shape.semiRaces.length);
+  // Quarter-finals: the top of the event points.
+  const quarterGrids = ranked && snake(ranked.slice(0, shape.quarterCars), shape.quarterRaces.length);
+  const quarters = stage('quarter', 'Quarter-finals', 'quarter', shape.quarterRaces.map((size, i) =>
+    race(`quarter${i + 1}`, 'quarter', `Quarter-final ${i + 1}`, format.quarters.laps, size, quarterGrids?.[i] ?? null)));
+  const quarterOrder = finishers(quarters);
+
+  // Semi-finals: quarter-final winners are the top seeds, then the second places, and so on.
+  const semiGrids = quarters.done ? snake(names(quarterOrder.filter((r) => r.position <= shape.quarterAdvance)), shape.semiRaces.length) : null;
   const semis = stage('semi', 'Semi-finals', 'semi', shape.semiRaces.map((size, i) =>
     race(`semi${i + 1}`, 'semi', `Semi-final ${i + 1}`, format.semis.laps, size, semiGrids?.[i] ?? null)));
-  stages.push(semis);
+  const semiOrder = finishers(semis);
+  const direct = names(semiOrder.filter((r) => r.position <= shape.semiAdvance));
 
-  // Final: semi winners first, then the second places, and so on. The better-ranked driver goes ahead.
-  const semiSeed = new Map((semiField ?? []).map((id, i) => [id, i]));
-  const semiOrder = semis.done
-    ? semis.races.flatMap((r) => r.result!).sort((a, b) => a.position - b.position || semiSeed.get(a.driverId)! - semiSeed.get(b.driverId)!)
-    : [];
-  const finalGrid = semis.done ? semiOrder.filter((r) => r.position <= shape.semiAdvance).map((r) => r.driverId) : null;
+  // Last Chance Qualifier: the next best from the semis, then the most event points among everyone else.
+  let lcqGrid: string[] | null = null;
+  if (semis.done) {
+    const next = names(semiOrder.filter((r) => r.position > shape.semiAdvance)).slice(0, shape.lcqFromSemis);
+    const taken = new Set([...direct, ...next]);
+    lcqGrid = [...next, ...ranked!.filter((id) => !taken.has(id)).slice(0, shape.lcqFromPoints)];
+  }
+  const lcq = stage('lcq', 'Last Chance Qualifier', 'lcr', [
+    race('lcq', 'lcr', 'Last Chance Qualifier', format.lastChance.laps, shape.lcqFromSemis + shape.lcqFromPoints, lcqGrid)]);
+  const lcqOrder = finishers(lcq);
+
+  // Final: the semi-finalists in finishing order, then the Last Chance qualifiers at the back.
+  const finalGrid = lcq.done ? [...direct, ...names(lcqOrder.slice(0, shape.lcqAdvance))] : null;
   const final = stage('final', 'Final', 'final', [race('final', 'final', 'Final', format.final.laps, shape.finalSize, finalGrid)]);
-  stages.push(final);
+  stages.push(quarters, semis, lcq, final);
 
   let classification: Classified[] | null = null;
   if (final.done) {
@@ -243,20 +268,26 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
     };
     score(semiOrder, points.championship.semi);
     score(final.races[0].result!, points.championship.final);
+    // Everyone at the furthest stage they reached. The Last Chance Qualifier comes after the semis.
     const order: [Reached, string[]][] = [
-      ['final', byPosition(final.races[0].result!).map((r) => r.driverId)],
-      ['semi', semiOrder.filter((r) => r.position > shape.semiAdvance).map((r) => r.driverId)],
-      ['lcr', lcrRows.slice(shape.lcrAdvance).map((r) => r.driverId)],
-      ['heats', ranked!.slice(shape.direct + shape.lcrSize)],
+      ['final', names(byPosition(final.races[0].result!))],
+      ['lcq', names(lcqOrder)],
+      ['semi', names(semiOrder)],
+      ['quarter', names(quarterOrder)],
+      ['heats', ranked!],
     ];
+    const placed = new Set<string>();
     classification = order
-      .flatMap(([reached, ids]) => ids.map((driverId) => ({ driverId, reached })))
+      .flatMap(([reached, ids]) => ids.filter((id) => !placed.has(id) && placed.add(id)).map((driverId) => ({ driverId, reached })))
       .map((c, i) => ({ ...c, position: i + 1, points: champ.get(c.driverId) ?? 0 }));
   }
 
   const nextRace = stages.flatMap((s) => s.races).find((r) => r.result === null) ?? null;
   return { shape, stages, heatRanking, nextRace, classification };
 }
+
+/** Whole milliseconds: enough to tell cars apart (the sim steps at 60 Hz), and a smaller save. */
+const ms = (t: number) => Math.round(t * 1000) / 1000;
 
 /**
  * Turn sim results into rows, in finishing order. Goes by `car` (the entry
@@ -267,9 +298,9 @@ export function rowsFromResults(grid: string[], results: CarResult[]): RaceRow[]
     driverId: grid[r.car],
     position: r.position,
     dnf: r.status === 'dnf',
-    time: r.totalTime,
+    time: r.totalTime === null ? null : ms(r.totalTime),
     penalty: r.penalty,
-    bestLap: r.bestLap,
+    bestLap: r.bestLap === null ? null : ms(r.bestLap),
     jokerLap: r.jokerLap,
   }));
   return byPosition(rows);

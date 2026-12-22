@@ -41,7 +41,7 @@ export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
       return { driver, calls };
     }),
     weather: o.weather,
-    round: race.round,
+    round: race.round === 'quarter' ? 'semi' : race.round,
     raceName: race.name,
     eventName: o.eventName,
     focusDriverIds: (o.focusDriverIds ?? []).filter((id) => race.grid!.includes(id)),
