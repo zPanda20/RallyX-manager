@@ -15,6 +15,8 @@ export const MIX = {
   impacts: 1.7,
   /** A big crash pushes the engines down by up to this share for a moment, so it cuts through. */
   duck: 0.5,
+  /** How many cars' worth of tyre noise there can be at once: a pack isn't ten times as loud as one car. */
+  tyreCars: 1.3,
   /** Room sound: how much comes back off the stands and the hills. */
   echo: 0.16,
   /** Cars quieter than this at the camera aren't worked out at all. */
@@ -61,6 +63,7 @@ export class RaceMixer {
   private crowdPan = 0;
   private since = Infinity;
   private open = 0;
+  private tyreShare = 1;
   private squeeze = 1;
   /** How far the engines are pushed down right now, 0..1, and where that is heading. */
   private ducked = 0;
@@ -126,6 +129,9 @@ export class RaceMixer {
       return;
     }
     if (this.mono.length < n) this.mono = new Float32Array(n);
+    let rolling = 0;
+    for (const car of this.cars) rolling += car.gain ** 2;
+    this.tyreShare = Math.sqrt(MIX.tyreCars / Math.max(MIX.tyreCars, rolling));
     this.duckTo *= Math.exp(-dt / 0.22);
     this.ducked += (this.duckTo - this.ducked) * (1 - Math.exp(-dt / 0.012));
     this.cars.forEach((car, i) => this.car(car, i * CAR_STRIDE, left, right, n));
@@ -182,7 +188,7 @@ export class RaceMixer {
 
     mono.fill(0, 0, n);
     car.tyres.render(mono, n, t, car.pitch);
-    const mix = MIX.tyres / MIX.engine;
+    const mix = (MIX.tyres / MIX.engine) * this.tyreShare;
     for (let i = 0; i < n; i++) mono[i] *= mix;
     car.engine.render(mono, n, e, car.pitch);
 

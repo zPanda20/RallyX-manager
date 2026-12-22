@@ -1,7 +1,7 @@
 /**
  * One rally engine, built the way the real sound is: every cylinder that fires
  * sends a pulse down an exhaust that rings at its own pitches. On top come the
- * turbo's whistle and flutter, the straight-cut gears, and the bangs of the
+ * turbo's whistle and its pews when the driver lifts, a little gear whine, and the bangs of the
  * anti-lag and the rev limiter.
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
@@ -19,14 +19,12 @@ interface EngineKind {
   rasp: number;
 }
 
-/** Three characters, so a pack is a mix of voices. Teams share one. */
+/** Two characters. Most teams run the first. */
 export const ENGINES: EngineKind[] = [
-  // Straight four: hard, even bark.
-  { fires: [0, 0.25, 0.5, 0.75], amps: [1, 0.78, 1.1, 0.86], pipe: 5.4, manifold: 1.25, body: 640, rasp: 2300 },
-  // Straight five: the old Group B warble.
-  { fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1, 0.74, 1.05, 0.82, 0.93], pipe: 6.3, manifold: 1.5, body: 520, rasp: 1950 },
+  // Straight five: the old Group B warble. Uneven cylinders put a growl under the note.
+  { fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
   // Flat four with uneven pipes: an off-beat burble.
-  { fires: [0, 0.275, 0.5, 0.775], amps: [1.08, 0.6, 1, 0.66], pipe: 7.1, manifold: 1.75, body: 430, rasp: 1700 },
+  { fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
 ];
 
 /** Values the voice glides towards. */
@@ -66,8 +64,15 @@ export class EngineVoice {
   private rpm = 1500;
   private load = 0;
   private spool = 0;
-  private flutter = 0;
-  private flutterPhase = 0;
+  /** The pews after a lift: how many are left, where in this one we are (0..1), and how big and high it is. */
+  private pews = 0;
+  private pewAt = 0;
+  private pewSize = 0;
+  private pewTop = 0;
+  private pewRest = 0;
+  private pewPhase = 0;
+  private subPhase = 0;
+  private smooth = 0;
   private whistle = 0;
   private gearPhase = 0;
   private shaftPhase = 0;
@@ -80,7 +85,9 @@ export class EngineVoice {
   private readonly bodyF: Svf;
   private readonly raspF: Svf;
   private readonly intakeF: Svf;
-  private readonly flutterF: Svf;
+  private readonly pewF: Svf;
+  private readonly chestF: Svf;
+  private readonly toneF: Svf;
 
   /** @param tune small pitch difference between cars, around 1 */
   constructor(
@@ -95,14 +102,16 @@ export class EngineVoice {
     this.mask = 1023;
     this.pipeLen = Math.min(1000, Math.round((this.kind.pipe / tune / 1000) * sr));
     this.manifoldLen = Math.round((this.kind.manifold / tune / 1000) * sr);
-    this.slowK = decay(0.0017, sr);
-    this.fastK = decay(0.0002, sr);
+    this.slowK = decay(0.0024, sr);
+    this.fastK = decay(0.0004, sr);
     this.bangK = decay(0.011, sr);
     this.crackK = decay(0.0022, sr);
-    this.bodyF = new Svf(sr, this.kind.body * tune, 1.6);
+    this.bodyF = new Svf(sr, this.kind.body * tune, 0.9);
     this.raspF = new Svf(sr, this.kind.rasp * tune, 1.3);
     this.intakeF = new Svf(sr, 900, 1.1);
-    this.flutterF = new Svf(sr, 2100, 1.4);
+    this.pewF = new Svf(sr, 1800, 3);
+    this.chestF = new Svf(sr, 165, 0.8);
+    this.toneF = new Svf(sr, 2600, 0.6);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
     if (this.next < 0) this.next = 0;
@@ -123,8 +132,16 @@ export class EngineVoice {
     this.rpm += (to.rpm - this.rpm) * (1 - Math.exp(-dt / 0.022));
     const load0 = this.load;
     this.load += (to.load - this.load) * (1 - Math.exp(-dt / 0.03));
-    // Lifting off with the turbo spinning: the flutter.
-    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.55 && this.flutter < 0.05) this.flutter = this.spool;
+    // Lifting off with the turbo spinning: the air has nowhere to go and barks back through it. Pew pew pew.
+    // Not again straight away: a driver feathering the throttle in a slide would never stop.
+    this.pewRest -= dt;
+    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5 && this.pews === 0 && this.pewRest <= 0) {
+      this.pews = 4 + Math.round(2 * noise.unit());
+      this.pewRest = 2;
+      this.pewAt = 0;
+      this.pewSize = 0.55 + 0.45 * this.spool;
+      this.pewTop = noise.range(2300, 2900);
+    }
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 : 0.5)));
 
     const running = to.ignition > 0.5;
@@ -135,12 +152,13 @@ export class EngineVoice {
     const raspMix = (0.25 + 0.6 * this.load) * (0.7 + 0.6 * rear);
     const cycle = 1 / (120 * sr);
     const whistleInc = ((3100 + 5600 * this.spool) * pitch * 2 * Math.PI) / sr;
-    const whistleAmp = 0.016 * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
+    const whistleAmp = 0.009 * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
     const gearInc = ((to.speed / (2 * Math.PI * 0.33)) * 41 * pitch * 2 * Math.PI) / sr;
     const shaftInc = ((this.rpm / 60) * 19 * pitch * 2 * Math.PI) / sr;
-    const gearAmp = 0.022 * clamp(to.speed / 25, 0, 1) * (0.35 + 0.65 * this.load);
-    const flutterK = decay(0.17, sr);
-    this.intakeF.set(500 + this.rpm * 0.11, 1.1);
+    const gearAmp = 0.005 * clamp(to.speed / 25, 0, 1) * (0.35 + 0.65 * this.load);
+    this.intakeF.set(280 + this.rpm * 0.05, 1.1);
+    // Opening the throttle opens the sound; it never gets shrill.
+    this.toneF.set(1700 + 1500 * this.load, 0.6);
 
     for (let i = 0; i < n; i++) {
       const u = i / n;
@@ -204,8 +222,15 @@ export class EngineVoice {
 
       this.bodyF.run(s);
       this.raspF.run(s);
-      let y = soft((s * 0.55 + this.bodyF.band * 0.9 + this.raspF.band * raspMix * 1.8) * drive) * level;
-      y += soft(this.crack * w * 2.4) * 0.6;
+      this.chestF.run(s);
+      // Weight under the note: half the firing rate, and the chest of the exhaust.
+      this.subPhase += step * kind.fires.length * 0.5;
+      if (this.subPhase >= 1) this.subPhase -= 1;
+      const sub = Math.sin(6.2831853 * this.subPhase) * this.smooth;
+      this.smooth += ((running ? 0.09 + 0.1 * load : 0) - this.smooth) * 0.0008;
+      const thick = s * 0.3 + this.chestF.low * 0.45 + this.bodyF.band * 1.25 + this.raspF.band * raspMix * 1.5 + sub;
+      this.toneF.run(soft(thick * drive) * level + soft(this.crack * w * 2.4) * 0.5);
+      let y = this.toneF.low;
 
       // Air going in, the turbo and the gears.
       this.intakeF.run(w * this.slow);
@@ -220,12 +245,22 @@ export class EngineVoice {
         if (this.shaftPhase > 6.2831853) this.shaftPhase -= 6.2831853;
         y += (Math.sin(this.gearPhase) + 0.6 * Math.sin(this.shaftPhase) + 0.35 * Math.sin(2 * this.gearPhase)) * gearAmp;
       }
-      if (this.flutter > 0.02) {
-        this.flutter *= flutterK;
-        this.flutterPhase += (13 + 13 * this.flutter) / sr;
-        if (this.flutterPhase >= 1) this.flutterPhase -= 1;
-        this.flutterF.run(w);
-        y += this.flutterF.band * this.flutter * 0.55 * (1 - this.flutterPhase) ** 2;
+      if (this.pews > 0) {
+        // One pew: a quick slide down in pitch with a puff of air on it. Each is lower and softer.
+        const u = this.pewAt;
+        if ((i & 15) === 0) this.pewF.set((this.pewTop * Math.exp(-1.7 * u) + 260) * pitch, 2.5);
+        this.pewPhase += ((this.pewTop * Math.exp(-1.7 * u) + 260) * pitch) / sr;
+        if (this.pewPhase >= 1) this.pewPhase -= 1;
+        this.pewF.run(w);
+        const e = Math.min(1, u * 25) * (1 - u) ** 1.6 * this.pewSize;
+        y += (Math.sin(6.2831853 * this.pewPhase) * 0.5 + this.pewF.band * 1.3) * e;
+        this.pewAt += 9 / sr;
+        if (this.pewAt >= 1) {
+          this.pewAt = 0;
+          this.pews--;
+          this.pewSize *= 0.86;
+          this.pewTop *= 0.9;
+        }
       }
       out[i] += y;
     }

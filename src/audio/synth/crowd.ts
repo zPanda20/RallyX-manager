@@ -1,53 +1,108 @@
-/** The crowd: many made-up voices, talking all the time and shouting when something happens. Kept quiet on purpose. */
-import { decay, Noise, Svf } from './dsp';
+/**
+ * The crowd: people talking and clapping a little all the time, and a roar with
+ * applause when something happens. Voices here are mostly breath with only a
+ * little buzz: many steady buzzes together sound like a beehive. Kept quiet on
+ * purpose.
+ */
+import { clamp, decay, Noise, Svf } from './dsp';
 
-/** The two lowest resonances of a few vowels (Hz): what makes a buzz sound like a voice. */
+/** The three lowest resonances of a few vowels (Hz): what makes a sound a voice. */
 const VOWELS = [
-  [730, 1090],
-  [570, 840],
-  [660, 1720],
-  [440, 1020],
-  [300, 870],
+  [730, 1090, 2440],
+  [570, 840, 2410],
+  [660, 1720, 2410],
+  [530, 1840, 2480],
+  [490, 1350, 1690],
+  [440, 1020, 2240],
 ];
 
-/** A loop of voices at a third of the sample rate: nothing in it is higher than that needs. */
-function voices(sr: number, seconds: number, count: number, shout: boolean): Float32Array {
-  const rnd = new Noise(shout ? 991 : 613);
-  const n = Math.floor(seconds * sr);
-  const out = new Float32Array(n);
-  for (let v = 0; v < count; v++) {
-    const pitch = shout ? rnd.range(190, 480) : rnd.range(95, 235);
-    const [f1, f2] = VOWELS[Math.floor(rnd.unit() * VOWELS.length) % VOWELS.length];
-    const a = new Svf(sr, f1 * rnd.range(0.9, 1.2), 6);
-    const b = new Svf(sr, f2 * rnd.range(0.9, 1.2), 8);
-    const amp = rnd.range(0.4, 1);
-    const wobble = rnd.range(4, 6.5);
-    let phase = rnd.unit();
-    let level = 0;
-    let to = 0;
-    let bend = 1;
-    let bendTo = 1;
-    let left = 0;
-    let shake = 1;
-    for (let i = 0; i < n; i++) {
-      if (--left <= 0) {
-        // The next syllable, or a breath.
-        const speak = rnd.unit() < (shout ? 0.85 : 0.6);
-        left = Math.floor(sr * (shout ? rnd.range(0.35, 1.3) : rnd.range(0.07, 0.3)));
-        to = speak ? rnd.range(0.3, 1) : 0;
-        bendTo = shout ? rnd.range(0.85, 1.3) : rnd.range(0.85, 1.18);
-      }
-      level += (to - level) * 0.0016;
-      bend += (bendTo - bend) * 0.0006;
-      if ((i & 31) === 0) shake = 1 + 0.012 * Math.sin((6.2831853 * wobble * i) / sr);
-      phase += (pitch * bend * shake) / sr;
+/** Somebody talking: short syllables that jump between vowels, with pauses. Somebody shouting: long ones that rise and fall. */
+function voice(out: Float32Array, sr: number, rnd: Noise, shout: boolean) {
+  const size = rnd.range(0.92, 1.2);
+  const f = [new Svf(sr, 600, 5), new Svf(sr, 1200, 7), new Svf(sr, 2400, 7)];
+  const consonant = new Svf(sr, rnd.range(3200, 5200), 0.9);
+  const thin = new Svf(sr, 260, 0.7);
+  const base = shout ? rnd.range(210, 400) : rnd.range(95, 220);
+  const amp = rnd.range(0.35, 1);
+  let phase = rnd.unit();
+  let throat = 0;
+  let i = 0;
+  while (i < out.length) {
+    if (rnd.unit() < (shout ? 0.3 : 0.4)) {
+      i += Math.floor(sr * (shout ? rnd.range(0.2, 0.9) : rnd.range(0.08, 0.7)));
+      continue;
+    }
+    const len = Math.floor(sr * (shout ? rnd.range(0.35, 1.1) : rnd.range(0.07, 0.2)));
+    const v = VOWELS[Math.floor(rnd.unit() * VOWELS.length) % VOWELS.length];
+    f.forEach((x, k) => x.set(v[k] * size, 5 + k));
+    const p0 = base * rnd.range(0.85, 1.25);
+    const p1 = p0 * (shout ? rnd.range(0.8, 1.45) : rnd.range(0.72, 1.1));
+    const loud = amp * rnd.range(0.4, 1);
+    const hiss = shout ? 0 : rnd.unit() * 0.5;
+    for (let k = 0; k < len && i < out.length; k++, i++) {
+      const u = k / len;
+      const e = Math.min(1, u * 9) * (1 - u) ** 0.7 * loud;
+      phase += ((p0 + (p1 - p0) * u) * (1 + 0.03 * rnd.next())) / sr;
       if (phase >= 1) phase -= 1;
-      const buzz = (phase * 2 - 1) * level + rnd.next() * 0.25 * level;
-      a.run(buzz);
-      b.run(buzz);
-      out[i] += (a.band + b.band * 0.55) * amp;
+      // A soft buzz (treble rounded off) and a lot of breath.
+      throat += (phase * 2 - 1 - throat) * 0.22;
+      const x = (throat * 0.75 + rnd.next() * 0.6) * e;
+      let y = 0;
+      for (let q = 0; q < 3; q++) {
+        f[q].run(x);
+        y += f[q].band * (q === 0 ? 1 : 0.65);
+      }
+      consonant.run(rnd.next() * hiss * loud * clamp(1 - u * 5, 0, 1));
+      thin.run(y + consonant.band * 0.5);
+      out[i] += thin.high;
     }
   }
+}
+
+/** Hands: every clap is a tiny dry slap. */
+function claps(out: Float32Array, sr: number, rnd: Noise, people: number, amp: number) {
+  for (let p = 0; p < people; p++) {
+    const tone = new Svf(sr, rnd.range(850, 2300), 1.6);
+    const k = decay(rnd.range(0.002, 0.005), sr);
+    const beat = rnd.range(0.19, 0.29) * sr;
+    const loud = amp * rnd.range(0.3, 1);
+    for (let at = rnd.unit() * beat; at < out.length; at += beat * rnd.range(0.86, 1.14)) {
+      let e = loud * rnd.range(0.6, 1);
+      const from = Math.floor(at);
+      for (let i = from; i < Math.min(out.length, from + 0.03 * sr); i++) {
+        tone.run(rnd.next() * e);
+        out[i] += tone.band;
+        e *= k;
+      }
+    }
+  }
+}
+
+/** The part of a cheer where no single voice can be made out. */
+function roar(out: Float32Array, sr: number, rnd: Noise, amp: number) {
+  const bands = [new Svf(sr, 620, 1.1), new Svf(sr, 1150, 1.3), new Svf(sr, 2500, 1.4)];
+  const level = [1, 0.8, 0.35];
+  const now = [0.5, 0.5, 0.5];
+  const to = [0.5, 0.5, 0.5];
+  for (let i = 0; i < out.length; i++) {
+    const x = rnd.next();
+    for (let b = 0; b < 3; b++) {
+      if (rnd.unit() * sr < 5) to[b] = rnd.range(0.55, 1);
+      now[b] += (to[b] - now[b]) * 0.0006;
+      bands[b].run(x);
+      out[i] += bands[b].band * now[b] * level[b] * amp;
+    }
+  }
+}
+
+/** A loop at a third of the sample rate: nothing in it is higher than that needs. */
+function loopOf(sr: number, seconds: number, cheer: boolean): Float32Array {
+  const rnd = new Noise(cheer ? 991 : 613);
+  const n = Math.floor(seconds * sr);
+  const out = new Float32Array(n);
+  for (let v = 0; v < (cheer ? 26 : 38); v++) voice(out, sr, rnd, cheer);
+  claps(out, sr, rnd, cheer ? 40 : 1, cheer ? 1.5 : 0.35);
+  roar(out, sr, rnd, cheer ? 1.1 : 0.28);
   // Cross-fade the end into the start, then set the level.
   const fade = Math.floor(0.4 * sr);
   const loop = out.slice(0, n - fade);
@@ -74,8 +129,8 @@ export class Crowd {
   private cheerNow = 0;
 
   constructor(private readonly sr: number) {
-    this.talk = voices(sr / THIN, 5.5, 26, false);
-    this.shout = voices(sr / THIN, 4.7, 22, true);
+    this.talk = loopOf(sr / THIN, 6.3, false);
+    this.shout = loopOf(sr / THIN, 5.1, true);
   }
 
   cheer(amount: number) {

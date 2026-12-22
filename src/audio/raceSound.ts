@@ -201,6 +201,6 @@ export class RaceSound {
 function engineOf(team: string): number {
   let h = 7;
   for (let i = 0; i < team.length; i++) h = (Math.imul(h, 31) + team.charCodeAt(i)) >>> 0;
-  // Half the field are straight fours; the rest split between the fives and the flat fours.
-  return [0, 0, 1, 2][(h >>> 3) % 4];
+  // Three teams in four have the straight five, the rest the flat four.
+  return (h >>> 3) % 4 === 0 ? 1 : 0;
 }

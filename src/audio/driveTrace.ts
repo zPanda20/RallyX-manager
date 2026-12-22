@@ -8,13 +8,13 @@ import { F, FLAG, FRAME_STRIDE, type RaceTimeline } from '../sim/types';
 
 /** Top speed in each gear at the shift point (m/s). Short gears: rallycross never gets past 40 m/s or so. */
 const GEARS = [11, 16.5, 22, 28, 34.5, 42];
-const SHIFT_UP = 7700;
-const SHIFT_DOWN = 4700;
+const SHIFT_UP = 6900;
+const SHIFT_DOWN = 4200;
 /** On the brakes the driver goes down as soon as the lower gear can take it. */
-const BRAKE_DOWN = 6900;
-const IDLE = 1700;
+const BRAKE_DOWN = 6200;
+const IDLE = 1400;
 /** Launch control holds the engine here on the grid. */
-const LAUNCH = 5600;
+const LAUNCH = 4700;
 /** Seconds between two gear changes. */
 const DWELL = 0.24;
 
@@ -111,10 +111,10 @@ export class DriveTrace {
         const slip = air ? 0.24 : spinning ? 0.3 * load : (flags & FLAG.tyreSmoke ? 0.14 : 0) * load + Math.min(0.12, slide * 0.3) * load;
         flare += (slip - flare) * (air ? 0.2 : 0.25);
         // Slipping the clutch keeps the revs up while the car gets going.
-        const floor = moved && t - tl.startTime < 4 && gear === 1 ? 5300 : IDLE + 900 * load;
+        const floor = moved && t - tl.startTime < 4 && gear === 1 ? 4600 : IDLE + 900 * load;
         const to = Math.max(floor, of(gear) * (1 + flare));
-        rpm += (Math.min(to, 8350) - rpm) * 0.6;
-        limiter = to > 8300 ? 1 : 0;
+        rpm += (Math.min(to, 7500) - rpm) * 0.6;
+        limiter = to > 7450 ? 1 : 0;
       }
 
       const o = (i * tl.carCount + c) * STRIDE;

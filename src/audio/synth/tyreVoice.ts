@@ -1,10 +1,10 @@
 /**
  * What the wheels run on. Each kind of ground is made of different stuff:
  *
- * - asphalt: a low hum, and a squeal when the tyres slide
- * - gravel:  hundreds of separate stones, some of them hitting the floor of the car
- * - sand:    a soft, smooth hiss with no stones in it
- * - dirt:    a low rumble with clods thumping about
+ * - asphalt: a rough tread rumble, and a raspy skid when the tyres slide
+ * - gravel:  pebbles crunching and rolling under the tyre
+ * - sand:    a soft, smooth hiss
+ * - dirt:    a deep, soft roll with dull thuds
  * - ice:     a thin, glassy scrape
  * - water:   a rushing splash
  *
@@ -32,17 +32,30 @@ export class TyreVoice {
   private speed = 0;
 
   private readonly hum: Svf;
-  private readonly squealF: Svf;
-  private squeal = 0;
-  private squealWander = 0;
-  private readonly stones: Svf[];
+  private readonly iceHum: Svf;
+  private readonly skid: Svf[];
+  private readonly pebbles: Svf[];
+  private tread = 0;
+  private treadOff = 0;
+  private treadEnv = 0;
+  private readonly treadK: number;
+  private slipAt = 0;
+  private slipOff = 0;
+  private slipEnv = 0;
+  private readonly slipK: number;
+  private crunchEnv = 0;
+  private readonly crunchK: number;
+  private thud = 0;
+  private thudTo = 0;
+  private thudPhase = 0;
+  private readonly thudK: number;
   private readonly floor: Svf;
   private readonly bed: Svf;
   private readonly hiss: Svf;
   private readonly plough: Svf;
   private readonly rumble: Svf;
-  private readonly clod: Svf;
   private readonly soil: Svf;
+  private readonly soil2: Svf;
   private readonly glass: Svf[];
   private readonly splash: Svf;
   private readonly slosh: Svf;
@@ -66,22 +79,27 @@ export class TyreVoice {
   ) {
     this.noise = new Noise(seed * 104729 + 7);
     const at = (f: number, q: number) => new Svf(sr, f * (1 + 0.06 * this.noise.next()), q);
-    this.hum = at(420, 0.7);
-    this.squealF = at(1500, 1.2);
-    this.stones = [at(1700, 5), at(2900, 6), at(4500, 7), at(7000, 6)];
-    this.floor = at(620, 9);
-    this.bed = at(1300, 0.6);
+    this.hum = at(900, 0.6);
+    this.iceHum = at(420, 0.7);
+    this.skid = [at(780, 2.2), at(1350, 2.6), at(2300, 2.4)];
+    this.pebbles = [at(280, 0.9), at(620, 0.9), at(1150, 1)];
+    this.floor = at(240, 4);
+    this.bed = at(1700, 0.6);
     this.hiss = at(1900, 0.55);
     this.plough = at(210, 0.8);
     this.rumble = at(150, 0.8);
-    this.clod = at(125, 2.2);
-    this.soil = at(520, 0.7);
+    this.soil = at(780, 0.6);
+    this.soil2 = at(780, 0.6);
     this.glass = [at(3300, 11), at(5200, 13)];
     this.splash = at(1500, 0.5);
     this.slosh = at(500, 1.5);
     this.steel = [at(870, 14), at(1740, 16), at(2930, 14), at(4350, 12)];
     this.rubber = at(95, 1.6);
     this.flapK = decay(0.03, sr);
+    this.treadK = decay(0.0022, sr);
+    this.slipK = decay(0.0009, sr);
+    this.crunchK = decay(0.0045, sr);
+    this.thudK = decay(0.05, sr);
   }
 
   render(out: Float32Array, n: number, to: TyreTarget, pitch: number) {
@@ -109,8 +127,12 @@ export class TyreVoice {
     /** How hard the wheels work the loose stuff. */
     const work = fast * (0.55 + 0.45 * fast) + slip * 0.55 * Math.min(1, fast * 3);
 
-    const stoneRate = ((60 + 620 * fast + 700 * slip) * Math.min(1, fast * 6)) / sr;
-    const clodRate = ((6 + 34 * fast + 26 * slip) * Math.min(1, fast * 6)) / sr;
+    const crunchRate = ((50 + 190 * fast + 90 * slip) * Math.min(1, fast * 6)) / sr;
+    const knockRate = ((2 + 7 * fast + 8 * slip) * Math.min(1, fast * 6)) / sr;
+    /** Tread blocks and slips a second, as a share of a sample. */
+    const treadInc = Math.min(260, this.speed * 7.5) / sr;
+    const slipInc = ((330 + 120 * slip) * pitch) / sr;
+    const clodRate = ((4 + 9 * fast + 7 * slip) * Math.min(1, fast * 6)) / sr;
     const screech = asphalt * clamp((slip - 0.12) * 1.5, 0, 1) * clamp(fast * 3, 0, 1);
     const flat = to.puncture > 0.5 && this.speed > 1;
     const flapInc = this.speed / (2 * Math.PI * 0.33) / sr;
@@ -128,36 +150,49 @@ export class TyreVoice {
       let y = 0;
 
       if (asphalt > 0.004) {
-        this.hum.run(w);
-        y += this.hum.low * asphalt * fast * fast * 0.5;
+        // Tread blocks slapping the road, no two alike. Noise alone would sound like wind.
+        this.tread += treadInc * (1 + 0.5 * this.treadOff);
+        if (this.tread >= 1) {
+          this.tread -= 1;
+          this.treadOff = noise.next();
+          this.treadEnv += 0.6 + 0.4 * noise.unit();
+        }
+        this.treadEnv *= this.treadK;
+        this.hum.run(this.treadEnv * (0.5 + 0.7 * w));
+        y += this.hum.low * asphalt * fast * 0.2;
         if (screech > 0.004) {
-          this.squealWander += (this.grab - 0.5 - this.squealWander) * 0.002;
-          const f = (690 + 130 * slip + 210 * this.squealWander) * pitch;
-          this.squeal += f / sr;
-          if (this.squeal >= 1) this.squeal -= 1;
-          const tone = soft(3.4 * Math.sin(6.2831853 * this.squeal + 0.35 * w)) + 0.4 * Math.sin(6.2831853 * 2 * this.squeal);
-          this.squealF.run(tone * (0.65 + 0.5 * this.grab) + w * 0.6);
-          y += (this.squealF.band * 0.6 + this.squealF.low * 0.15) * screech * 0.3;
+          // Rubber grabbing and letting go: an uneven rattle of little slips, not a note.
+          this.slipAt += slipInc * (1 + 0.55 * this.slipOff);
+          if (this.slipAt >= 1) {
+            this.slipAt -= 1;
+            this.slipOff = noise.next();
+            this.slipEnv = 0.5 + 0.5 * noise.unit();
+          }
+          this.slipEnv *= this.slipK;
+          const rub = this.slipEnv * (0.35 + 1.1 * w);
+          let k = 0;
+          for (const f of this.skid) {
+            f.run(rub);
+            k += f.band;
+          }
+          y += k * screech * (0.45 + 0.55 * this.grab) * 0.5;
         }
       }
       if (gravel > 0.004) {
-        // Every stone is one tap on one of a few ringing filters. Few are big, most are small.
-        const u = noise.unit();
-        let pick = -1;
-        let tap = 0;
-        if (u < stoneRate) {
-          const v = noise.unit();
-          tap = (0.12 + v * v * v * 1.5) * (w > 0 ? 1 : -1);
-          pick = Math.floor(noise.unit() * 4.35);
-        }
+        // Pebbles pressed together under the tyre: a dense crunch that comes in clumps, low and dry.
+        if (noise.unit() < crunchRate) this.crunchEnv = Math.min(1.6, this.crunchEnv + 0.25 + 0.75 * noise.unit() ** 2);
+        this.crunchEnv *= this.crunchK;
+        const press = w * this.crunchEnv * (0.45 + 0.9 * this.bumpy);
         let g = 0;
-        for (let k = 0; k < 4; k++) {
-          this.stones[k].run(k === pick ? tap * 14 : 0);
-          g += this.stones[k].band;
+        for (const f of this.pebbles) {
+          f.run(press);
+          g += f.band;
         }
-        this.floor.run(pick === 4 ? tap * 34 : 0);
-        this.bed.run(w * (0.55 + 0.9 * this.bumpy));
-        y += (g * 0.85 + this.floor.band * 0.9 + this.bed.band * 0.3 * work) * gravel * (0.45 + 0.75 * work);
+        this.bed.run(g);
+        this.rumble.run(w);
+        // Now and then one flicks up against the floor: a dull knock.
+        this.floor.run(noise.unit() < knockRate ? noise.range(4, 12) : 0);
+        y += (this.bed.low * 1.1 + this.rumble.low * 0.9 + this.floor.band * 0.22) * gravel * (0.2 + 0.8 * work) * 0.7;
       }
       if (sand > 0.004) {
         this.hiss.run(w);
@@ -165,18 +200,23 @@ export class TyreVoice {
         y += (this.hiss.band * (0.3 + 0.55 * this.swell) * 0.95 + this.plough.low * 0.7) * sand * work * 1.5;
       }
       if (dirt > 0.004) {
-        const hit = noise.unit() < clodRate ? noise.range(0.3, 1) * (w > 0 ? 1 : -1) : 0;
-        this.rumble.run(w * (0.25 + 1.5 * this.bumpy));
-        this.clod.run(hit * 60);
-        this.soil.run(w * (0.4 + 0.8 * this.bumpy) + hit * 5);
-        y += (this.rumble.low * 1.9 + this.clod.band * 0.75 + this.soil.band * 0.34) * dirt * work * 1.8;
+        // Soft earth: everything is dull and moves slowly. Fast flicker or treble turns it into static.
+        if (noise.unit() < clodRate) this.thudTo = noise.range(0.4, 1);
+        this.thudTo *= this.thudK;
+        this.thud += (this.thudTo - this.thud) * 0.012;
+        this.rumble.run(w);
+        this.soil.run(w);
+        this.soil2.run(this.soil.low);
+        this.thudPhase += (58 + 55 * this.thud) / sr;
+        if (this.thudPhase >= 1) this.thudPhase -= 1;
+        y += (this.rumble.low * 0.9 + this.soil2.low * (1.0 + 0.8 * this.swell) + Math.sin(6.2831853 * this.thudPhase) * this.thud * 0.24) * dirt * work * 1.25;
       }
       if (ice > 0.004) {
         const bite = w * (0.2 + 1.6 * this.grab * this.grab);
         this.glass[0].run(bite);
         this.glass[1].run(bite);
-        this.hum.run(w);
-        y += ((this.glass[0].band + this.glass[1].band * 0.8) * (0.5 + 1.4 * slip) + this.hum.low * 0.22) * ice * fast * 0.9;
+        this.iceHum.run(w);
+        y += ((this.glass[0].band + this.glass[1].band * 0.8) * (0.5 + 1.4 * slip) + this.iceHum.low * 0.22) * ice * fast * 0.9;
       }
       if (water > 0.004) {
         this.splash.run(w * (0.5 + 0.9 * this.bumpy));
