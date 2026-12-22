@@ -60,3 +60,25 @@ export const DIRECTOR = {
   /** Share of a shot a fixed camera must be able to see its car. */
   mustSee: 0.85,
 };
+
+/** Replays. The scores are the ones in MOMENTS after their bonuses. */
+export const REPLAY = {
+  /** Kinds that get an instant replay, from this score up. */
+  instant: { spin: 9, contact: 6.5, failure: 8, landing: 7 } as Partial<Record<MomentKind, number>>,
+  /** Kinds the "Replay" button goes back to, from this score up. */
+  onRequest: { spin: 0, contact: 4, failure: 0, landing: 0, lead: 0, overtake: 0, stall: 0, 'jump-start': 0 } as Partial<Record<MomentKind, number>>,
+  /** Instant replays are at least this far apart in the race (s). */
+  apart: 22,
+  /** No instant replay of something longer ago than this (s of race). */
+  stale: 9,
+  /** Race seconds shown before and after the moment, and the longest clip. */
+  before: 1.5,
+  after: 1.6,
+  longest: 5,
+  /** Playback speed at the key moment, and on the way there and back. */
+  slow: 0.35,
+  approach: 0.65,
+  /** What the top moments reel may use, and how many clips it has (the win included). */
+  top: ['spin', 'contact', 'lead', 'overtake', 'failure', 'landing'] as MomentKind[],
+  topCount: 5,
+};

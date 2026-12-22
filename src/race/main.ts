@@ -9,12 +9,14 @@
  * Both take ?t=<seconds>&speed=1|2|4&cam=tv|<one of CAM_MODES>&car=<index>&paused=1
  * and ?director=debug to see what the director is thinking.
  */
+import { AdaptiveResolution } from '../broadcast/adaptive';
 import { CAM_MODES, CameraRig, type CamMode } from '../broadcast/cameraRig';
 import { CarField } from '../broadcast/carField';
 import { PlaybackClock } from '../broadcast/clock';
 import { Director } from '../broadcast/director';
 import { DirectorDebug } from '../broadcast/directorDebug';
-import { Overlays } from '../broadcast/overlays';
+import { Overlays, WIPE_COVERS } from '../broadcast/overlays';
+import { Replays, type Incident } from '../broadcast/replays';
 import { pendingSession, quickSession, returnToSeries, sendDemoRace, type RaceSession } from '../broadcast/session';
 import { Effects } from '../render/effects';
 import { captureCanvas, createStage } from '../render/stage';
@@ -35,7 +37,7 @@ if (params.get('spec') === 'demo') sendDemoRace();
 const pending = pendingSession(params);
 const track = new Track(trackDef(pending?.trackId ?? params.get('track')));
 const laps = Number(params.get('laps') ?? 5);
-const carCount = Math.min(12, Number(params.get('cars') ?? 10));
+const carCount = Math.min(track.def.grid.slots, Number(params.get('cars') ?? 10));
 const quickRace = (seed: number) => quickSession({ trackId: track.def.id, trackName: trackName(track.def), seed, laps, cars: carCount });
 const randomSeed = () => Math.floor(Math.random() * 1e6);
 
@@ -58,6 +60,11 @@ const debug = params.get('director') === 'debug' ? new DirectorDebug() : null;
 let tv = true;
 /** The director's current shot is what the rig is showing. */
 let onAir = false;
+let replays: Replays;
+/** The clips playing are the top moments after the race, not an instant replay. */
+let reel = false;
+/** The race ran to its end, so the top moments are done or not wanted. */
+let reelDone = false;
 /** The car the viewer picked, or null to let the director choose. */
 let pickedCar: number | null = params.has('car') ? Number(params.get('car')) : null;
 const focus = () => pickedCar ?? leader;
@@ -73,6 +80,7 @@ const overlays = new Overlays(track, {
   continueSeries() {
     if (session.spec) returnToSeries(session.spec, tl, clock.skipped);
   },
+  topMoments: () => startReplay(replays.top, true),
   newRace: startNewRace,
 });
 
@@ -91,6 +99,7 @@ async function loadRace(s: RaceSession, from = 0) {
   clock.end = tl.endTime;
   clock.seek(from);
   director = new Director(tl, track, rig.spots, s.setup.entries.flatMap((e, i) => (s.focusDriverIds.includes(e.driver.id) ? [i] : [])));
+  replays = new Replays(tl, track, rig.spots, director.moments);
   onAir = false;
   overlays.setRace(session, tl);
   overlays.setLoading(false);
@@ -134,8 +143,53 @@ $('play').onclick = () => setPaused(!clock.paused);
 function seek(t: number) {
   clock.seek(t);
 }
+
+// --- Replays -----------------------------------------------------------------------------------------
+
+/** A change of scene waiting for the wipe to cover the picture. */
+let behindWipe: { left: number; go: () => void } | null = null;
+function wipeTo(go: () => void) {
+  overlays.wipe();
+  behindWipe = { left: WIPE_COVERS, go };
+}
+
+function startReplay(incidents: Incident[], asReel = false) {
+  if (!incidents.length) {
+    if (asReel) reelDone = true;
+    return;
+  }
+  wipeTo(() => {
+    reel = asReel;
+    overlays.hideResults();
+    replays.play(incidents, director.plan(1));
+  });
+}
+
+/** Back to the race where it was left, or on to the results after the reel. */
+function endReplay() {
+  wipeTo(() => {
+    replays.stop();
+    if (reel) reelDone = true;
+    reel = false;
+    field.preroll(tl, clock.t);
+    if (tv) onAir = false;
+    else rig.setMode(camSelect.value as CamMode);
+    director.reset();
+  });
+}
+
+function replayLast() {
+  const last = replays.lastBefore(clock.t);
+  if (last && !reel && !behindWipe) startReplay([last]);
+}
+$('replay').onclick = replayLast;
+$('replay-skip').onclick = endReplay;
 $('restart').onclick = () => seek(0);
-$('skip').onclick = () => clock.skipToEnd();
+$('skip').onclick = () => {
+  // During the reel the race is over already: this is its skip button too.
+  if (reel) endReplay();
+  else clock.skipToEnd();
+};
 
 if (pending) {
   // The Series lane chose this race: no switching to another one.
@@ -163,7 +217,14 @@ for (const type of ['pointermove', 'pointerdown', 'keydown']) window.addEventLis
 wake();
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === ' ') setPaused(!clock.paused);
+  // A focused button or menu handles its own keys.
+  if (e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
+    e.preventDefault();
+    setPaused(!clock.paused);
+  }
+  if (e.key === 'r' || e.key === 'R') replayLast();
+  if (e.key === 'Escape' && replays.active) endReplay();
   const n = '1234567890'.indexOf(e.key);
   if (n >= 0 && n < field.cars.length) {
     pickedCar = n;
@@ -178,6 +239,15 @@ function aimCamera(dt: number): number {
   if (tv) {
     const { shot } = director;
     const next = director.update(clock.t, dt, clock.speed, pickedCar);
+    // A shot has just ended: the moment for an instant replay of what it (or another car) went through.
+    if (next !== shot && onAir && clock.speed <= 2 && pickedCar === null) {
+      const due = replays.takeDue(clock.t);
+      if (due) {
+        startReplay([due]);
+        rig.update(tl, clock.t, shot.car, dt);
+        return shot.car;
+      }
+    }
     if (next !== shot || !onAir) rig.cutTo(next.cam, next.spot);
     onAir = true;
     rig.update(tl, clock.t, next.car, dt);
@@ -198,25 +268,63 @@ function followLeader() {
   }
 }
 
+/** One frame of a replay. False when there is nothing (more) to replay. */
+function stepReplay(dt: number): boolean {
+  const now = replays.update(dt);
+  if (!now) return false;
+  if (now.cut) {
+    field.preroll(tl, now.t);
+    rig.cutTo(now.shot.cam, now.shot.spot);
+  }
+  field.update(tl, now.t, now.passed);
+  rig.update(tl, now.t, now.shot.car, dt);
+  overlays.replay(replays.clip, reel);
+  return true;
+}
+
 function step(dt: number, play: boolean) {
   stage.resize();
   if (clock.takeJump()) {
-    effects.clear();
+    reel = false;
+    behindWipe = null;
+    // Skipping to the result means the result, not a reel first.
+    reelDone = clock.finished;
+    replays.jumped(clock.t);
+    field.preroll(tl, clock.t);
     rig.snap();
     director.reset();
     leaderSince = -Infinity;
     overlays.jumped();
   }
+  if (behindWipe && (behindWipe.left -= dt) <= 0) {
+    const { go } = behindWipe;
+    behindWipe = null;
+    go();
+  }
+  if (behindWipe) {
+    // The old scene holds still while the wipe comes across.
+    renderer.render(scene, camera);
+    return;
+  }
+  if (replays.active) {
+    if (!stepReplay(play ? dt : 0)) endReplay();
+    renderer.render(scene, camera);
+    return;
+  }
+  overlays.replay(null, false);
   const passed = clock.advance(dt, play);
   field.update(tl, clock.t, passed);
   const car = aimCamera(dt);
-  overlays.update({ t: clock.t, dt, speed: clock.speed, car, picked: pickedCar });
+  overlays.update({ t: clock.t, dt, speed: clock.speed, car, picked: pickedCar, results: clock.finished && reelDone });
+  if (clock.finished && !reelDone && !behindWipe) startReplay(replays.top, true);
   debug?.update(director, clock.t, clock.speed, pickedCar, session.setup.entries);
   renderer.render(scene, camera);
 }
 
+const resolution = new AdaptiveResolution(renderer);
 let last = performance.now();
 function frame(now: number) {
+  resolution.frame(now - last);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   step(dt, !clock.paused);
@@ -226,6 +334,9 @@ function frame(now: number) {
 void loadRace(pending ?? quickRace(Number(params.get('seed') ?? randomSeed())), Number(params.get('t') ?? 0)).then(() => {
   document.body.dataset.ready = '1';
   requestAnimationFrame(frame);
+}, (err: unknown) => {
+  console.error(err);
+  overlays.failed(`This race can't be shown: ${err instanceof Error ? err.message : String(err)}.`, pending?.spec?.returnUrl ?? './race.html');
 });
 
 /** For the console, tests and screenshots. */
@@ -247,6 +358,11 @@ const api = {
     for (let i = 0; i < n; i++) step(1 / 30, true);
   },
   rig,
+  /** Draw calls and triangles in the last frame. */
+  info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+  get replays() {
+    return replays;
+  },
   get director() {
     return director;
   },

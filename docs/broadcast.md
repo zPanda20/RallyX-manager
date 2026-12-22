@@ -12,7 +12,9 @@
 | `battles.ts` | Who is within half a second of whom, and which fight is the hottest. |
 | `director.ts` | The AI director: which shot is on air. |
 | `moments.ts`, `shotPlan.ts` | What is worth showing, and the running order made from it. |
-| `tuning.ts` | Every number that shapes the director. |
+| `replays.ts` | Which incidents get a replay, the top moments reel, and playing them. |
+| `tuning.ts` | Every number that shapes the director and the replays. |
+| `adaptive.ts` | Lowers the resolution when frames take too long. |
 | `directorDebug.ts` | The `?director=debug` panel. |
 | `overlays.ts` | Puts the graphics together: `tower.ts`, `popups.ts`, `nameCard.ts`, `trackMap.ts`, `resultsCard.ts`, and `teamMark.ts` for the team colours and logos. |
 | `broadcast.css` | How all of it looks. |
@@ -110,3 +112,20 @@ A track can list its own in `cameras` in `tracks/<id>.json`. A kind that appears
 **Team logos** come from `liveries/logos/<teamId>-on-dark.svg` and `-on-light.svg`, and show in the tower, pop-ups, driver card and results. White rows use the light version. A team without a logo file gets a block of its colours instead (`teamMark.ts`).
 
 Colours mean something everywhere: team colours for cars, yellow for the joker, green for gained, red for trouble. They are variables at the top of `broadcast.css`.
+
+## Replays
+
+- **Instant replays** follow big incidents: spins, hard contacts, retirements and heavy landings. They start when the live shot ends, in slow motion, from a different camera. The race waits while one plays, so nothing is missed. They only happen with the TV director on, at 1x or 2x, and when no single car is picked.
+- **Replay** (or the R key) shows the last incident again at any time. That also covers overtakes, lead changes and softer contacts.
+- **Top moments** play after the race: up to four incidents and the win. "Skip to results" ends the reel. The results screen has a button to watch it again. Pressing "Skip to result" during the race goes straight to the results, without the reel.
+- Contact, spin and puncture in one go count as one incident.
+
+`REPLAY` in `tuning.ts` holds the scores a moment needs, how far apart instant replays are, clip lengths and slow-motion speeds.
+
+## Playback controls
+
+Restart, pause (space), 1x/2x/4x, Replay (R), Skip to result, and the camera menu. Escape leaves a replay. The number keys pick a car, like a click in the tower.
+
+## Performance
+
+Up to 15 cars. The page's own work (poses, particles, director, graphics) takes about 2 ms a frame on the build machine, which leaves most of the 16.7 ms a frame has at 60 fps for drawing. If frames average over 20 ms for a second or two, `adaptive.ts` lowers the picture's resolution a step. The graphics stay sharp.

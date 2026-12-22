@@ -91,7 +91,7 @@ body.race [hidden] { display: none !important; }
 #popup.good b { background: var(--good); }
 
 /* Driver card, bottom left. */
-#name-card { position: absolute; left: 20px; bottom: 34px; height: 64px; display: flex; background: var(--panel); pointer-events: none;
+#name-card { position: absolute; left: 20px; bottom: 62px; height: 64px; display: flex; background: var(--panel); pointer-events: none;
   clip-path: inset(0 100% 0 0); transition: clip-path 0.28s ease-out; }
 #name-card.show { clip-path: inset(0); }
 #name-card .plate { width: 74px; display: grid; place-items: center; }
@@ -170,3 +170,18 @@ body.idle { cursor: none; }
   #tower li, #popup, #name-card { transition: none; }
   #tower .joker.on { animation: none; }
 }
+
+/* Replays: the live graphics step aside for the bug and the caption. */
+#replay-bug { position: absolute; right: 20px; top: 18px; height: 42px; display: none; font-size: 1.05rem; white-space: nowrap; }
+#replay-bug b { display: flex; align-items: center; padding: 0 16px; background: var(--brand); text-transform: uppercase; letter-spacing: 0.03em; }
+#replay-bug span { display: flex; align-items: center; padding: 0 0 0 16px; background: var(--panel); font-weight: 700; }
+#replay-bug .who { padding: 0 16px 0 12px; color: var(--dim); font-weight: 500; }
+#replay-skip { position: absolute; right: 20px; bottom: 34px; height: 38px; padding: 0 18px; display: none; border: 0; background: var(--panel); color: #fff; cursor: pointer; z-index: 2; }
+#replay-skip:hover { background: var(--panel-2); }
+body.replay #replay-bug { display: flex; }
+body.replay #replay-skip { display: block; }
+body.replay :is(#timing, #map, #popup, #name-card, #lights) { display: none; }
+#wipe { position: absolute; inset: -2px; pointer-events: none; z-index: 5; background: linear-gradient(100deg, var(--brand) 0 78%, #fff 78% 82%, #0d1117 82%); transform: translateX(-130%) skewX(-12deg); }
+#wipe.run { animation: wipe 0.55s cubic-bezier(0.4, 0, 0.3, 1); }
+@keyframes wipe { from { transform: translateX(-130%) skewX(-12deg); } to { transform: translateX(130%) skewX(-12deg); } }
+@media (prefers-reduced-motion: reduce) { #wipe.run { animation: none; } }
