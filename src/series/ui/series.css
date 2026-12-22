@@ -28,7 +28,7 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 
 .flag { display: inline-block; flex: none; width: 24px; height: 15px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28); }
 .logo { display: block; flex: none; }
-td .logo { margin: -5px 0; }
+td .logo { margin: -4px 0; }
 .weather { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
 .weather svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .weather.dry { color: var(--yellow); }
@@ -85,7 +85,7 @@ td .logo { margin: -5px 0; }
 .series tr.cut td { padding: 0; border: 0; }
 .series tr.cut span { display: block; padding: 4px 14px; background: #33290f; color: var(--yellow); font-size: 0.82rem; font-weight: 700; }
 .series td.wide { color: var(--muted); }
-.driver { display: inline-flex; align-items: center; gap: 8px; }
+.driver { display: inline-flex; vertical-align: middle; align-items: center; gap: 8px; }
 .driver .no { color: var(--muted); min-width: 1.9em; text-align: right; font-weight: 500; }
 .up { color: var(--green); } .down { color: #ff8a80; } .same { color: var(--muted); }
 .pen { color: #ff8a80; font-size: 0.84rem; margin-right: 6px; }
@@ -120,9 +120,9 @@ td .logo { margin: -5px 0; }
 .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; }
 .team-card { position: relative; font: inherit; text-align: left; color: var(--text); background: var(--panel); border: 0; padding: 14px 14px 12px; cursor: pointer; display: grid; gap: 2px; overflow: hidden; }
 .team-card::before { content: ''; display: block; height: 30px; margin: -14px -14px 10px; background: linear-gradient(105deg, var(--a) 62%, var(--b) 62%); }
-.team-card .logo, .team-card .flag { position: absolute; right: 10px; top: 38px; }
-.team-card b { padding-right: 60px; }
 .team-card span { color: var(--muted); font-size: 0.84rem; }
+.team-card .who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.team-card b { display: block; color: var(--text); font-size: 1rem; line-height: 1.2; }
 .team-card:hover { background: var(--raised); }
 .team-card[aria-pressed="true"] { background: var(--raised); outline: 3px solid #fff; outline-offset: -3px; }
 .team-detail { position: sticky; top: 16px; padding: 0 20px 20px; }
@@ -144,6 +144,7 @@ body.home { display: grid; min-height: 100vh; grid-template-rows: 1fr auto; }
 #saves h2 { font-size: 1rem; margin-bottom: 8px; }
 .save { display: flex; align-items: center; gap: 10px; background: var(--panel); padding: 10px 14px; margin-bottom: 6px; }
 .save .what { flex: 1; min-width: 0; display: grid; }
+.save b { text-wrap: balance; }
 .save small { color: var(--muted); }
 .home footer { padding: 16px 24px; color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; border-top: 1px solid var(--line); }
 

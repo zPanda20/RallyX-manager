@@ -37,7 +37,7 @@ function describe(s: Extract<SlotContents, { status: 'ok' }>): string {
 function row(s: SlotContents) {
   const asking = confirming === s.slot;
   return h('div', { class: 'save' },
-    s.status === 'ok' && s.season.teamId !== null ? logo(seasonTeam(s.season, s.season.teamId), 40) : h('span', { class: 'flag' }),
+    s.status === 'ok' && s.season.teamId !== null ? logo(seasonTeam(s.season, s.season.teamId), 36) : h('span', { class: 'flag' }),
     h('span', { class: 'what' },
       h('b', {}, s.status === 'ok' ? describe(s) : s.status === 'newer' ? 'From a newer version of the game' : 'This save can’t be read'),
       s.status === 'ok' ? h('small', {}, `Slot ${s.slot} · saved ${new Date(s.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`) : h('small', {}, `Slot ${s.slot}`)),

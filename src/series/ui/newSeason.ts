@@ -21,7 +21,8 @@ const canvas = h('canvas', { class: 'car', 'aria-label': 'The selected car' });
 const detail = h('div');
 const cards = teams.map((t) =>
   h('button', { type: 'button', class: 'team-card', style: `--a: ${t.colours[0]}; --b: ${t.colours[1]}`, onclick: () => pick(t) },
-    logo(t, 56), h('b', {}, t.name), h('span', {}, driversOf(t).map((d) => d.name).join(' · ')), h('span', { class: 'pace' }, `Pace ${pace(t)}`)));
+    h('span', { class: 'who' }, logo(t, 48), h('span', {}, h('b', {}, t.name), h('span', { class: 'pace' }, `Pace ${pace(t)}`))),
+    h('span', {}, driversOf(t).map((d) => d.name).join(' · '))));
 
 function pick(t: TeamDef, driver = 0) {
   team = t;
