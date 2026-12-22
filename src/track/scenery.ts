@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -17,10 +17,13 @@
  *   { "type": "landmark", "style": "old-pits" | "modern-pits" | "stand" | "chalet" | ..., "x": .., "z": ..,
  *     "dirX": .., "dirZ": .., "length": 120, "depth"?: 10 }           a building at any angle (landmarks.ts)
  *   { "type": "barrier", "path": "main", "from": 40, "to": 120, "side": "left",
- *     "style": "tyres" | "concrete" | "pitwall" | "shared" | "none" }   replaces the default wall along that stretch
+ *     "style": "tyres" | "concrete" | "blocks" | "pitwall" | "shared" | "none", "fence"?: true }   replaces the default wall along that stretch
  *   { "type": "kerb", "path": "main", "from": 40, "to": 120, "side": "left", "width": 1.5 }
  *                                                                     painted kerb (red and yellow unless told otherwise)
  *   { "type": "ground", "points": [[x, z], ...], "colour": "#5b5046" }  a patch of ground in its own colour
+ *   { "type": "mountain", "bearing": -0.7, "distance": 2700, "width": 2300, "height": 520, "cloud"?: [-0.2, 0.3] }
+ *                                                                     Table Mountain on the horizon (backdrop.ts)
+ *   { "type": "clouds", "count": 14 }                                 a few clouds in the sky
  */
 import type { PathId, TrackDef } from './trackTypes';
 
@@ -47,6 +50,8 @@ export interface Theme {
   hills: number;
   /** Height scale for the conifers (tall spruce in the north). Default 1. */
   treeHeight?: number;
+  /** Height scale for the ring of distant hills. Default 1. */
+  farHillHeight?: number;
 }
 
 export const THEMES: Record<string, Theme> = {
@@ -134,6 +139,28 @@ export const THEMES: Record<string, Theme> = {
     hills: 1.2,
     treeHeight: 1.45,
   },
+  // The Cape Flats: level ground, green grass burnt yellow in places, orange
+  // sand, a few low trees and a deep blue sky (track 5).
+  cape: {
+    sky: '#8fbce4',
+    bounce: '#94805a',
+    dirt: '#c98a4e',
+    dirtLine: '#ad6f3b',
+    verge: '#c7a874',
+    runoff: '#b9a468',
+    grassA: '#8b9a50',
+    grassB: '#82954b',
+    heather: '#989a55',
+    heatherDark: '#7b8f48',
+    paddock: '#93918c',
+    trees: ['#4a6a35', '#56763b', '#3f5d30', '#647f43'],
+    roundTrees: 1,
+    treeDensity: 0.35,
+    scrub: ['#6f8240', '#8a8f4a', '#5f7638', '#9a9654'],
+    farHills: ['#7f9bb8', '#86a1bd', '#7894b2'],
+    hills: 0.12,
+    farHillHeight: 0.22,
+  },
 };
 
 export interface Rect {
@@ -188,10 +215,10 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen';
   length: number;
   depth?: number;
-  /** Stands: rows of seats. */
+  /** Stands and bleachers: rows of seats. */
   tiers?: number;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
@@ -205,14 +232,16 @@ export interface Barrier {
   from: number;
   to: number;
   side: 'left' | 'right';
-  style: 'tyres' | 'concrete' | 'pitwall' | 'shared' | 'none';
+  style: 'tyres' | 'concrete' | 'blocks' | 'pitwall' | 'shared' | 'none';
   /** Distance from the road's edge (m). */
   gap?: number;
-  /** Tyres: colours of the blocks (default yellow, red), each `block` m long. */
+  /** Tyres: colours of the stretches (default yellow, red), each `block` m long. Blocks: colours in turn (default red, white). */
   colours?: string[];
   block?: number;
   /** Concrete: sponsor cloths on both faces. */
   banners?: boolean;
+  /** Concrete and blocks: a wire fence for the spectators behind the barrier. */
+  fence?: boolean;
 }
 
 export interface KerbRun {
@@ -231,6 +260,21 @@ export interface GroundPatch {
   colour: string;
 }
 
+/** Table Mountain on the horizon. `bearing` is where it stands seen from the track: 0 is up the drawing (north), clockwise, in radians. */
+export interface MountainTag {
+  bearing: number;
+  distance: number;
+  width: number;
+  height: number;
+  colour?: string;
+  /** Cloud lying on the top between these shares of the width (-0.5 left .. 0.5 right). */
+  cloud?: [number, number];
+}
+
+export interface CloudsTag {
+  count: number;
+}
+
 export interface Scenery {
   theme: Theme;
   paddock: Rect | null;
@@ -243,6 +287,8 @@ export interface Scenery {
   barriers: Barrier[];
   kerbs: KerbRun[];
   patches: GroundPatch[];
+  mountain: MountainTag | null;
+  clouds: CloudsTag | null;
 }
 
 /** Half the width a circuit takes up, run-off included. */
@@ -272,5 +318,7 @@ export function readScenery(def: TrackDef): Scenery {
     barriers: all<Barrier>('barrier'),
     kerbs: all<KerbRun>('kerb'),
     patches: all<GroundPatch>('ground'),
+    mountain: all<MountainTag>('mountain')[0] ?? null,
+    clouds: all<CloudsTag>('clouds')[0] ?? null,
   };
 }
