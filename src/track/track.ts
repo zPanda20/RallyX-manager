@@ -2,6 +2,7 @@
  * A loaded track: its routes, the height field, surfaces, junctions and grid.
  * No three.js here, so the race simulation can use it as is.
  */
+import { RoadProfile } from './roadProfile';
 import { TrackPath } from './trackPath';
 import type { BankDef, PathId, RidgeDef, SurfaceType, TrackDef } from './trackTypes';
 import * as D from '../sim/dmath';
@@ -62,6 +63,8 @@ export class Track {
   readonly jokerOut: Junction;
   readonly jokerIn: Junction;
   readonly startJoin: Junction;
+  /** Levels the roads across, on tracks that give their heights. */
+  private readonly roadProfile: RoadProfile | null;
 
   constructor(def: TrackDef) {
     this.def = def;
@@ -70,6 +73,7 @@ export class Track {
       joker: new TrackPath(def.paths.joker),
       start: new TrackPath(def.paths.start),
     };
+    this.roadProfile = def.elevation.profiles ? new RoadProfile(this.paths, def.elevation.profiles) : null;
     const main = this.paths.main;
     const joker = this.paths.joker;
     const start = this.paths.start;
@@ -96,6 +100,7 @@ export class Track {
       const d2 = (D.sqr(x - b.x) + D.sqr(z - b.z)) / (b.r * b.r);
       if (d2 < 9) h += b.h * D.exp(-d2);
     }
+    if (this.roadProfile) h = this.roadProfile.heightAt(x, z, h);
     if (e.ridges) for (const r of e.ridges) h += ridgeHeight(r, x, z);
     if (e.banks) for (const b of e.banks) h += bankHeight(b, x, z);
     return h;
