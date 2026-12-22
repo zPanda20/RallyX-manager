@@ -93,8 +93,26 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
   if (o.teamId !== null && !season.teams.some((t) => t.id === o.teamId)) throw new Error(`unknown team "${o.teamId}"`);
   // A deep copy: the record must not share objects with the game's data.
   const copy = JSON.parse(JSON.stringify(season)) as SeasonRecord;
-  copy.events.push({ id: `${id}-e1`, seeding: draw(copy), results: {} });
+  copy.events.push(enterEvent(copy, []));
   return copy;
+}
+
+/**
+ * The next event, with its entry list. The top drivers on season points get in
+ * automatically and the rest are drawn at random from everyone else. Seeding is
+ * championship order; for the first event it's the draw.
+ */
+function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
+  const index = s.events.length;
+  const id = `${s.id}-e${index + 1}`;
+  const { min, max, automatic, playerAlwaysEnters } = s.format.entry;
+  const rng = createRng(seedFrom(s.seed, `${id}/entry`));
+  const size = Math.min(s.drivers.length, min + Math.floor(rng() * (max - min + 1)));
+  const entered = new Set(standings.slice(0, automatic));
+  if (playerAlwaysEnters) for (const d of playerDrivers(s)) entered.add(d);
+  for (const d of shuffled(s.drivers.map((x) => x.id), rng)) if (entered.size < size) entered.add(d);
+  const order = standings.length ? standings : draw(s);
+  return { id, seeding: order.filter((d) => entered.has(d)), gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {} };
 }
 
 const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng(seedFrom(s.seed, 'draw')));
@@ -128,7 +146,7 @@ export interface Standing {
   points: number;
   /** Event wins. */
   wins: number;
-  /** Points per finished event. */
+  /** Points per finished event (0 for one they weren't in). */
   events: number[];
 }
 
@@ -156,7 +174,11 @@ function rank(ids: string[], results: Map<string, { points: number; place: numbe
   const order = new Map(fallback.map((id, i) => [id, i]));
   rows.sort((a, b) => {
     if (a.points !== b.points) return b.points - a.points;
-    for (let i = 0; i < Math.min(a.places.length, b.places.length); i++) if (a.places[i] !== b.places[i]) return a.places[i] - b.places[i];
+    // Entering fewer events never helps: a missing result counts as worse than any place.
+    for (let i = 0; i < Math.max(a.places.length, b.places.length); i++) {
+      const d = (a.places[i] ?? 1000) - (b.places[i] ?? 1000);
+      if (d) return d;
+    }
     return order.get(a.id)! - order.get(b.id)!;
   });
   return rows.map(({ places: _places, ...r }, i) => ({ ...r, position: i + 1 }));
@@ -248,7 +270,7 @@ export function applyOutcome(s: SeasonRecord, outcome: RaceOutcome): boolean {
   recordResult(s.events[found.event], found.race, rowsFromResults(found.race.grid, outcome.results));
   const st = seasonState(s);
   if (st.current === null && s.events.length < s.calendar.length) {
-    s.events.push({ id: `${s.id}-e${s.events.length + 1}`, seeding: st.drivers.map((d) => d.id), results: {} });
+    s.events.push(enterEvent(s, st.drivers.map((d) => d.id)));
   }
   return true;
 }
