@@ -6,7 +6,7 @@ Read this first. It records the decisions already made. Ask before changing anyt
 
 ## The game in one paragraph
 
-A browser rallycross series sim with huge fields (60–75-car events from 33 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Every car uses the same rally car model. What makes each one different is a livery that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
+A browser rallycross series sim with huge fields (60–75-car events from 34 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Every car uses the same rally car model. What makes each one different is a livery that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
 
 ## Decided
 
@@ -19,7 +19,7 @@ A browser rallycross series sim with huge fields (60–75-car events from 33 fou
 | Simulation | **Hybrid:** scripted racing lines and pace, plus a light physics layer for contact, spins, slides and jumps. |
 | Pre-race calls | **Joker lap timing, driver aggression, car setup/tyres, start strategy.** |
 | Management depth | **Light:** pick a team, make race calls, watch, score points. Seasons only. No budget, upgrades or contracts in v1. |
-| Field | **33 teams × 4 cars = 132 drivers**, all fictional, with ratings (`data/teams.json`). Six of the teams are real sponsor brands: Monster Energy, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Red Bull comes next. 60–75 of them enter each event. |
+| Field | **34 teams × 4 cars = 136 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. 60–75 of them enter each event. |
 | Car | **One model for every car:** `rally-car-01.glb` (vinish.dev, CC BY 4.0). Same car for everyone, so the racing is close. |
 | Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. |
 | Tracks | **3–4 hand-designed** fictional circuits, defined as data. |
@@ -58,7 +58,7 @@ The car is **"Rally Car 01" by vinish.dev, CC BY 4.0** (https://vinish.dev/free-
 - **Liveries folder:** `liveries/<liveryId>.png` plus `liveries/liveries.json`, which maps each livery to a team or driver, with optional `Paint`/`Paint2` fallback colours and a number colour/plate style.
 - **Race numbers** are drawn at runtime with a small canvas texture onto plates on both doors and the roof (the roof plate matters for overhead cameras). One livery can carry any number.
 - A **livery preview page** (turntable plus the template on screen) for checking a new livery quickly. Drop a PNG in and see it on the car.
-- **One-off liveries:** a team can have extra liveries for single events, marked `"oneOff": true` in `liveries.json`. Monster's four cars normally all run the standard Monster livery, and its flavours are one-offs.
+- **One-off liveries:** a team can have extra liveries for single events, marked `"oneOff": true` in `liveries.json`. Monster's and Red Bull's cars normally all run their team's standard livery, and the flavours are one-offs. One-offs turn up at random for now, and only on their own team's cars.
 - Fallback: if a driver has no livery image, generate a simple two-colour design from their team colours so the grid is never blank.
 
 ## Architecture (Decided)
@@ -158,7 +158,7 @@ Full details: `docs/series.md` (the Series lane owns the format). In short, for 
 
 ## Management mode (light)
 
-- New season: pick one of the 33 teams. You manage all four of its cars.
+- New season: pick one of the 34 teams. You manage all four of its cars.
 - Before each of your drivers' races, set:
   - **Joker plan:** early / mid / late / reactive (take it when it gains clear air or covers a rival).
   - **Aggression:** clean / balanced / elbows-out.
@@ -202,7 +202,7 @@ Pick a track (or a full event), pick the weather, and watch. You can also pick "
 2. **First track + core sim.** Track data format and one track. Scripted racing lines, 10 AI cars, laps, joker, timeline output and a simple chase cam for playback.
 3. **Physics and drama.** Rapier contact, spins, jumps, slides, failures, starts and effects. Build the `npm run drama` harness and tune to the targets.
 4. **Broadcast.** AI director, camera set, replays, overlays, playback speeds.
-5. **The series.** Event format (60–75-car events), 33 four-car teams with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
+5. **The series.** Event format (60–75-car events), 34 four-car teams with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
 6. **Content and polish.** Tracks 2–4, weather, scenery, sound (engine drone, crowd, impacts), the credits screen.
 
 After each milestone, commit and push. Post screenshots or a short clip of the race view where you can.

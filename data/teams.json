@@ -1,5 +1,5 @@
 {
-  "note": "Placeholder drivers (all fictional) until Luke names them. Team names come from Luke's liveries; the last six teams are real sponsor brands. Ratings are 0-100.",
+  "note": "Placeholder drivers (all fictional) until Luke names them. Team names come from Luke's liveries; the last seven teams are real sponsor brands. Ratings are 0-100.",
   "teams": [
     { "id": "veyra-motorsport", "name": "Veyra Korvex", "short": "VEY", "colours": ["#6026A0", "#F7F5F0"] },
     { "id": "toxiforge-racing", "name": "Toxiforge Racing", "short": "TOX", "colours": ["#79ED18", "#532099"] },
@@ -33,7 +33,8 @@
     { "id": "north-face", "name": "The North Face", "short": "TNF", "colours": ["#FECB00", "#121210"] },
     { "id": "backpocket", "name": "BackPocket", "short": "BPK", "colours": ["#FF1F78", "#3FE0CF"] },
     { "id": "jf-design", "name": "JF Design", "short": "JFD", "colours": ["#6A28E8", "#22D65A"] },
-    { "id": "muc-off", "name": "Muc-Off", "short": "MUC", "colours": ["#F0149A", "#F7F7F7"] }
+    { "id": "muc-off", "name": "Muc-Off", "short": "MUC", "colours": ["#F0149A", "#F7F7F7"] },
+    { "id": "red-bull", "name": "Red Bull", "short": "RBL", "colours": ["#14246E", "#DB0A40"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Mateo Ferraz", "code": "FER", "number": 11,
@@ -299,6 +300,14 @@
     { "id": "muc-off-driver-3", "team": "muc-off", "name": "Owen Trask", "code": "TRA", "number": 159,
       "ratings": { "pace": 85, "racecraft": 73, "aggression": 76, "consistency": 88, "starts": 89, "gravel": 85, "tarmac": 82, "jumps": 83 } },
     { "id": "muc-off-driver-4", "team": "muc-off", "name": "Mirela Stan", "code": "STA", "number": 160,
-      "ratings": { "pace": 89, "racecraft": 74, "aggression": 72, "consistency": 73, "starts": 79, "gravel": 80, "tarmac": 76, "jumps": 79 } }
+      "ratings": { "pace": 89, "racecraft": 74, "aggression": 72, "consistency": 73, "starts": 79, "gravel": 80, "tarmac": 76, "jumps": 79 } },
+    { "id": "red-bull-driver-1", "team": "red-bull", "name": "Lorenz Haider", "code": "HAI", "number": 25,
+      "ratings": { "pace": 81, "racecraft": 86, "aggression": 81, "consistency": 87, "starts": 79, "gravel": 79, "tarmac": 87, "jumps": 82 } },
+    { "id": "red-bull-driver-2", "team": "red-bull", "name": "Signe Molander", "code": "MOA", "number": 26,
+      "ratings": { "pace": 83, "racecraft": 86, "aggression": 76, "consistency": 76, "starts": 79, "gravel": 84, "tarmac": 77, "jumps": 88 } },
+    { "id": "red-bull-driver-3", "team": "red-bull", "name": "Caio Bastos", "code": "BAS", "number": 125,
+      "ratings": { "pace": 83, "racecraft": 86, "aggression": 80, "consistency": 83, "starts": 71, "gravel": 89, "tarmac": 73, "jumps": 80 } },
+    { "id": "red-bull-driver-4", "team": "red-bull", "name": "Wren Ashcombe", "code": "ASC", "number": 126,
+      "ratings": { "pace": 78, "racecraft": 65, "aggression": 94, "consistency": 78, "starts": 72, "gravel": 85, "tarmac": 80, "jumps": 75 } }
   ]
 }
