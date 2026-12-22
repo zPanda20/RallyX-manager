@@ -173,6 +173,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
           const colour = patch
             ? new THREE.Color(patch.colour).offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.04)
             : terrainColour(theme, rd, paved(cx, cz), hash2(i * 2 + t, j), cx, cz);
+          if (theme.snow && !patch && rd > 9) {
+            // Old snow lies in patches first, joining up higher on. Far off, where the cells are long and thin, one even snow line.
+            const lie = rd > 450 ? 0.5 : 0.5 + 0.3 * Math.sin(cx / 17 + 2 * Math.sin(cz / 23)) + 0.2 * (hash2(i * 2 + t, j + 11) - 0.5);
+            const cover = (H[j * (nx + 1) + i] - theme.snow.from) / (theme.snow.full - theme.snow.from);
+            if (cover > lie) colour.set('#eef3f8').offsetHSL(0, 0, (hash2(i * 2 + t, j) - 0.5) * 0.04);
+          }
           if (!flip) {
             if (t === 0) fb.tri(v(i, j), v(i, j + 1), v(i + 1, j), colour);
             else fb.tri(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1), colour);
@@ -687,6 +693,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       if (rd < 16 || paved(x, z, 10) || blocked.some((r) => inRect(r, x, z, 8))) continue;
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
       if (keepClear.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
+      if (theme.snow && groundAt(x, z) > theme.snow.treeline) continue;
       const clump = 0.5 + 0.5 * Math.sin(x / 37 + 2) * Math.cos(z / 29 - 1);
       // Thick forest has no bare patches between the clumps.
       const r = rng();
@@ -843,7 +850,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     buildNightSky(group, theme.night, centre);
   }
 
-  buildBackdrop(group, scenery.mountain, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
+  buildBackdrop(group, scenery.mountain, scenery.peaks, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
 
   return { group, groundAt, roadHeightAt };
 }

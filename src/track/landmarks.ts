@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
+import { cableCar, church, cows, swissChalet, swissFlags } from './alps';
 import { argentinaFlags, markerPosts } from './argentina';
 import { FlatBuilder } from './flatBuilder';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
@@ -143,6 +144,11 @@ export function buildLandmarks(
     else if (l.style === 'yas-bridge') yasBridge(group, site, ctx.night, l.length, depth, ctx);
     else if (l.style === 'yas-hotel') yasHotel(site, ctx.night, l.length, depth, ctx);
     else if (l.style === 'apex-blocks') apexBlocks(fb, l.points ?? [], ctx);
+    else if (l.style === 'swiss-chalet') swissChalet(site, l.length, depth, ground);
+    else if (l.style === 'church') church(site, l.length, depth, ground);
+    else if (l.style === 'swiss-flags') swissFlags(site, l.length, ctx);
+    else if (l.style === 'cable-car') cableCar(site, l.length, ctx);
+    else if (l.style === 'cows') cows(fb, l.points ?? [], ctx);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');

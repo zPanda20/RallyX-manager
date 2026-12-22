@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -23,6 +23,7 @@
  *   { "type": "ground", "points": [[x, z], ...], "colour": "#5b5046" }  a patch of ground in its own colour
  *   { "type": "mountain", "bearing": -0.7, "distance": 2700, "width": 2300, "height": 520, "cloud"?: [-0.2, 0.3] }
  *                                                                     Table Mountain on the horizon (backdrop.ts)
+ *   { "type": "peaks", "distance": 3100, "height": 1150 }             a ring of snowy peaks on the horizon (backdrop.ts)
  *   { "type": "clouds", "count": 14 }                                 a few clouds in the sky
  *   { "type": "harbour", "shore": [[x, z], ...], "seaward": [0, -1], "level": 1, "farShore"?: [[x, z], ...],
  *     "boats"?: [{ "kind": "ferry" | "junk", "x": .., "z": .., "yaw": .. }] }   open water beyond a shore line (harbour.ts)
@@ -68,6 +69,8 @@ export interface Theme {
   city?: boolean;
   /** No trees, no scrub and level ground away from the road: only what the tags put there. */
   bare?: boolean;
+  /** Ground above these heights (m): patches of old snow from `from`, nearly all white by `full`. No trees grow above `treeline`. */
+  snow?: { from: number; full: number; treeline: number };
   /** Raced at night under floodlights (night.ts): the floodlight's colour, what is left in the dark, and the sky. */
   night?: { flood: string; ambient: string; horizon: string; zenith: string };
 }
@@ -294,6 +297,30 @@ export const THEMES: Record<string, Theme> = {
     bare: true,
     night: { flood: '#f1f5ff', ambient: '#1c2030', horizon: '#262b3a', zenith: '#04050a' },
   },
+  // The Swiss Alps in early summer: bright green meadows, dark spruce, grey-brown
+  // earth, and the last of the snow lying above the summit (track 11).
+  alpine: {
+    sky: '#94c0ea',
+    bounce: '#77805f',
+    dirt: '#a08664',
+    dirtLine: '#8a7153',
+    verge: '#a5a08f',
+    runoff: '#8f9a62',
+    grassA: '#7b9b55',
+    grassB: '#6f904c',
+    heather: '#86a05c',
+    heatherDark: '#648548',
+    paddock: '#8f8f8b',
+    trees: ['#24402c', '#2b4a32', '#315437', '#20382a'],
+    roundTrees: 0.05,
+    treeDensity: 2.1,
+    scrub: ['#557f3a', '#648c40', '#8f8f88', '#7f807a'],
+    farHills: ['#4d6b52', '#587659', '#44614b'],
+    hills: 0.8,
+    farHillHeight: 0.6,
+    treeHeight: 1.6,
+    snow: { from: 62, full: 100, treeline: 88 },
+  },
 };
 
 export interface Rect {
@@ -348,7 +375,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -359,8 +386,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Marker posts: where they stand. */
-  /** Water: its course. Yas stands: their front edge. Apex blocks: where they stand. */
+  /** Water: its course. Yas stands: their front edge. Marker posts, apex blocks and cows: where they stand. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -444,6 +470,13 @@ export interface MountainTag {
   cloud?: [number, number];
 }
 
+/** Snowy peaks all round the horizon, one of them a tall horn to the north. */
+export interface PeaksTag {
+  distance: number;
+  /** Height of the highest ordinary peaks (m). */
+  height: number;
+}
+
 export interface CloudsTag {
   count: number;
 }
@@ -468,6 +501,7 @@ export interface Scenery {
   kerbs: KerbRun[];
   patches: GroundPatch[];
   mountain: MountainTag | null;
+  peaks: PeaksTag | null;
   clouds: CloudsTag | null;
   harbour: HarbourTag | null;
   skyline: SkylineTag | null;
@@ -505,6 +539,7 @@ export function readScenery(def: TrackDef): Scenery {
     kerbs: all<KerbRun>('kerb'),
     patches: all<GroundPatch>('ground'),
     mountain: all<MountainTag>('mountain')[0] ?? null,
+    peaks: all<PeaksTag>('peaks')[0] ?? null,
     clouds: all<CloudsTag>('clouds')[0] ?? null,
     harbour: all<HarbourTag>('harbour')[0] ?? null,
     skyline: all<SkylineTag>('skyline')[0] ?? null,

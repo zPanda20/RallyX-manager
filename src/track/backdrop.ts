@@ -1,6 +1,6 @@
 /**
  * The far backdrop of a track: a landmark mountain on the horizon and clouds in
- * the sky, from the `mountain` and `clouds` scenery tags. Render only.
+ * the sky, from the `mountain`, `peaks` and `clouds` scenery tags. Render only.
  *
  * It ignores the fog and carries its own haze (colours fade towards the sky at
  * the foot), so it keeps its outline however far away it stands.
@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
-import type { CloudsTag, MountainTag } from './scenery';
+import type { CloudsTag, MountainTag, PeaksTag } from './scenery';
 
 type V3 = [number, number, number];
 
@@ -23,7 +23,7 @@ const TABLE: [number, number][] = [
   [0.32, 0.8], [0.35, 0.72], [0.38, 0.62], [0.41, 0.45], [0.45, 0.31], [0.5, 0.18], [0.56, 0.08], [0.62, 0],
 ];
 
-export function buildBackdrop(group: THREE.Group, mountain: MountainTag | null, clouds: CloudsTag | null, sky: string, centre: V3) {
+export function buildBackdrop(group: THREE.Group, mountain: MountainTag | null, peaks: PeaksTag | null, clouds: CloudsTag | null, sky: string, centre: V3) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, fog: false });
   const skyC = new THREE.Color(sky);
   const add = (fb: FlatBuilder, name: string, material: THREE.Material) => {
@@ -114,6 +114,12 @@ export function buildBackdrop(group: THREE.Group, mountain: MountainTag | null, 
     }
   }
 
+  if (peaks) {
+    const fb = new FlatBuilder();
+    snowyPeaks(fb, peaks, centre, skyC);
+    add(fb, 'Peaks', mat);
+  }
+
   if (clouds) {
     const rng = createRng(433);
     for (let i = 0; i < clouds.count; i++) {
@@ -131,6 +137,61 @@ export function buildBackdrop(group: THREE.Group, mountain: MountainTag | null, 
     }
   }
   add(puffs, 'Clouds', cloudMat);
+}
+
+/**
+ * Two rings of alpine peaks, the nearer one lower, and a tall horn like the
+ * Matterhorn standing alone to the north. Each peak is a rough pyramid in three
+ * bands; faces above the snow line are white, with bare rock where it is steepest.
+ */
+function snowyPeaks(fb: FlatBuilder, { distance, height }: PeaksTag, [cx, cy, cz]: V3, sky: THREE.Color) {
+  const rng = createRng(1811);
+  const FOOT = -260;
+  const rock = new THREE.Color('#6d7a8c');
+  const forest = new THREE.Color('#5a7568');
+  const snow = new THREE.Color('#f7fafd');
+  const peak = (bearing: number, d: number, h: number, r: number, seed: number, lean = 0) => {
+    const [px, pz] = [cx + Math.sin(bearing) * d, cz - Math.cos(bearing) * d];
+    const N = 9;
+    const turn = hash2(seed, 1) * Math.PI;
+    /** Ridges stand out from the peak and gullies cut in, in turn. */
+    const at = (k: number, f: number, y: number): V3 => {
+      const a = turn + ((k % N) / N) * Math.PI * 2;
+      const q = r * f * (k % N % 2 ? 0.74 : 1.12) * (0.85 + hash2(seed, (k % N) + 5) * 0.3);
+      return [px + Math.cos(a) * q + lean * y, cy + y, pz + Math.sin(a) * q];
+    };
+    const bands: [number, number][] = [[1, FOOT], [0.55, h * 0.3], [0.27, h * 0.63], [0.1, h * 0.87]];
+    const top: V3 = [px + lean * h * 1.25, cy + h, pz];
+    const face = (a: V3, b: V3, c: V3, j: number) => {
+      const y = (a[1] + b[1] + c[1]) / 3 - cy;
+      const line = height * (0.22 + 0.14 * hash2(seed, j + 30));
+      const col = (y > line ? (hash2(seed, j + 60) < 0.13 ? rock : snow) : y > height * 0.12 ? rock : forest).clone();
+      col.offsetHSL(0, 0, (hash2(seed, j + 90) - 0.5) * 0.05);
+      fb.tri(a, b, c, col.lerp(sky, 0.08 + 0.55 * Math.pow(1 - Math.min(1, Math.max(0, y / height)), 2)));
+    };
+    for (let k = 0; k < N; k++) {
+      for (let b = 0; b + 1 < bands.length; b++) {
+        // Break the bands up, so the snow line isn't a ring.
+        const jag = (q: number, i: number) => (i === 0 ? 0 : (hash2(seed + i * 7, q % N) - 0.5) * h * 0.13);
+        const [[f0, y0], [f1, y1]] = [bands[b], bands[b + 1]];
+        const [p, q, u, v] = [at(k, f0, y0 + jag(k, b)), at(k + 1, f0, y0 + jag(k + 1, b)), at(k + 1, f1, y1 + jag(k + 1, b + 1)), at(k, f1, y1 + jag(k, b + 1))];
+        face(p, q, u, k * 8 + b * 2);
+        face(p, u, v, k * 8 + b * 2 + 1);
+      }
+      const last = bands[bands.length - 1];
+      const jag = (q: number) => (hash2(seed + 21, q % N) - 0.5) * h * 0.13;
+      face(at(k, last[0], last[1] + jag(k)), at(k + 1, last[0], last[1] + jag(k + 1)), top, k * 8 + 7);
+    }
+  };
+  const ring = (count: number, d: number, h: number, r: number, seed: number) => {
+    for (let i = 0; i < count; i++) {
+      const bearing = ((i + (rng() - 0.5) * 0.7) / count) * Math.PI * 2;
+      peak(bearing, d * (0.94 + rng() * 0.12), h * (0.55 + 0.45 * rng()), r * (0.8 + rng() * 0.45), seed + i);
+    }
+  };
+  ring(17, distance * 1.22, height, height * 0.95, 300);
+  ring(15, distance, height * 0.62, height * 0.8, 500);
+  peak(-0.22, distance * 1.05, height * 1.3, height * 0.58, 700, -0.09);
 }
 
 /** One faceted cloud puff: a squashed icosahedron, white on top and grey-blue underneath. */
