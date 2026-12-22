@@ -30,7 +30,7 @@
 - **Need:** add `'quarter'`. `'lcr'` can stay as the round for the Last Chance Qualifier.
 - **Workaround meanwhile:** quarter-finals are sent with round `'semi'`. `raceName` says "Quarter-final 1", so the screen is right.
 
-## The event format in the spec   (status: open)
+## The event format in the spec   (status: done in #9)
 - **To:** Luke
 - **File(s):** `CLAUDE.md` (the "Field" and "Event format" rows, and the "Event format" section)
 - **Need:** they still describe 32 drivers, 2 heat rounds and the old Last Chance Race. `docs/series.md` has the new format.
