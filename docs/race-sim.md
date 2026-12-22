@@ -8,7 +8,7 @@ The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSi
 
 ## The field
 
-`data/teams.json` (owned by the Liveries lane) holds 27 teams of four cars, 108 drivers, each car with its own livery. The drivers are placeholders until Luke picks real ones:
+`data/teams.json` (owned by the Liveries lane) holds 34 teams of four cars, 136 drivers, each car with its own livery. The drivers are placeholders until Luke picks real ones:
 - each has a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
 - cars 3 and 4 of a team use the number of car 1 or 2 plus 100
 - `pickField(drivers, n, seed)` picks a seeded field of `n` cars, for the test scripts and the quick race; in the game the Series lane's event format picks who races
@@ -170,7 +170,7 @@ Hell-Lanke has fewer corners the sim counts (turns 5 and 6 run together as one l
 
 ### 15-car races
 
-Every track has 15 grid boxes now (the event format's biggest races). With the same knobs and 15 cars:
+Every track has 15 grid boxes now (the event format's biggest races). With the same knobs and 15 cars (1,000 races with the 108-driver field; 300 races with the 136-driver field gave the same picture, with no trapped cars):
 
 | Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target (set for 10 cars) |
 |---|---|---|---|---|
