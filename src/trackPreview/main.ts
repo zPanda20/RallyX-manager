@@ -13,7 +13,7 @@ import { TRACKS, trackDef } from '../track/tracks';
 /**
  * Track preview: the track with the grid filled, fixed views, and a car
  * riding the main lap at a simple speed profile (a stand-in until the race sim).
- * URL params: ?track=track-01&view=overview|top|grid|chase|straight|jump&s=<metres>&paused=1
+ * URL params: ?track=track-01&view=overview|top|grid|chase|straight|jump&s=<metres>&paused=1&cam=x,y,z,tx,ty,tz
  */
 
 const params = new URLSearchParams(location.search);
@@ -280,6 +280,15 @@ async function capture(name: string) {
 }
 
 setView((params.get('view') as View) ?? 'overview');
+// ?cam=x,y,z,tx,ty,tz places the camera anywhere (for screenshots of the scenery).
+if (params.has('cam')) {
+  const [x, y, z, tx, ty, tz] = params.get('cam')!.split(',').map(Number);
+  camera.position.set(x, y, z);
+  controls.target.set(tx, ty, tz);
+  shadowFocus.set(tx, ty, tz);
+  setShadowArea(200);
+  updateSun();
+}
 
 // Track picker: reload with the chosen track.
 {

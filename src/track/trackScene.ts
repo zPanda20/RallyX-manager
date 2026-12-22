@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
-import { readScenery, type Rect, type Theme } from './scenery';
+import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
+import { TrackPath } from './trackPath';
 import { ROAD_LIFT, type Track } from './track';
 import type { PathId } from './trackTypes';
 
@@ -52,13 +53,34 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // Paddock: a flat service area (none if the track doesn't tag one).
   const paddock: Rect = scenery.paddock ?? { x0: 1e9, z0: 1e9, x1: 1e9, z1: 1e9 };
   const inRect = (r: Rect, x: number, z: number, pad = 0) => x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad;
+  const paved = (x: number, z: number, pad = 0) => inRect(paddock, x, z, pad) || scenery.aprons.some((r) => inRect(r, x, z, pad));
+
+  // Decorative circuits (scenery only: no car ever drives them).
+  const circuits = scenery.circuits.map((c) => ({ c, path: new TrackPath({ closed: false, width: c.width, points: c.points }), half: circuitHalfWidth(c) }));
+  const pathById = (id: string) => (track.paths as Record<string, TrackPath>)[id] ?? circuits.find((d) => d.c.id === id)?.path;
+
+  // The dressed area: the track plus any decorative circuits around it.
+  let [ex0, ez0, ex1, ez1] = [bx0, bz0, bx1, bz1];
+  for (const { path, half } of circuits) {
+    for (let i = 0; i < path.count; i++) {
+      ex0 = Math.min(ex0, path.xs[i] - half);
+      ex1 = Math.max(ex1, path.xs[i] + half);
+      ez0 = Math.min(ez0, path.zs[i] - half);
+      ez1 = Math.max(ez1, path.zs[i] + half);
+    }
+  }
 
   // Road distance on a coarse lookup grid (brute force once, then bilinear).
-  const nearDist = makeRoadDistanceField(track, bx0 - 300, bz0 - 300, bx1 + 300, bz1 + 300, 4);
+  // A decorative circuit counts as road out to the edge of its run-off.
+  const roads = [
+    ...Object.values(track.paths).map((p) => ({ p, half: p.width / 2 })),
+    ...circuits.map((d) => ({ p: d.path, half: d.half })),
+  ];
+  const nearDist = makeRoadDistanceField(roads, ex0 - 300, ez0 - 300, ex1 + 300, ez1 + 300, 4);
   const roadDist = (x: number, z: number) => {
     // Outside the lookup grid: distance to the grid edge plus what the edge holds.
-    const cx = Math.max(bx0 - 300, Math.min(bx1 + 300, x));
-    const cz = Math.max(bz0 - 300, Math.min(bz1 + 300, z));
+    const cx = Math.max(ex0 - 300, Math.min(ex1 + 300, x));
+    const cz = Math.max(ez0 - 300, Math.min(ez1 + 300, z));
     return nearDist(cx, cz) + Math.hypot(x - cx, z - cz);
   };
 
@@ -69,7 +91,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   const PLANE_REACH = 220;
   const groundAt = (x: number, z: number) => {
     const rd = roadDist(x, z);
-    const pad = inRect(paddock, x, z, 12) ? 0 : 1;
+    const pad = paved(x, z, 12) ? 0 : 1;
     const cx = Math.max(bx0 - PLANE_REACH, Math.min(bx1 + PLANE_REACH, x));
     const cz = Math.max(bz0 - PLANE_REACH, Math.min(bz1 + PLANE_REACH, z));
     const base = cx === x && cz === z ? track.heightAt(x, z) : track.heightAt(cx, cz);
@@ -92,8 +114,10 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       for (let c = cell * 1.3, v = b + c; v < b + far; c *= 1.3, v += c) out.push(v);
       return out;
     };
-    const X = axis(bx0 - 260, bx1 + 260, 5, 2900);
-    const Z = axis(bz0 - 240, bz1 + 240, 5, 2900);
+    // Cells grow a little where the dressed area is big, to keep the triangle count in check.
+    const cell = (ex1 - ex0) * (ez1 - ez0) > 4 * (bx1 - bx0 + 520) * (bz1 - bz0 + 480) ? 6 : 5;
+    const X = axis(Math.min(bx0 - 260, ex0 - 80), Math.max(bx1 + 260, ex1 + 80), cell, 2900);
+    const Z = axis(Math.min(bz0 - 240, ez0 - 80), Math.max(bz1 + 240, ez1 + 80), cell, 2900);
     const nx = X.length - 1;
     const nz = Z.length - 1;
     const H = new Float32Array((nx + 1) * (nz + 1));
@@ -105,7 +129,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const rd = roadDist(x, z);
         let h = groundAt(x, z);
         if (rd < 0.5) h -= 0.45; // tuck the ground under the road
-        else if (rd > 7 && !inRect(paddock, x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(0.9, (rd - 7) * 0.06);
+        else if (rd > 7 && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(0.9, (rd - 7) * 0.06);
         H[j * (nx + 1) + i] = h;
         RD[j * (nx + 1) + i] = rd;
       }
@@ -118,7 +142,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const cz = (Z[j] + Z[j + 1]) / 2;
         const flip = hash2(i + 7, j + 3) > 0.5;
         for (let t = 0; t < 2; t++) {
-          const colour = terrainColour(theme, rd, inRect(paddock, cx, cz), hash2(i * 2 + t, j), cx, cz);
+          const colour = terrainColour(theme, rd, paved(cx, cz), hash2(i * 2 + t, j), cx, cz);
           if (!flip) {
             if (t === 0) fb.tri(v(i, j), v(i, j + 1), v(i + 1, j), colour);
             else fb.tri(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1), colour);
@@ -328,8 +352,11 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const fb = new FlatBuilder();
     const crowd: { x: number; y: number; z: number; yaw: number }[] = [];
     for (const g of scenery.grandstands) {
-      const path = track.paths[g.path];
-      const hw = path.width / 2;
+      const path = pathById(g.path);
+      if (!path) continue;
+      // On a decorative circuit the stand starts beyond its run-off.
+      const deco = circuits.find((d) => d.path === path);
+      const hw = deco ? deco.half - 2.5 : path.width / 2;
       const sign = g.side === 'right' ? 1 : -1;
       const depth = g.tiers * 1.3;
       const lat = (d: number) => sign * (hw + 6.5 + d);
@@ -345,9 +372,10 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
           const base = track.heightAt(a[0], a[1]);
           const h = 0.7 + t * 0.75;
           // Treat each tier as a box 4 m long, 1.3 m deep, rising with the stand.
-          fb.box(a[0], base - 0.5, a[1], yaw, 1.3, h + 0.5, 4.05, t % 2 ? '#9fa3a8' : '#a9adb2', '#bfc3c7');
+          const seat = g.seats?.length ? g.seats[(Math.floor(s / 4) + t) % g.seats.length] : t % 2 ? '#9fa3a8' : '#a9adb2';
+          fb.box(a[0], base - 0.5, a[1], yaw, 1.3, h + 0.5, 4.05, seat, g.seats?.length ? seat : '#bfc3c7');
           for (let c = 0; c < 5; c++) {
-            if (rng() < 0.22) continue;
+            if (rng() < (g.seats?.length ? 0.55 : 0.22)) continue;
             const q = path.pointAt(s - 1.6 + c * 0.8, l + sign * -0.15);
             crowd.push({ x: q[0], y: base + h, z: q[1], yaw });
           }
@@ -411,19 +439,139 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     group.add(m);
   }
 
+  // --- Decorative circuits: asphalt, green bands, run-off, kerbs and walls -----------
+  for (const { c, path, half } of circuits) {
+    const fb = new FlatBuilder();
+    const hw = c.width / 2;
+    const band = c.green ? 2 : 0;
+    // Strips across the road: [inner, outer, colour, lift], mirrored to both sides.
+    const strips: [number, number, string, number][] = [
+      [0, hw * 0.5, '#454649', 0.08],
+      [hw * 0.5, hw - 0.45, '#4b4c4f', 0.08],
+      [hw - 0.45, hw - 0.2, COL.line, 0.085],
+      [hw - 0.2, hw, '#4b4c4f', 0.08],
+    ];
+    if (band) strips.push([hw, hw + band, '#3f9b4c', 0.07]);
+    if (c.runoff) strips.push([hw + band, half, '#8f8f8c', 0.06]);
+    const y = (q: [number, number], lift: number) => groundAt(q[0], q[1]) + lift;
+    const step = 2;
+    const n = Math.ceil(path.length / step);
+    for (let k = 0; k < n; k++) {
+      const s0 = k * step;
+      const s1 = Math.min(path.length, s0 + step);
+      for (const side of [-1, 1]) {
+        for (const [l0, l1, colour, lift] of strips) {
+          const a = path.pointAt(s0, side * l0);
+          const b = path.pointAt(s1, side * l0);
+          const d = path.pointAt(s1, side * l1);
+          const e = path.pointAt(s0, side * l1);
+          const col = new THREE.Color(colour).offsetHSL(0, 0, (hash2(k, l0 * 10 + side) - 0.5) * 0.015);
+          fb.quad([a[0], y(a, lift), a[1]], [b[0], y(b, lift), b[1]], [d[0], y(d, lift), d[1]], [e[0], y(e, lift), e[1]], col);
+        }
+      }
+      // Kerbs on both edges through the corners.
+      const p = path.sample(s0);
+      if (c.kerbs && Math.abs(p.k) > 1 / 130) {
+        for (const side of [-1, 1]) {
+          const a = path.pointAt(s0, side * (hw - 0.6));
+          const b = path.pointAt(s1, side * (hw - 0.6));
+          const d = path.pointAt(s1, side * (hw + 1.0));
+          const e = path.pointAt(s0, side * (hw + 1.0));
+          fb.quad([a[0], y(a, 0.13), a[1]], [b[0], y(b, 0.13), b[1]], [d[0], y(d, 0.09), d[1]], [e[0], y(e, 0.09), e[1]], k % 2 ? COL.kerbRed : COL.kerbWhite);
+        }
+      }
+    }
+    // Walls at the back of the run-off, with sponsor-coloured panels now and then.
+    if (c.walls) {
+      const banners = ['#c8262c', '#1f5fae', '#f2c230', '#f1f1ee', '#2d2f33'];
+      for (const side of [-1, 1]) {
+        let prev: [number, number] | null = null;
+        for (let k = 0; k <= Math.floor(path.length / 3); k++) {
+          const q = path.pointAt(Math.min(path.length, k * 3), side * (half + 0.8));
+          const clear = !paved(q[0], q[1], -1);
+          if (clear && prev) {
+            const panel = k % 7 < 3 ? banners[Math.floor(k / 7) % banners.length] : COL.concreteTop;
+            fb.wall(prev[0], prev[1], groundAt(prev[0], prev[1]), q[0], q[1], groundAt(q[0], q[1]), 1.1, 0.5, COL.concrete, panel);
+          }
+          prev = clear ? q : null;
+        }
+      }
+    }
+    const m = new THREE.Mesh(fb.build(), mat);
+    m.name = `Circuit_${c.id}`;
+    m.receiveShadow = true;
+    group.add(m);
+  }
+
+  // --- Buildings: pits, control tower, motorhomes -----------------------------------------
+  if (scenery.buildings.length) {
+    const fb = new FlatBuilder();
+    for (const b of scenery.buildings) {
+      const cx = (b.x0 + b.x1) / 2;
+      const cz = (b.z0 + b.z1) / 2;
+      const w = b.x1 - b.x0;
+      const d = b.z1 - b.z0;
+      const y0 = Math.min(groundAt(b.x0, b.z0), groundAt(b.x1, b.z0), groundAt(b.x0, b.z1), groundAt(b.x1, b.z1)) - 0.5;
+      const front = b.face === 'north' ? b.z0 : b.z1;
+      const out = b.face === 'north' ? -1 : 1;
+      if (b.style === 'pits') {
+        // Two storeys: garages below, a glazed hospitality floor above, a flat white roof.
+        fb.box(cx, y0, cz, 0, w, 11.5, d, '#d9dad6', '#cfd0cc');
+        for (let x = b.x0 + 5; x < b.x1 - 4; x += 8) fb.box(x, y0 + 0.5, front + out * 0.1, 0, 6, 4.6, 0.3, '#2b2e33');
+        fb.box(cx, y0 + 6.2, front + out * 0.25, 0, w - 2, 3.2, 0.6, '#3b5266');
+        fb.box(cx, y0 + 11.5, cz + out * 1.5, 0, w + 2, 0.5, d + 3, '#f1f1ee', '#ecebe7');
+        // Team colour stripe along the fascia.
+        fb.box(cx, y0 + 10.2, front + out * 0.3, 0, w, 0.8, 0.5, '#c8262c');
+      } else if (b.style === 'tower') {
+        // The red race-control tower: a column with a cantilevered box on top, white bands.
+        const colW = Math.min(w, 12);
+        fb.box(cx, y0, cz, 0, colW, 17, Math.min(d, 9), '#c8262c', '#b31f25');
+        for (let k = 0; k < 4; k++) fb.box(cx, y0 + 3 + k * 3.6, cz, 0, colW + 0.2, 0.6, Math.min(d, 9) + 0.2, '#f1f1ee');
+        const topZ = cz + out * 3;
+        fb.box(cx, y0 + 17, topZ, 0, w, 6, d, '#d22c31', '#f1f1ee');
+        fb.box(cx, y0 + 18.6, topZ + (out * d) / 2, 0, w - 1, 2.6, 0.4, '#2c3a47');
+        fb.box(cx, y0 + 17, topZ, 0, w + 0.3, 0.7, d + 0.3, '#f1f1ee');
+        fb.box(cx, y0 + 22.3, topZ, 0, w + 0.3, 0.7, d + 0.3, '#f1f1ee');
+      } else {
+        // Rows of motorhomes and trucks in a paved paddock.
+        const liveries = ['#f1f1ee', '#dfe1e3', '#2d2f33', '#c8262c', '#1f5fae', '#f2c230', '#3c8d4a', '#7a3fa0'];
+        let i = 0;
+        for (let z = b.z0 + 8; z < b.z1 - 6; z += 24) {
+          for (let x = b.x0 + 6; x < b.x1 - 6; x += 7.5) {
+            if (hash2(i, 31) < 0.3 || Math.floor(x / 60) % 3 === 2) {
+              i++;
+              continue;
+            }
+            const col = liveries[Math.floor(hash2(i, 5) * liveries.length)];
+            fb.box(x, groundAt(x, z) - 0.4, z, 0, 3.0, 3.9, 13, col, '#e9e9e6');
+            i++;
+          }
+        }
+      }
+    }
+    const m = new THREE.Mesh(fb.build(), mat);
+    m.name = 'Buildings';
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+  }
+
   // --- Trees and scrub --------------------------------------------------------------
   {
     const trees: THREE.Vector3[] = [];
     const bushes: THREE.Vector3[] = [];
-    const ex0 = bx0 - 380;
-    const ex1 = bx1 + 380;
-    const ez0 = bz0 - 300;
-    const ez1 = bz1 + 300;
-    for (let k = 0; k < 9000; k++) {
-      const x = ex0 + rng() * (ex1 - ex0);
-      const z = ez0 + rng() * (ez1 - ez0);
+    const tx0 = Math.min(bx0 - 380, ex0 - 150);
+    const tx1 = Math.max(bx1 + 380, ex1 + 150);
+    const tz0 = Math.min(bz0 - 300, ez0 - 150);
+    const tz1 = Math.max(bz1 + 300, ez1 + 150);
+    // Same density as around a bare track, however big the dressed area is.
+    const tries = Math.round((9000 * (tx1 - tx0) * (tz1 - tz0)) / ((bx1 - bx0 + 760) * (bz1 - bz0 + 600)));
+    const blocked = scenery.buildings.map((b) => ({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }));
+    for (let k = 0; k < tries; k++) {
+      const x = tx0 + rng() * (tx1 - tx0);
+      const z = tz0 + rng() * (tz1 - tz0);
       const rd = roadDist(x, z);
-      if (rd < 16 || inRect(paddock, x, z, 10)) continue;
+      if (rd < 16 || paved(x, z, 10) || blocked.some((r) => inRect(r, x, z, 8))) continue;
       if (standBacks.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < 22 * 22)) continue; // keep behind the stands clear
       const clump = 0.5 + 0.5 * Math.sin(x / 37 + 2) * Math.cos(z / 29 - 1);
       const r = rng();
@@ -530,14 +678,13 @@ function terrainColour(COL: Theme, rd: number, paddock: boolean, n: number, x: n
 }
 
 /** Distance to the nearest road edge, precomputed on a grid and sampled bilinearly. */
-function makeRoadDistanceField(track: Track, x0: number, z0: number, x1: number, z1: number, cell: number) {
+function makeRoadDistanceField(roads: { p: TrackPath; half: number }[], x0: number, z0: number, x1: number, z1: number, cell: number) {
   const nx = Math.ceil((x1 - x0) / cell) + 1;
   const nz = Math.ceil((z1 - z0) / cell) + 1;
   const f = new Float32Array(nx * nz).fill(1e6);
   // Splat each road sample's distance into nearby cells, then grow outwards.
   const reach = 40;
-  for (const p of Object.values(track.paths)) {
-    const hw = p.width / 2;
+  for (const { p, half: hw } of roads) {
     for (let k = 0; k < p.count; k += 2) {
       const px = p.xs[k];
       const pz = p.zs[k];

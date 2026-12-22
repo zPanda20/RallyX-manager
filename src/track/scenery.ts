@@ -5,7 +5,13 @@
  *   { "type": "theme", "name": "highland" | "mediterranean" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
- *     "side": "left" | "right", "tiers": 7 }                           covered stand with crowd
+ *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
+ *                                                                     covered stand with crowd (path may be a circuit id)
+ *   { "type": "circuit", "id": "f1", "points": [[x, z], ...], "width": 13,
+ *     "runoff": 9, "green"?: true, "kerbs"?: true, "walls"?: true }      a decorative race track nobody drives on
+ *   { "type": "apron", "x0": .., "z0": .., "x1": .., "z1": .. }        flat paved ground (no trucks)
+ *   { "type": "building", "style": "pits" | "tower" | "motorhomes",
+ *     "x0": .., "z0": .., "x1": .., "z1": .., "face"?: "north" | "south" }  boxes in the low-poly style
  */
 import type { PathId, TrackDef } from './trackTypes';
 
@@ -83,18 +89,43 @@ export interface Rect {
 }
 
 export interface Grandstand {
-  path: PathId;
+  /** A route of the track, or the id of a decorative circuit. */
+  path: PathId | string;
   from: number;
   to: number;
   side: 'left' | 'right';
   tiers: number;
+  /** Seat colours, alternating along the stand (default plain grey tiers). */
+  seats?: string[];
+}
+
+export interface Circuit {
+  id: string;
+  points: [number, number][];
+  width: number;
+  /** Paved run-off beyond the green band on each side (m). */
+  runoff: number;
+  green: boolean;
+  kerbs: boolean;
+  walls: boolean;
+}
+
+export interface Building extends Rect {
+  style: 'pits' | 'tower' | 'motorhomes';
+  face: 'north' | 'south';
 }
 
 export interface Scenery {
   theme: Theme;
   paddock: Rect | null;
+  aprons: Rect[];
   grandstands: Grandstand[];
+  circuits: Circuit[];
+  buildings: Building[];
 }
+
+/** Half the width a circuit takes up, run-off included. */
+export const circuitHalfWidth = (c: Circuit) => c.width / 2 + (c.green ? 2 : 0) + c.runoff;
 
 export function readScenery(def: TrackDef): Scenery {
   const tags = def.scenery ?? [];
@@ -103,6 +134,16 @@ export function readScenery(def: TrackDef): Scenery {
   return {
     theme: THEMES[theme?.name ?? 'highland'] ?? THEMES.highland,
     paddock: paddock ? { x0: paddock.x0, z0: paddock.z0, x1: paddock.x1, z1: paddock.z1 } : null,
+    aprons: tags.filter((t) => t.type === 'apron') as unknown as Rect[],
     grandstands: tags.filter((t) => t.type === 'grandstand') as unknown as Grandstand[],
+    circuits: tags
+      .filter((t) => t.type === 'circuit')
+      .map((t) => {
+        const c = t as unknown as Partial<Circuit>;
+        return { id: c.id ?? 'circuit', points: c.points ?? [], width: c.width ?? 12, runoff: c.runoff ?? 0, green: c.green ?? false, kerbs: c.kerbs ?? false, walls: c.walls ?? false };
+      }),
+    buildings: tags
+      .filter((t) => t.type === 'building')
+      .map((t) => ({ face: 'north', ...(t as object) }) as Building),
   };
 }
