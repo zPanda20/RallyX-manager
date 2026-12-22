@@ -13,11 +13,14 @@ import { buildBackdrop } from './backdrop';
 import { buildSkyline } from './city';
 import { FlatBuilder } from './flatBuilder';
 import { buildHarbour, readHarbour } from './harbour';
+import { buildGroundPaint } from './groundPaint';
 import { buildLandmarks } from './landmarks';
+import { buildNightSky, FloodField, Glows } from './night';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
 import { ROAD_LIFT, type Track } from './track';
 import type { PathId } from './trackTypes';
+import { cityLights, floodlights, palms, streetLamps, type NightKit } from './yas';
 
 
 // Fixed colours; the ground, dirt and plants come from the track's theme.
@@ -89,7 +92,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // Distance to the drivable roads alone (where a decorative circuit meets them, its walls open up).
   const rxField = circuits.length ? makeRoadDistanceField(roads.slice(0, Object.keys(track.paths).length), bx0 - 60, bz0 - 60, bx1 + 60, bz1 + 60, 4) : null;
   const rxDist = (x: number, z: number) => {
-    if (!rxField) return 1e9;
+    if (!rxField) return roadDist(x, z);
     const cx = Math.max(bx0 - 60, Math.min(bx1 + 60, x));
     const cz = Math.max(bz0 - 60, Math.min(bz1 + 60, z));
     return rxField(cx, cz) + Math.hypot(x - cx, z - cz);
@@ -120,6 +123,9 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
 
+  // Lamps, their glow and the surfaces they light (all empty on a day track).
+  const kit: NightKit = { unlit: new FlatBuilder(), cloth: new FlatBuilder(), glows: new Glows(), flood: new FloodField() };
+
   // --- Terrain ---------------------------------------------------------------
   {
     const fb = new FlatBuilder();
@@ -148,8 +154,9 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const rd = roadDist(x, z);
         let h = groundAt(x, z);
         if (rd < 0.5) h -= 0.45; // tuck the ground under the road
-        else if (rd > 7 && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
+        else if (rd > 7 && !theme.bare && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
         if (harbour) h = harbour.terrain(x, z, h);
+        if (scenery.paint && inRect(scenery.paint, x, z, -4)) h -= 0.25; // clear of the paint laid over it
         H[j * (nx + 1) + i] = h;
         RD[j * (nx + 1) + i] = rd;
       }
@@ -212,7 +219,13 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       prev = cur;
       if (!path.closed && s >= path.length) break;
     }
-    const road = new THREE.Mesh(fb.build(), mat);
+    // A joker that runs along the start straight lies at the same height: draw it on top.
+    const own = id === 'joker' ? mat.clone() : mat;
+    if (id === 'joker') {
+      own.polygonOffset = true;
+      own.polygonOffsetUnits = -2;
+    }
+    const road = new THREE.Mesh(fb.build(), own);
     road.name = `Road_${id}`;
     road.receiveShadow = true;
     group.add(road);
@@ -436,7 +449,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       }
     }
     // Landmarks, barriers and painted kerbs (their spectators join the same crowd).
-    keepClear = buildLandmarks(group, scenery, { groundAt, pathById, drivableDist: rxDist, mat }, crowd);
+    keepClear = buildLandmarks(group, scenery, { groundAt, pathById, drivableDist: rxDist, mat, night: kit }, crowd);
     if (!fb.empty) {
       const m = new THREE.Mesh(fb.build(), mat);
       m.name = 'Grandstands';
@@ -655,7 +668,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   }
 
   // --- Trees and scrub --------------------------------------------------------------
-  {
+  if (!theme.bare) {
     const trees: THREE.Vector3[] = [];
     const bushes: THREE.Vector3[] = [];
     const tx0 = Math.min(bx0 - 380, ex0 - 150);
@@ -794,6 +807,42 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
 
   if (scenery.harbour && harbour) buildHarbour(group, scenery.harbour, harbour, track.heightAt(...centre), centre);
   if (scenery.skyline) buildSkyline(group, scenery.skyline, track.heightAt(...centre));
+  // --- Paint on the ground, palms, and everything that shines at night ---------------------
+  if (scenery.paint) buildGroundPaint(group, scenery.paint, groundAt, roadDist);
+  const lampContext = { groundAt, pathById, drivableDist: rxDist, mat, night: kit };
+  if (scenery.palms.length) palms(group, scenery.palms, lampContext, (x, z) => roadDist(x, z) > 8 && !paved(x, z, 2));
+  if (theme.night) {
+    const fb = new FlatBuilder();
+    // A mast looks at the nearest point of the lap or the start straight.
+    const aim = (x: number, z: number) =>
+      Object.values(track.paths)
+        .map((p) => ({ p, at: p.project(x, z) }))
+        .reduce((a, b) => (b.at.dist < a.at.dist ? b : a));
+    for (const f of scenery.floodlights)
+      floodlights(fb, kit, (f.masts ?? []).filter(([x, z]) => roadDist(x, z) > 2), f.height, lampContext, (x, z) => {
+        const n = aim(x, z);
+        return n.p.pointAt(n.at.s);
+      });
+    for (const l of scenery.lamps) streetLamps(fb, kit, (l.points ?? []).filter(([x, z]) => roadDist(x, z) > 4), l.height, lampContext);
+    const centre: [number, number, number] = [(bx0 + bx1) / 2, 0, (bz0 + bz1) / 2];
+    cityLights(kit, centre);
+    if (!fb.empty) {
+      const m = new THREE.Mesh(fb.build(), mat);
+      m.name = 'LampPosts';
+      group.add(m);
+    }
+    const unlit = new THREE.Mesh(kit.unlit.build(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    unlit.name = 'LitSurfaces';
+    group.add(unlit, kit.glows.build());
+    if (!kit.cloth.empty) {
+      const cloth = new THREE.Mesh(kit.cloth.build(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+      cloth.name = 'TentCloth';
+      group.add(cloth);
+    }
+    kit.flood.bake({ x0: bx0 - 330, z0: bz0 - 260, x1: bx1 + 180, z1: bz1 + 200 }, roadDist, theme.night);
+    buildNightSky(group, theme.night, centre);
+  }
+
   buildBackdrop(group, scenery.mountain, scenery.clouds, theme.sky, [(bx0 + bx1) / 2, track.heightAt((bx0 + bx1) / 2, (bz0 + bz1) / 2), (bz0 + bz1) / 2]);
 
   return { group, groundAt, roadHeightAt };

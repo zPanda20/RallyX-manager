@@ -45,6 +45,7 @@ const stage = createStage($<HTMLCanvasElement>('view'), track, TEAMS.map((t) => 
 const { renderer, scene, camera } = stage;
 const ctx = createSimContext(track);
 const effects = new Effects();
+effects.light = stage.particleLight;
 scene.add(effects.object);
 
 const clock = new PlaybackClock();

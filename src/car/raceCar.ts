@@ -4,6 +4,21 @@ import { createLiveryMaterial, setLiveryTexture } from '../livery/liveryMaterial
 import { NumberPlates, type NumberStyle } from '../livery/numberPlates';
 import { textureForLivery, type ResolvedLivery } from '../livery/liveries';
 
+let lampsLit = false;
+/** Racing at night: every car built from now on has its lamps lit. */
+export function lightCarLamps() {
+  lampsLit = true;
+}
+
+/** The cars share the template's lamp materials, so lighting those lights them all. */
+function lightLamps(template: CarTemplate) {
+  template.root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.name === 'Taillight') m.emissive.set('#ff1c10').multiplyScalar(0.8);
+    if (m?.name === 'Headlight') m.emissive.set('#fff1d0').multiplyScalar(0.9);
+  });
+}
+
 /** One car on the grid: shared geometry, its own livery materials and number plates. */
 export class RaceCar {
   readonly car: CarInstance;
@@ -13,6 +28,7 @@ export class RaceCar {
   private numberStyle: NumberStyle = {};
 
   constructor(template: CarTemplate) {
+    if (lampsLit) lightLamps(template);
     const originals = findOriginalMaterials(template.root);
     this.materials = {} as Record<LiveryMaterialName, THREE.MeshStandardMaterial>;
     for (const name of LIVERY_MATERIALS) this.materials[name] = createLiveryMaterial(originals[name]);
