@@ -113,7 +113,7 @@ interface Car {
   ghost: boolean;
   /** Time spent nearly stopped while trying to drive (a jam with other cars). */
   jamT: number;
-  /** While > 0 the car passes through other cars, to work free of a jam. */
+  /** While > 0 the car passes through other cars and ignores them, to work free of a jam. */
   phaseT: number;
   tx: number;
   tz: number;
@@ -561,7 +561,7 @@ export class RaceSim {
     let rightLimit = Infinity;
     let leftLimit = -Infinity;
     for (const o of this.cars) {
-      if (o === c || !this.racing(o) || c.finished) continue;
+      if (o === c || !this.racing(o) || c.finished || c.phaseT > 0) continue;
       const rx = o.x - c.x;
       const rz = o.z - c.z;
       if (rx * rx + rz * rz > 45 * 45) continue;
@@ -883,14 +883,16 @@ export class RaceSim {
       // The body's velocity is the truth: a shove stays a shove.
       c.v = Math.max(0, c.vx * c.tx + c.vz * c.tz);
       c.dDot = c.vx * -c.tz + c.vz * c.tx;
-      // Jams: cars wedged against each other (say where the joker and the lap
-      // part at a shallow angle, each held inside its own road) can lock for
-      // good. After 1.5 s stuck, the car passes through the others for 1.5 s.
-      if (c.v < 1 && c.vT > 3 && !c.finished) c.jamT += dt;
+      // Jams: where the joker and the lap run side by side at a shallow angle,
+      // cars can wedge against each other (each held inside its own road), or
+      // each see the other as the car ahead and wait for it. Nothing in a race
+      // stops a driving car for long otherwise, so after 1.5 s nearly stopped
+      // the car ignores and passes through the others for 3 s.
+      if (c.v < 1 && !c.finished) c.jamT += dt;
       else c.jamT = 0;
       if (c.jamT > 1.5) {
         c.jamT = 0;
-        c.phaseT = 1.5;
+        c.phaseT = 3;
       }
     }
     if (c.phaseT > 0) c.phaseT -= dt;
