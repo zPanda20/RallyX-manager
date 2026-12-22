@@ -145,7 +145,7 @@ function render() {
             select('Laps', range(2, 10), quick.laps, (v) => (quick.laps = v)),
             select('Cars', range(4, maxCars), quick.cars, (v) => (quick.cars = v))),
           h('div', { class: 'go' }, button('Result only', () => void skip(), '', { disabled: busy }), button('Watch race', watch, 'primary', { disabled: busy }))),
-        h('section', { class: 'panel mode' }, h('h2', {}, 'Full event'), h('p', {}, `Heats to final with all ${DRIVERS.length} drivers. Watch or skip each race.`),
+        h('section', { class: 'panel mode' }, h('h2', {}, 'Full event'), h('p', {}, `Four rounds of heats, then the knockouts, with ${DRIVERS.length < FORMAT.entry.min ? DRIVERS.length : `${FORMAT.entry.min} to ${FORMAT.entry.max}`} cars. Watch or skip each race.`),
           select('Track', trackOptions, event.trackId, (v) => (event = { ...event, trackId: v })),
           h('p', { class: 'facts' }, trackFacts(trackDef(event.trackId))),
           select('Weather', weatherOptions, event.weather, (v) => (event = { ...event, weather: v })),
