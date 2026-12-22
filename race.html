@@ -10,7 +10,9 @@
   <body class="race">
     <canvas id="view"></canvas>
     <div id="topbar">
+      <div id="event-name" hidden></div>
       <div id="race-name"></div>
+      <div id="weather" hidden></div>
       <div id="lap"></div>
       <div id="clock"></div>
     </div>
@@ -27,9 +29,11 @@
       <span class="sep"></span>
       <button data-cam="chase" class="active">Chase</button>
       <button data-cam="heli">Helicopter</button>
-      <span class="sep"></span>
-      <select id="track" title="Track"></select>
-      <button id="new-race">New race</button>
+      <span id="quick-race">
+        <span class="sep"></span>
+        <select id="track" title="Track"></select>
+        <button id="new-race">New race</button>
+      </span>
     </div>
     <div id="results" hidden></div>
     <div id="loading">Simulating race…</div>
