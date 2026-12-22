@@ -2,7 +2,7 @@
 import { pointsFor } from '../config';
 import type { Classified, EventState, RacePlan, RaceRow, Reached } from '../format';
 import { playerDrivers, seasonDriver, seasonTeam, type SeasonRecord, type SeasonState, type Standing } from '../season';
-import { flag, h, seconds } from './dom';
+import { flag, h, logo, seconds } from './dom';
 
 type Cell = Node | string | number;
 interface Column { label: string; cls?: string }
@@ -23,6 +23,11 @@ const POS: Column = { label: 'Pos', cls: 'pos' };
 export function driverCell(s: SeasonRecord, id: string, full = true): HTMLElement {
   const d = seasonDriver(s, id);
   return h('span', { class: 'driver' }, flag(seasonTeam(s, d.team)), h('span', { class: 'no' }, d.number), full ? d.name : d.code);
+}
+
+function teamCell(s: SeasonRecord, id: string): HTMLElement {
+  const t = seasonTeam(s, id);
+  return h('span', { class: 'driver' }, logo(t, 28), t.name);
 }
 
 /** The first row below position `after` gets the line, if there is one. */
@@ -52,11 +57,7 @@ export function classificationTable(s: SeasonRecord, rows: Classified[]): HTMLEl
 
 export function standingsTable(s: SeasonRecord, st: SeasonState, kind: 'drivers' | 'teams'): HTMLElement {
   const mine = new Set(kind === 'drivers' ? playerDrivers(s) : s.teamId === null ? [] : [s.teamId]);
-  const name = (x: Standing) => {
-    if (kind === 'drivers') return driverCell(s, x.id);
-    const t = seasonTeam(s, x.id);
-    return h('span', { class: 'driver' }, flag(t), t.name);
-  };
+  const name = (x: Standing) => (kind === 'drivers' ? driverCell(s, x.id) : teamCell(s, x.id));
   const lead = st[kind][0].points;
   return table([POS, { label: kind === 'drivers' ? 'Driver' : 'Team' }, { label: 'Wins', cls: NUM }, { label: 'Gap', cls: NUM }, { label: 'Pts', cls: NUM }], st[kind].map((x) => ({
     mine: mine.has(x.id),
@@ -96,7 +97,7 @@ export function raceResultTable(s: SeasonRecord, e: EventState, race: RacePlan):
       mine: mine.has(r.driverId),
       cut: cuts[r.position],
       cells: [
-        r.position, driverCell(s, r.driverId), seasonTeam(s, seasonDriver(s, r.driverId).team).name, gained(r), seconds(r.bestLap),
+        r.position, driverCell(s, r.driverId), teamCell(s, seasonDriver(s, r.driverId).team), gained(r), seconds(r.bestLap),
         r.jokerLap === null ? '–' : `Lap ${r.jokerLap}`,
         h('span', {}, r.penalty ? h('span', { class: 'pen', title: 'Time penalty, included' }, `${r.penalty}s pen `) : null, gap(r)),
         ...(points ? [h('b', {}, pointsFor(points, r.position, r.dnf) || '–')] : []),

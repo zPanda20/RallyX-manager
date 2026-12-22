@@ -4,7 +4,7 @@ import type { TrackDef } from '../../track/trackTypes';
 import { Track } from '../../track/track';
 import type { RacePlan } from '../format';
 import { seasonDriver, seasonTeam, type SeasonRecord } from '../season';
-import { button, flag, h, ordinal } from './dom';
+import { button, h, logo, ordinal } from './dom';
 
 interface Option<T> { value: T; label: string; hint: string }
 
@@ -86,7 +86,7 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
     const d = seasonDriver(s, id);
     const team = seasonTeam(s, d.team);
     return h('section', { class: 'panel call-card', style: `--team: ${team.colours[0]}` },
-      h('header', {}, flag(team), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`))),
+      h('header', {}, logo(team, 60), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`))),
       ratingBars(d.ratings),
       h('div', { class: 'call-grid' },
         choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),

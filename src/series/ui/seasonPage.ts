@@ -8,7 +8,7 @@ import { readSlot, writeSlot } from '../saves';
 import { addPlayerCar, applyOutcome, callsFor, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
 import { simulateInWorker } from '../simClient';
 import { callsCards, trackFacts } from './callsView';
-import { button, flag, h, weatherChip } from './dom';
+import { button, h, logo, weatherChip } from './dom';
 import { classificationTable, driverCell, heatRankingTable, raceResultTable, standingsTable } from './tables';
 
 type View = { kind: 'hub' } | { kind: 'calls'; raceId: string; calls: Record<string, RaceCalls> } | { kind: 'result'; raceId: string };
@@ -131,7 +131,7 @@ function run(season: SeasonRecord) {
         h('div', { class: 'event-name' }, eventName(season, shown)),
         weatherChip(cal.weather),
         h('span', { class: 'spacer' }),
-        team ? h('span', { class: 'my-team' }, flag(team), team.name) : h('span', { class: 'my-team' }, 'Spectator'),
+        team ? h('span', { class: 'my-team' }, logo(team, 32), team.name) : h('span', { class: 'my-team' }, 'Spectator'),
         h('a', { class: 'btn', href: './index.html' }, 'Menu')),
       h('div', { class: 'alerts', role: 'status' }, problem ? h('p', { class: 'problem' }, problem) : null, busy ? h('p', { class: 'busy' }, busy, '…') : null),
       view.kind === 'calls' ? callsScreen(view.raceId, view.calls) : view.kind === 'result' ? resultScreen(view.raceId) : hub(st));
