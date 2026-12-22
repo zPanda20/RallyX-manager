@@ -58,6 +58,13 @@ export class CarField {
     this.effects.update(dt);
   }
 
+  /** Run the particles up to time t, so a clip doesn't start in clean air. */
+  preroll(tl: RaceTimeline, t: number, seconds = 1.5) {
+    this.effects.clear();
+    const STEP = 1 / 20;
+    for (let k = Math.round(Math.min(seconds, t) / STEP); k > 0; k--) this.update(tl, t - (k - 1) * STEP, STEP);
+  }
+
   private pose(car: RaceCar, s: CarSample, t: number, i: number, dt: number) {
     const o = car.object;
     let { roll, y } = s;

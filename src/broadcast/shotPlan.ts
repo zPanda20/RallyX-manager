@@ -165,41 +165,51 @@ const overlap = (m: Moment, a: number, b: number) => Math.max(0, Math.min(m.to, 
 
 // --- 3. Cameras ------------------------------------------------------------------------------------
 
-function chooseCameras({ tl, track, spots, only }: PlanInput, slots: Slot[]): Shot[] {
-  const D = DIRECTOR;
+type Scene = Pick<PlanInput, 'tl' | 'track' | 'spots' | 'only'>;
+
+/** Another look at a moment: any camera but the one that had it live. */
+export function replayShot(scene: Scene, slot: Slot, live: Shot | null, before: Shot[]): Shot {
+  return pickCamera(scene, slot, before, live);
+}
+
+function chooseCameras(scene: Scene, slots: Slot[]): Shot[] {
   const out: Shot[] = [];
-  const s = {} as CarSample;
-  for (const slot of slots) {
-    const m = slot.moment;
-    let best: Shot | null = null;
-    const consider = (cam: CamMode, car: number, spot: CameraSpot | null, score: number) => {
-      out.slice(-3).forEach((p, i, last) => {
-        // A cut to the same camera on another car looks like a glitch, not a cut.
-        if (p.cam === cam && p.spot === spot) score -= i === last.length - 1 ? D.sameCam : D.recentCam;
-        else if (p.cam === cam && !spot) score -= D.recentCam;
-      });
-      if (spot && out.some((p) => p.spot === spot && slot.from - p.to < 25)) score -= D.sameSpot;
-      if (!best || score > best.camScore) best = { from: slot.from, to: slot.to, moment: m, cam, car, spot, camScore: score };
-    };
-    for (const [cam, liking] of Object.entries(MOMENTS[m.kind].cams) as [CamMode, number][]) {
-      // Look back from the car in front, forward from the one behind.
-      const car = only ?? (cam === 'rear' ? m.ahead : cam === 'chase' || cam === 'roof' ? m.behind : m.car);
-      const kinds = FIXED[cam];
-      if (!kinds) {
-        consider(cam, car, null, liking);
-        continue;
-      }
-      for (const spot of spots) {
-        if (!kinds.includes(spot.kind)) continue;
-        const view = viewOf(tl, track, spot, car, slot, s);
-        if (view > 0) consider(cam, car, spot, liking * (0.55 + 0.45 * view));
-      }
-    }
-    // Nothing on the list can see it: the helicopter always can.
-    if (!best) consider('heli', only ?? m.car, null, 0);
-    out.push(best!);
-  }
+  for (const slot of slots) out.push(pickCamera(scene, slot, out));
   return out;
+}
+
+/** The best camera for a slot, given the shots `out` before it. */
+function pickCamera({ tl, track, spots, only }: Scene, slot: Slot, out: Shot[], not: Shot | null = null): Shot {
+  const D = DIRECTOR;
+  const s = {} as CarSample;
+  const m = slot.moment;
+  let best: Shot | null = null;
+  const consider = (cam: CamMode, car: number, spot: CameraSpot | null, score: number) => {
+    if (not && not.cam === cam && not.spot === spot) return;
+    out.slice(-3).forEach((p, i, last) => {
+      // A cut to the same camera on another car looks like a glitch, not a cut.
+      if (p.cam === cam && p.spot === spot) score -= i === last.length - 1 ? D.sameCam : D.recentCam;
+      else if (p.cam === cam && !spot) score -= D.recentCam;
+    });
+    if (spot && out.some((p) => p.spot === spot && slot.from - p.to < 25)) score -= D.sameSpot;
+    if (!best || score > best.camScore) best = { from: slot.from, to: slot.to, moment: m, cam, car, spot, camScore: score };
+  };
+  for (const [cam, liking] of Object.entries(MOMENTS[m.kind].cams) as [CamMode, number][]) {
+    // Look back from the car in front, forward from the one behind.
+    const car = only ?? (cam === 'rear' ? m.ahead : cam === 'chase' || cam === 'roof' ? m.behind : m.car);
+    const kinds = FIXED[cam];
+    if (!kinds) {
+      consider(cam, car, null, liking);
+      continue;
+    }
+    for (const spot of spots) {
+      if (!kinds.includes(spot.kind)) continue;
+      const view = viewOf(tl, track, spot, car, slot, s);
+      if (view > 0) consider(cam, car, spot, liking * (0.55 + 0.45 * view));
+    }
+  }
+  // Nothing on the list can see it: the helicopter always can.
+  return best ?? { from: slot.from, to: slot.to, moment: m, cam: not?.cam === 'heli' ? 'chase' : 'heli', car: only ?? m.car, spot: null, camScore: 0 };
 }
 
 /** How well a spot covers a car through a shot: 0 if it loses it for too long, or at the key moment; else up to 1. */

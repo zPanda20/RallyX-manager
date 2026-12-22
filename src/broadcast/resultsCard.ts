@@ -22,15 +22,17 @@ export function resultsHtml(session: RaceSession, tl: RaceTimeline): string {
   const buttons = session.spec
     ? '<button id="continue" class="primary">Continue</button>'
     : '<button id="close-results">Close</button><button id="again" class="primary">New race</button>';
+  const reel = '<button id="watch-top">Top moments</button>';
   return `<div class="card"><header><div><span>${esc(session.eventName ?? 'Result')}</span><h2>${esc(session.raceName)}</h2></div></header>
     <table><thead><tr><th></th><th></th><th>No</th><th>Driver</th><th>Team</th><th class="time">Time</th><th class="best">Best lap</th><th>Joker</th><th class="moved">Grid</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-    <footer>${buttons}</footer></div>`;
+    <footer>${reel}${buttons}</footer></div>`;
 }
 
-export function showResults(session: RaceSession, tl: RaceTimeline, actions: { continueSeries(): void; newRace(): void }) {
+export function showResults(session: RaceSession, tl: RaceTimeline, actions: { continueSeries(): void; topMoments(): void; newRace(): void }) {
   const el = $('results');
   el.innerHTML = resultsHtml(session, tl);
   el.hidden = false;
+  $('watch-top').onclick = () => actions.topMoments();
   if (session.spec) $('continue').onclick = () => actions.continueSeries();
   else {
     $('close-results').onclick = () => (el.hidden = true);
