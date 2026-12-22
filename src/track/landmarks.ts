@@ -16,6 +16,7 @@ import { FlatBuilder } from './flatBuilder';
 import { angolaFlags, baobabs, beachBoats, jango, parasols } from './luanda';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import { ferrisWheel } from './hongkong';
+import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
 import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
 import { apexBlocks, yasBridge, yasHotel, yasStand, type NightKit } from './yas';
@@ -157,6 +158,18 @@ export function buildLandmarks(
     } else if (l.style === 'angola-flags') angolaFlags(site, l.length, ctx);
     else if (l.style === 'beach-boats') beachBoats(fb, l.points ?? [], ctx);
     else if (l.style === 'parasols') parasols(fb, l.points ?? [], ctx);
+    else if (l.style === 'stepwell') stepwell(site, l.length, depth, ctx);
+    else if (l.style === 'step-seats') stepSeats(site, l.length, l.tiers ?? 6, ctx, crowd, rng);
+    else if (l.style === 'fort-gate') fortGate(site, l.length, depth, ctx);
+    else if (l.style === 'fort-wall') fortWall(fb, l.points ?? [], l.length, ctx);
+    else if (l.style === 'fort-palace') fortPalace(site, l.length, depth, ground);
+    else if (l.style === 'dunes') {
+      dunes(fb, l.points ?? [], l.length, ctx);
+      for (const [x, z] of l.points ?? []) clear.push({ x, z, r: l.length * 0.55 });
+    } else if (l.style === 'camels') camels(fb, l.points ?? [], ctx);
+    else if (l.style === 'elephants') elephants(fb, l.points ?? [], ctx);
+    else if (l.style === 'shamianas') shamianas(site, l.length, depth, ctx);
+    else if (l.style === 'festival-flags') festivalFlags(site, l.length, ctx);
     else if (l.style === 'farmhouse') {
       const g = ground(0, l.length);
       site.box(l.length / 2, depth / 2, g.lo - 0.5, l.length, depth, g.hi - g.lo + 4.5, '#a08468');
