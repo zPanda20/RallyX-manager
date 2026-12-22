@@ -92,8 +92,45 @@ const MAIN: W[] = [
 ];
 
 // Joker (asphalt, gravel at its end): straight on down the hill and round the tight inner loop.
+// The chicane departs from the drawing (Luke): without it the joker is shorter
+// and quicker than the loop it replaces. It is a detour into the infield from
+// the straight on the way up, with tight corners.
+/** How far the chicane steps off the straight, how long its far side is, and how much the way out and back slants (px). */
+const CHICANE = { out: 66, side: 62, slant: 8, radius: 27 };
+const CHICANE_PTS: W[] = (() => {
+  const a: P = [399, 508];
+  const b: P = [331, 236];
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  // t along the straight, d to its left.
+  const q = (t: number, d: number): P => [a[0] + ux * t + uy * d, a[1] + uy * t - ux * d];
+  const { out, side, slant, radius } = CHICANE;
+  const t0 = 62;
+  const v = [q(0, 0), q(t0, 0), q(t0 + slant, out), q(t0 + slant + side, out), q(t0 + 2 * slant + side, 0), b];
+  // Round every corner with an arc.
+  const pts: W[] = [];
+  for (let i = 1; i < v.length - 1; i++) {
+    const [p, c, n] = [v[i - 1], v[i], v[i + 1]];
+    const d1 = Math.hypot(p[0] - c[0], p[1] - c[1]);
+    const d2 = Math.hypot(n[0] - c[0], n[1] - c[1]);
+    const e1: P = [(p[0] - c[0]) / d1, (p[1] - c[1]) / d1];
+    const e2: P = [(n[0] - c[0]) / d2, (n[1] - c[1]) / d2];
+    const half = Math.acos(e1[0] * e2[0] + e1[1] * e2[1]) / 2;
+    const cut = Math.min(radius / Math.tan(half), d1 / 2 - 1, d2 / 2 - 1);
+    const rad = cut * Math.tan(half);
+    const bis: P = [e1[0] + e2[0], e1[1] + e2[1]];
+    const bl = Math.hypot(bis[0], bis[1]);
+    const o: P = [c[0] + ((bis[0] / bl) * rad) / Math.sin(half), c[1] + ((bis[1] / bl) * rad) / Math.sin(half)];
+    const a0 = Math.atan2(c[1] + e1[1] * cut - o[1], c[0] + e1[0] * cut - o[0]);
+    let da = Math.atan2(c[1] + e2[1] * cut - o[1], c[0] + e2[0] * cut - o[0]) - a0;
+    if (da > Math.PI) da -= 2 * Math.PI;
+    if (da < -Math.PI) da += 2 * Math.PI;
+    for (let k = 0; k <= 4; k++) pts.push([o[0] + Math.cos(a0 + (da * k) / 4) * rad, o[1] + Math.sin(a0 + (da * k) / 4) * rad, 1]);
+  }
+  return pts;
+})();
 const JOKER: W[] = [
-  [680, 437, 1], [640, 468, 1], [595, 503, 1], [550, 537, 1], [510, 567], [462, 587], [425, 575], [408, 545], [392, 480], [360, 350], [330, 230], [305, 175], [268, 143],
+  [680, 437, 1], [640, 468, 1], [595, 503, 1], [550, 537, 1], [510, 567], [462, 587], [425, 575], [408, 545], ...CHICANE_PTS, [326, 218], [305, 175], [268, 143],
   [230, 126], [192, 119], [152, 135], [130, 178], [141, 235], [155, 290, 1], [174, 342, 1], [205, 398, 1], [240, 441, 1],
 ];
 
@@ -176,7 +213,7 @@ function controlPoints(px: P[], everyM: number, closed: boolean): P[] {
 }
 
 const mainCtrl = controlPoints(mainPx, 6, true);
-const jokerCtrl = controlPoints(jokerPx, 6, false);
+const jokerCtrl = controlPoints(jokerPx, 4, false);
 const startCtrl = controlPoints(startPx, 6, false);
 const startLen = polylineLength(startCtrl, false);
 const jokerLen = polylineLength(jokerCtrl, false);
@@ -344,6 +381,9 @@ const S_HAIRPIN = Math.round(mainPath.project(...at(TOP[0][0], TOP[0][1])).s * 1
 const S_WALL = sMain(960, 309);
 const S_TWIN_END = Math.round(mainPath.project(...at(...besideClimb(975, 288)), 380, 60).s);
 const S_SPLIT = Math.round(mainPath.project(...at(680, 437), 460, 60).s);
+/** The chicane along the joker. */
+const jokerPath = new TrackPath({ closed: false, width: 11, points: jokerCtrl });
+const S_CHICANE = [CHICANE_PTS[0], CHICANE_PTS[CHICANE_PTS.length - 1]].map(([x, y]) => Math.round(jokerPath.project(...at(x, y)).s));
 /** Clear width between the two roads, where the wall stands (m). */
 const SHARED_GAP = round(TWIN_PX * SCALE - MAIN_WIDTH);
 
@@ -384,6 +424,9 @@ const scenery: TrackDef['scenery'] = [
   { type: 'barrier', path: 'main', from: 96, to: S_WALL, side: 'left', style: 'tyres', gap: 2.6, colours: ['black', 'black', 'yellow'], block: 5 },
   { type: 'barrier', path: 'main', from: S_WALL, to: S_HAIRPIN, side: 'left', style: 'shared', gap: SHARED_GAP / 2 },
   { type: 'barrier', path: 'main', from: S_HAIRPIN, to: S_TWIN_END + 25, side: 'left', style: 'none' },
+  // Tyres round the joker's chicane.
+  { type: 'barrier', path: 'joker', from: S_CHICANE[0] - 4, to: S_CHICANE[1] + 4, side: 'left', style: 'tyres', gap: 1.8, block: 5 },
+  { type: 'barrier', path: 'joker', from: S_CHICANE[0] - 4, to: S_CHICANE[1] + 4, side: 'right', style: 'tyres', gap: 1.8, block: 5 },
   // The grass between the pit exit and the track, and the bare plot in the middle of the valley.
   { type: 'ground', points: pxPath([[420, 706], [500, 734], [575, 734], [660, 704], [740, 640], [790, 600], [770, 640], [700, 700], [600, 748], [500, 750]]), colour: '#76964f' },
   { type: 'ground', points: pxPath([[520, 636], [600, 642], [690, 606], [770, 532], [812, 470], [765, 440], [690, 494], [560, 596]]), colour: '#5e5349' },

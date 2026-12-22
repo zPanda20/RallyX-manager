@@ -406,7 +406,8 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
           const q = path.pointAt(s, l);
           if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) < d) continue;
           prev = q;
-          if (ctx.drivableDist(q[0], q[1]) < 0.8) continue;
+          // Keep off any other road (a tight gap may come a little closer).
+          if (ctx.drivableDist(q[0], q[1]) < Math.min(0.8, (b.gap ?? 2.4) - 1.5)) continue;
           const c = colours[Math.floor((s - b.from) / block) % colours.length];
           stacks.push({ x: q[0], y: ctx.groundAt(q[0], q[1]), z: q[1], colour: c, front: row === 0 });
         }
