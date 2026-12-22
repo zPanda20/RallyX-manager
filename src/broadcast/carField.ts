@@ -1,4 +1,4 @@
-/** The cars on screen: models, liveries, poses from the timeline, and their dust, smoke and sparks. */
+/** The cars on screen: models, liveries, poses from the timeline, and their dust, smoke, sparks and splashes. */
 import * as THREE from 'three';
 import carUrl from '../../assets/cars/rally-car-01.glb?url';
 import { loadCarTemplate, type CarTemplate } from '../car/carModel';
@@ -9,6 +9,8 @@ import { castShadows } from '../render/stage';
 import { teamOf } from '../sim/field';
 import { sampleCar, type CarSample } from '../sim/timelineReader';
 import { FLAG, type Entry, type RaceTimeline } from '../sim/types';
+import type { Track } from '../track/track';
+import { fordsOf, iceOf, type Stretches } from './wetSpots';
 
 const WHEEL_RADIUS = 0.33;
 
@@ -19,12 +21,19 @@ export class CarField {
   private readonly emitAcc = new Map<string, number>();
   private readonly rearL = new THREE.Vector3();
   private readonly rearR = new THREE.Vector3();
+  private readonly wheel = new THREE.Vector3();
   private readonly front = new THREE.Vector3();
+  private readonly fords: Stretches;
+  private readonly ice: Stretches;
 
   constructor(
     private readonly scene: THREE.Scene,
     private readonly effects: Effects,
-  ) {}
+    track: Track,
+  ) {
+    this.fords = fordsOf(track);
+    this.ice = iceOf(track);
+  }
 
   /** Swap the cars on track for this grid. */
   async setEntries(entries: Entry[]) {
@@ -88,7 +97,7 @@ export class CarField {
     return n;
   }
 
-  /** Dust, tyre smoke, engine smoke and scraping sparks behind a moving car. */
+  /** Dust, tyre smoke, splashes, engine smoke and scraping sparks behind a moving car. */
   private trail(car: RaceCar, s: CarSample, i: number, dt: number) {
     const { effects, rearL, rearR, front } = this;
     const o = car.object;
@@ -105,7 +114,15 @@ export class CarField {
         effects.emit('dust', 1, p.x, p.y, p.z, vx * 0.2, 0.6, vz * 0.2, 1.4);
       }
     }
-    if (s.flags & FLAG.tyreSmoke && !air) {
+    // The sim flags spray off water and ice as tyre smoke too: neither smokes.
+    const wet = !air && this.splash(s, i, vx, vz, o, dt);
+    if (s.flags & FLAG.tyreSmoke && !air && !wet && this.ice.has(s.x, s.z)) {
+      const n = this.due(`i${i}`, 60, dt);
+      for (let k = 0; k < n; k++) {
+        const p = k % 2 ? rearL : rearR;
+        effects.emit('spray', 1, p.x, p.y - 0.1, p.z, vx * 0.3, 0.8, vz * 0.3, 1.6);
+      }
+    } else if (s.flags & FLAG.tyreSmoke && !air && !wet) {
       const n = this.due(`t${i}`, 45, dt);
       for (let k = 0; k < n; k++) {
         const p = k % 2 ? rearL : rearR;
@@ -119,6 +136,32 @@ export class CarField {
     if (s.flags & FLAG.scrape) {
       effects.emit('spark', this.due(`k${i}`, 120, dt), o.position.x, o.position.y + 0.3, o.position.z, vx * 0.6, 2, vz * 0.6, 3);
     }
+  }
+
+  /** Sheets of water off the wheels in a ford, up and out to both sides. Says whether the car is in one. */
+  private splash(s: CarSample, i: number, vx: number, vz: number, o: THREE.Object3D, dt: number): boolean {
+    const { effects, wheel } = this;
+    let wet = false;
+    for (const [axle, z] of [['f', 1.3], ['r', -1.25]] as const) {
+      wheel.set(0, 0, z).applyMatrix4(o.matrixWorld);
+      if (!this.fords.has(wheel.x, wheel.z)) continue;
+      wet = true;
+      if (s.speed < 2) continue;
+      // The front wheels hit the water first and throw the most.
+      const force = Math.min(1, s.speed / 22) * (axle === 'f' ? 1 : 0.65);
+      const n = this.due(`w${axle}${i}`, 420 * force, dt);
+      for (let k = 0; k < n; k++) {
+        const side = k % 2 ? 1 : -1;
+        wheel.set(side * 0.95, 0.15, z).applyMatrix4(o.matrixWorld);
+        // The car's left (+X) in the world, times how hard the water goes out.
+        const out = side * (2.5 + 4.5 * Math.random()) * force;
+        const ox = Math.cos(s.yaw) * out;
+        const oz = -Math.sin(s.yaw) * out;
+        const mist = k % 6 < 2;
+        effects.emit(mist ? 'spray' : 'splash', 1, wheel.x, wheel.y, wheel.z, vx * 0.35 + ox, (mist ? 2.6 : 3 + 3.6 * Math.random()) * force, vz * 0.35 + oz, 0.9);
+      }
+    }
+    return wet;
   }
 
   /** One-off bursts for events in (from, to]. */
@@ -136,7 +179,7 @@ export class CarField {
         if (s.flags & FLAG.dirt) effects.emit('dust', n, s.x, s.y, s.z, Math.sin(s.yaw) * s.speed * 0.25, 1.2, Math.cos(s.yaw) * s.speed * 0.25, 2.5);
       } else if (e.type === 'spin' || e.type === 'failure') {
         const s = sampleCar(tl, to, e.cars[0], this.s);
-        if (!(s.flags & FLAG.dirt)) effects.emit('tyreSmoke', 20, s.x, s.y + 0.2, s.z, 0, 0.5, 0, 1.5);
+        if (!(s.flags & FLAG.dirt)) effects.emit(this.ice.has(s.x, s.z) || this.fords.has(s.x, s.z) ? 'spray' : 'tyreSmoke', 20, s.x, s.y + 0.2, s.z, 0, 0.5, 0, 1.5);
       }
     }
   }

@@ -53,7 +53,7 @@ scene.add(effects.object);
 const clock = new PlaybackClock();
 clock.speed = Number(params.get('speed') ?? 1);
 clock.paused = params.get('paused') === '1';
-const field = new CarField(scene, effects);
+const field = new CarField(scene, effects, track);
 const rig = new CameraRig(stage, effects, track);
 let session: RaceSession;
 let tl: RaceTimeline;
