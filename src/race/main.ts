@@ -6,9 +6,9 @@
  * ?spec=demo hands itself a sample one, to try that without the Series pages.
  * Otherwise it is a quick race:
  *   ?track=track-01&seed=1&laps=5&cars=10
- * Both take ?t=<seconds>&speed=1|2|4&cam=chase|heli&car=<index>&paused=1
+ * Both take ?t=<seconds>&speed=1|2|4&cam=<one of CAM_MODES>&car=<index>&paused=1
  */
-import { CameraRig, type CamMode } from '../broadcast/cameraRig';
+import { CAM_MODES, CameraRig, type CamMode } from '../broadcast/cameraRig';
 import { CarField } from '../broadcast/carField';
 import { PlaybackClock } from '../broadcast/clock';
 import { Director } from '../broadcast/director';
@@ -46,7 +46,7 @@ const clock = new PlaybackClock();
 clock.speed = Number(params.get('speed') ?? 1);
 clock.paused = params.get('paused') === '1';
 const field = new CarField(scene, effects);
-const rig = new CameraRig(stage, effects);
+const rig = new CameraRig(stage, effects, track);
 let session: RaceSession;
 let tl: RaceTimeline;
 let director: Director;
@@ -104,9 +104,10 @@ function choice(attr: string, initial: string, pick: (value: string) => void): (
   return mark;
 }
 choice('speed', String(clock.speed), (v) => (clock.speed = Number(v)));
-const firstCam: CamMode = params.get('cam') === 'heli' ? 'heli' : 'chase';
+const firstCam: CamMode = CAM_MODES.find((m) => m === params.get('cam')) ?? 'chase';
 rig.setMode(firstCam);
 const markCam = choice('cam', firstCam, (v) => rig.setMode(v as CamMode));
+for (const m of CAM_MODES) document.querySelector<HTMLElement>(`[data-cam="${m}"]`)!.hidden = !rig.has(m);
 
 function setPaused(p: boolean) {
   clock.paused = p;
@@ -158,7 +159,7 @@ function step(dt: number, play: boolean) {
   const passed = clock.advance(dt, play);
   director.update(clock.t);
   field.update(tl, clock.t, passed);
-  rig.update(tl, clock.t, focus(), dt);
+  rig.update(tl, clock.t, focus(), dt, pickedCar === null);
   overlays.update(clock.t, focus());
   renderer.render(scene, camera);
 }
@@ -194,6 +195,7 @@ const api = {
     const n = Math.round((seconds / clock.speed) * 30);
     for (let i = 0; i < n; i++) step(1 / 30, true);
   },
+  rig,
   capture: (name: string) => captureCanvas(renderer, () => renderer.render(scene, camera), name),
 };
 Object.assign(window, { race: api });
