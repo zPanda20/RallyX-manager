@@ -74,6 +74,7 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **Skip round** runs the rest of a heat or the quarter-finals. **Skip rest of event** runs everything. Both use those same calls for your drivers without asking.
 - **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
 - **Skipped races** run in a Web Worker (`simWorker.ts`).
+- **Team logos** come from `liveries/logos/<teamId>-on-dark.svg`. A team without one shows its two colours instead.
 - The pages live in `src/series/ui/`, with their styles in `series.css`.
 
 ## Config

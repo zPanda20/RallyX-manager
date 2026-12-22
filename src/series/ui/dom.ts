@@ -25,6 +25,15 @@ export const button = (label: string, onclick: () => void, cls = '', props: Prop
 export const flag = (team: TeamDef) =>
   h('span', { class: 'flag', style: `background: linear-gradient(105deg, ${team.colours[0]} 58%, ${team.colours[1]} 58%)`, title: team.name });
 
+const logos = import.meta.glob('../../../liveries/logos/*-on-dark.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+/** The team's logo, `size` px square (they look clean up to about 150). A team without one gets its flag. */
+export function logo(team: TeamDef, size: number): HTMLElement {
+  const url = logos[`../../../liveries/logos/${team.id}-on-dark.svg`];
+  // The team's name is always next to the logo, so it stays out of the way of screen readers.
+  return url ? h('img', { class: 'logo', src: url, width: size, height: size, alt: '', title: team.name }) : flag(team);
+}
+
 const WEATHER_SVG: Record<Weather, string> = {
   dry: '<circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3"/>',
   damp: '<path d="M6 17a4 4 0 0 1 .5-8 6 6 0 0 1 11.3 1.6A3.3 3.3 0 0 1 17.5 17z"/>',

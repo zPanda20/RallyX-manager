@@ -6,7 +6,7 @@ import { listSlots, writeSlot } from '../saves';
 import { createSeason } from '../season';
 import { ratingBars } from './callsView';
 import type { CarView } from './carView';
-import { button, flag, h } from './dom';
+import { button, h, logo } from './dom';
 
 const root = document.getElementById('app')!;
 const driversOf = (t: TeamDef) => DRIVERS.filter((d) => d.team === t.id);
@@ -21,7 +21,7 @@ const canvas = h('canvas', { class: 'car', 'aria-label': 'The selected car' });
 const detail = h('div');
 const cards = teams.map((t) =>
   h('button', { type: 'button', class: 'team-card', style: `--a: ${t.colours[0]}; --b: ${t.colours[1]}`, onclick: () => pick(t) },
-    h('b', {}, t.name), h('span', {}, driversOf(t).map((d) => d.name).join(' · ')), h('span', { class: 'pace' }, `Pace ${pace(t)}`)));
+    logo(t, 56), h('b', {}, t.name), h('span', {}, driversOf(t).map((d) => d.name).join(' · ')), h('span', { class: 'pace' }, `Pace ${pace(t)}`)));
 
 function pick(t: TeamDef, driver = 0) {
   team = t;
@@ -29,7 +29,7 @@ function pick(t: TeamDef, driver = 0) {
   teams.forEach((x, i) => cards[i].setAttribute('aria-pressed', String(x === t)));
   const free = listSlots().find((s) => s.status === 'empty');
   detail.replaceChildren(
-    h('h2', { class: 'team-name' }, flag(t), t.name),
+    h('h2', { class: 'team-name' }, logo(t, 72), t.name),
     h('div', { class: 'driver-tabs' }, driversOf(t).map((d, i) =>
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
     ratingBars(driversOf(t)[shownDriver].ratings),

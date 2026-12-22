@@ -27,6 +27,8 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 .topbar .btn { padding: 5px 13px; }
 
 .flag { display: inline-block; flex: none; width: 24px; height: 15px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.logo { display: block; flex: none; }
+td .logo { margin: -5px 0; }
 .weather { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
 .weather svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .weather.dry { color: var(--yellow); }
@@ -118,6 +120,8 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; }
 .team-card { position: relative; font: inherit; text-align: left; color: var(--text); background: var(--panel); border: 0; padding: 14px 14px 12px; cursor: pointer; display: grid; gap: 2px; overflow: hidden; }
 .team-card::before { content: ''; display: block; height: 30px; margin: -14px -14px 10px; background: linear-gradient(105deg, var(--a) 62%, var(--b) 62%); }
+.team-card .logo, .team-card .flag { position: absolute; right: 10px; top: 38px; }
+.team-card b { padding-right: 60px; }
 .team-card span { color: var(--muted); font-size: 0.84rem; }
 .team-card:hover { background: var(--raised); }
 .team-card[aria-pressed="true"] { background: var(--raised); outline: 3px solid #fff; outline-offset: -3px; }
