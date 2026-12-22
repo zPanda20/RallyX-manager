@@ -33,25 +33,27 @@
     "hairpinDrift": 0.6
   },
   "weather": {
-    "note": "grip: share of the dry grip per tyre and surface. slip: how much more often things go wrong per share of grip lost. See docs/race-sim.md.",
+    "note": "grip: share of the dry grip per tyre and surface. slip: how much more often things go wrong per share of grip lost (snaps: chance per corner of the tail stepping out). See docs/race-sim.md.",
     "conditions": {
       "dry": {
         "grip": { "dry": { "asphalt": 1, "dirt": 1, "ice": 1 }, "wet": { "asphalt": 0.94, "dirt": 0.96, "ice": 1 } },
         "gravelFeel": 0,
-        "stiffness": 1
+        "stiffness": 1,
+        "slip": { "mistakes": 2, "spins": 1.5, "wheelspin": 3, "drift": { "asphalt": 2, "dirt": 2, "ice": 2 }, "snaps": 0 }
       },
       "damp": {
         "grip": { "dry": { "asphalt": 0.89, "dirt": 0.88, "ice": 0.9 }, "wet": { "asphalt": 0.85, "dirt": 0.94, "ice": 0.94 } },
         "gravelFeel": 0.2,
-        "stiffness": 0
+        "stiffness": 0,
+        "slip": { "mistakes": 2, "spins": 1.5, "wheelspin": 3, "drift": { "asphalt": 2, "dirt": 2, "ice": 2 }, "snaps": 0 }
       },
       "wet": {
         "grip": { "dry": { "asphalt": 0.68, "dirt": 0.74, "ice": 0.78 }, "wet": { "asphalt": 0.76, "dirt": 0.83, "ice": 0.86 } },
         "gravelFeel": 0.45,
-        "stiffness": -1
+        "stiffness": -1,
+        "slip": { "mistakes": 4, "spins": 6, "wheelspin": 3, "drift": { "asphalt": 9, "dirt": 3, "ice": 3 }, "snaps": 0.5 }
       }
     },
-    "slip": { "mistakes": 2, "spins": 1.5, "wheelspin": 3, "drift": 2 },
     "dampWetTyresFrom": 0.4
   },
   "targets": {

@@ -94,7 +94,8 @@ A race is dry, damp or wet from start to finish (`src/sim/weather.ts`, numbers u
 | Wet | wet | 0.76 | 0.83 | 0.86 |
 
 - **Speed:** the racing lines stay where they are, but their speeds are worked out again for the grip: slower corners and earlier braking. Pulling away is weaker too. The speeds are kept with the track, so only the first race in new conditions pays for it.
-- **Things going wrong:** mistakes, spins, wheelspin off the line and slide angles all grow with the grip that is missing (`slip`). On slippery asphalt a mistake can end in a spin, as it can on dirt.
+- **Things going wrong:** mistakes, spins, wheelspin off the line and slide angles all grow with the grip that is missing (`slip`, set per weather). On slippery asphalt a mistake can end in a spin, as it can on dirt.
+- **In the wet** `slip` is much stronger than on a damp track, so cars slide through fast corners too and spin about twice as often as they would with the damp numbers. The tail can also snap out at a corner (`snaps`): the car turns well past its direction of travel for about a second and the driver catches it. That costs very little time.
 - **Drivers:** part of a driver's asphalt pace comes from their `gravel` rating (`gravelFeel`), so good gravel drivers move up when it rains.
 - **Setup:** stiff suspension gains on dry asphalt, does nothing on damp, and costs on wet (`stiffness`).
 - **Tyres:** one car alone, average ratings, on all 16 tracks:
@@ -108,10 +109,10 @@ A race is dry, damp or wet from start to finish (`src/sim/weather.ts`, numbers u
 
 | Measure | Serra Alta dry / damp / wet | Cape Town dry / damp / wet | Angola dry / damp / wet |
 |---|---|---|---|
-| Overtakes per race | 2.8 / 3.6 / 4.0 | 4.3 / 4.6 / 4.5 | 4.4 / 4.1 / 4.5 |
-| Races with a lead change | 63 / 59 / 69% | 61 / 59 / 61% | 70 / 68 / 70% |
-| Spins per race | 0.9 / 1.6 / 2.4 | 0.3 / 0.6 / 1.0 | 1.0 / 1.1 / 1.3 |
-| Wins by under 1.5 s | 54 / 45 / 31% | 49 / 39 / 48% | 45 / 41 / 31% |
+| Overtakes per race | 2.8 / 3.6 / 6.3 | 4.3 / 4.6 / 5.7 | 4.4 / 4.1 / 5.5 |
+| Races with a lead change | 63 / 59 / 69% | 61 / 59 / 69% | 70 / 68 / 69% |
+| Spins per race | 0.9 / 1.6 / 4.6 | 0.3 / 0.6 / 2.1 | 1.0 / 1.1 / 2.5 |
+| Wins by under 1.5 s | 54 / 45 / 41% | 49 / 39 / 41% | 45 / 41 / 57% |
 
 (120 dry races and 80 damp and wet ones per track.)
 

@@ -26,7 +26,7 @@ import type { PathId, SurfaceType } from '../track/trackTypes';
 import { CAR_LENGTH, CAR_WIDTH, PhysicsWorld } from './physics';
 import { BRAKE, GRIP, V_MAX, buildJokerLines, buildRacingLine, withGrip, type RacingLine, type TrackLines } from './racingLine';
 import { createRng } from './rng';
-import { conditionsFor, slip, type SurfaceGrip } from './weather';
+import { conditionsFor, slip, type SlipFactors, type SurfaceGrip } from './weather';
 import {
   FLAG,
   FRAME_STRIDE,
@@ -48,6 +48,11 @@ const G = 9.81;
 const NEAR = 6;
 /** With less than this share of the dry grip, asphalt can throw a car into a spin as dirt does. */
 const SLIPPERY = 0.8;
+/** A snap: the tail steps out for SNAP_OUT s, then swings a little the other way for SNAP_BACK s as the driver catches it. */
+const SNAP_OUT = 0.9;
+const SNAP_BACK = 0.6;
+/** The biggest angle (rad) a car slides at without spinning. */
+const MAX_DRIFT = 0.95;
 
 type CarState = 'drive' | 'spin' | 'recover' | 'retired';
 
@@ -141,6 +146,9 @@ interface Car {
   cz: number;
   /** Drift angle: how far the body points into the corner from its direction of travel (rad, + = nose left). */
   drift: number;
+  /** Time left in a snap (s, 0 = none), and its angle (rad, signed like the drift). */
+  snapT: number;
+  snapAngle: number;
   /** Wobbles on top of the drift (visual only). */
   slide: number;
   steer: number;
@@ -266,6 +274,7 @@ export class RaceSim {
   private cars: Car[] = [];
   private t = 0;
   private step = 0;
+  private readonly slip: SlipFactors;
   private readonly startTime: number;
   private readonly recordFrames: boolean;
   private events: RaceEvent[] = [];
@@ -301,6 +310,7 @@ export class RaceSim {
     const slots = ctx.track.gridSlots();
     const spur = ctx.track.paths.start;
     const conditions = conditionsFor(setup);
+    this.slip = conditions.slip;
     const startSurface = ctx.track.surfaceAt('start', 0);
     setup.entries.forEach((entry, idx) => {
       const slot = slots[idx];
@@ -333,7 +343,7 @@ export class RaceSim {
       let launch = 1 - knobs.launchSpread * startSkill - u2 * knobs.launchSpread * 0.5 + (call === 'big' ? 0.04 : call === 'safe' ? -0.04 : 0);
       const jumpStart = u3 < knobs.jumpStartChance * (call === 'big' ? 2.5 : call === 'safe' ? 0.3 : 1) * (0.5 + startSkill * 2);
       const stalled = !jumpStart && u4 < knobs.stallChance * (call === 'big' ? 1.5 : call === 'safe' ? 0.6 : 1) * (0.5 + startSkill * 2.5);
-      const wheelspin = !stalled && u5 < knobs.wheelspinChance * slip('wheelspin', grip[startSurface]) * (call === 'big' ? 2 : call === 'safe' ? 0.35 : 1) * (0.5 + startSkill * 2);
+      const wheelspin = !stalled && u5 < knobs.wheelspinChance * slip(conditions.slip.wheelspin, grip[startSurface]) * (call === 'big' ? 2 : call === 'safe' ? 0.35 : 1) * (0.5 + startSkill * 2);
       if (jumpStart) reaction = -0.08 - u6 * 0.15;
       if (stalled) reaction += 1.2 + u6 * 1.6;
       if (wheelspin) launch *= 0.72;
@@ -414,6 +424,8 @@ export class RaceSim {
         cx: slot.x,
         cz: slot.z,
         drift: 0,
+        snapT: 0,
+        snapAngle: 0,
         slide: 0,
         steer: 0,
         scrapeT: 0,
@@ -856,7 +868,7 @@ export class RaceSim {
       // Tyres hold a shove back harder than a driver moves over.
       const maxStep = (c.dDot * (want - c.dDot) < 0 ? 10 : 7) * dt + Math.abs(ffStep);
       c.dDot += clamp(want - c.dDot, -maxStep, maxStep);
-      c.drift += (this.driftTarget(c) - c.drift) * Math.min(1, dt / 0.22);
+      c.drift += (clamp(this.driftTarget(c) + this.snap(c, dt), -MAX_DRIFT, MAX_DRIFT) - c.drift) * Math.min(1, dt / 0.22);
     }
 
     // World velocity: speed v along the route's direction half a step ahead
@@ -890,10 +902,20 @@ export class RaceSim {
     const grip = c.grip[surface];
     const load = clamp((c.v * c.v * ak) / (GRIP[surface] * grip * G * 0.8), 0, 1);
     const tight = clamp((ak - 1 / 30) / (1 / 14 - 1 / 30), 0, 1);
-    const fast = (dirt ? this.k.dirtSlide : 0.08) * slip('drift', grip);
+    const fast = (dirt ? this.k.dirtSlide : 0.08) * slip(this.slip.drift[surface], grip);
     const full = Math.max(fast, this.k.hairpinDrift * (dirt ? 1.1 : 1) * (0.85 + (c.aggr / 100) * 0.3));
     // Right of travel is a smaller yaw, so a right-hander (k > 0) drifts to the negative side.
     return -Math.sign(k) * load * load * (fast + (full - fast) * tight) * (c.boxed ? 0.6 : 1);
+  }
+
+  /** The extra angle of a snap, and the speed it scrubs off. */
+  private snap(c: Car, dt: number): number {
+    if (c.snapT <= 0) return 0;
+    c.snapT = Math.max(0, c.snapT - dt);
+    c.v *= 1 - 0.05 * dt;
+    return c.snapT > SNAP_BACK
+      ? c.snapAngle * D.sin((Math.PI * (SNAP_OUT + SNAP_BACK - c.snapT)) / SNAP_OUT)
+      : -0.4 * c.snapAngle * D.sin((Math.PI * (SNAP_BACK - c.snapT)) / SNAP_BACK);
   }
 
   private controlSpin(c: Car, dt: number) {
@@ -952,6 +974,7 @@ export class RaceSim {
     c.stateT = 0;
     c.spinRate = rate;
     c.drift = 0;
+    c.snapT = 0;
     c.ff = 0;
     c.ffW = 0;
     c.passSide = 0;
@@ -1243,10 +1266,10 @@ export class RaceSim {
     const dirt = surface !== 'asphalt';
     const grip = c.grip[surface];
     const r = c.entry.driver.ratings;
-    const p = this.k.mistakeRate * (1.5 - r.consistency / 100) * (dirt ? 1.3 : 1) * (0.7 + (c.aggr / 100) * 0.6) * (c.passSide !== 0 ? 1.5 : 1) * slip('mistakes', grip);
+    const p = this.k.mistakeRate * (1.5 - r.consistency / 100) * (dirt ? 1.3 : 1) * (0.7 + (c.aggr / 100) * 0.6) * (c.passSide !== 0 ? 1.5 : 1) * slip(this.slip.mistakes, grip);
     if (this.rng() < p) {
       // On the dirt or a slippery road a mistake can become a spin.
-      if ((dirt || grip < SLIPPERY) && this.rng() < this.k.mistakeSpinShare * (0.6 + c.aggr / 100) * slip('spins', grip)) {
+      if ((dirt || grip < SLIPPERY) && this.rng() < this.k.mistakeSpinShare * (0.6 + c.aggr / 100) * slip(this.slip.spins, grip)) {
         this.startSpin(c, dir * (3 + this.rng() * 2));
         this.event('spin', [c.idx], c.lap, dirt ? 'on the dirt' : 'on the wet road');
         return;
@@ -1256,6 +1279,10 @@ export class RaceSim {
       c.mistakeDir = -dir;
       c.passSide = 0;
       this.event('mistake', [c.idx], c.lap, dirt ? 'wide on the dirt' : 'wide');
+    } else if (this.slip.snaps > 0 && !c.boxed && this.rng() < this.slip.snaps * (1 - grip) * (0.6 + c.aggr / 125)) {
+      // Very slippery: the tail steps out, and the driver catches it.
+      c.snapT = SNAP_OUT + SNAP_BACK;
+      c.snapAngle = -dir * (0.35 + this.rng() * 0.3);
     }
   }
 
@@ -1307,7 +1334,7 @@ export class RaceSim {
       (punt ? 1 : 0.25) *
       (0.6 + (hitter.aggr / 100) * 0.8) *
       (this.isDirt(victim) ? 1.3 : 1) *
-      slip('spins', victim.grip[this.surface(victim)]) *
+      slip(this.slip.spins, victim.grip[this.surface(victim)]) *
       (1.2 - (vr.consistency / 100) * 0.4);
     const u = this.rng();
     if (victim.state === 'drive' && u < pSpin) {

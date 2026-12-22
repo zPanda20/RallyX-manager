@@ -20,6 +20,7 @@ export interface Conditions {
   gravelFeel: number;
   /** What stiff suspension does on asphalt: 1 gains as in the dry, -1 loses as much. */
   stiffness: number;
+  slip: SlipFactors;
 }
 
 /** How strongly lost grip counts: each chance is multiplied by 1 + factor x (share of grip lost). */
@@ -27,15 +28,18 @@ export interface SlipFactors {
   mistakes: number;
   spins: number;
   wheelspin: number;
-  drift: number;
+  /** Slide angle in fast corners. */
+  drift: SurfaceGrip;
+  /** Chance per corner that the tail steps out and has to be caught, for a car with no grip left. 0: never. */
+  snaps: number;
 }
 
-const config = DRAMA.weather as { conditions: Record<Weather, Conditions>; slip: SlipFactors };
+const config = DRAMA.weather as { conditions: Record<Weather, Conditions> };
 
 export const conditionsFor = (setup: RaceSetup): Conditions => config.conditions[setup.weather ?? 'dry'];
 
 /** 1 with full grip, more as grip goes. */
-export const slip = (what: keyof SlipFactors, grip: number): number => 1 + config.slip[what] * (1 - grip);
+export const slip = (factor: number, grip: number): number => 1 + factor * (1 - grip);
 
 /** Share of the lap that isn't asphalt (0..1). */
 export function dirtShare(track: Track): number {
