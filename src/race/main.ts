@@ -18,6 +18,7 @@ import { DirectorDebug } from '../broadcast/directorDebug';
 import { Overlays, WIPE_COVERS } from '../broadcast/overlays';
 import { Replays, type Incident } from '../broadcast/replays';
 import { pendingSession, quickSession, returnToSeries, sendDemoRace, type RaceSession } from '../broadcast/session';
+import { dustColour } from '../render/dust';
 import { Effects } from '../render/effects';
 import { captureCanvas, createStage } from '../render/stage';
 import { TEAMS } from '../sim/field';
@@ -46,6 +47,7 @@ const { renderer, scene, camera } = stage;
 const ctx = createSimContext(track);
 const effects = new Effects();
 effects.light = stage.particleLight;
+effects.dust = dustColour(track.def);
 scene.add(effects.object);
 
 const clock = new PlaybackClock();
