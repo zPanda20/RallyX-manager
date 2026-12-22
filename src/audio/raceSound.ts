@@ -106,7 +106,7 @@ export class RaceSound {
       cars[o + C.gear] = e.gear;
       cars[o + C.speed] = s.speed;
       cars[o + C.slip] = Math.min(1, Math.abs(s.slide) * 1.9 + (s.flags & FLAG.tyreSmoke ? 0.15 : 0) + (s.flags & FLAG.spinning ? 0.4 : 0));
-      cars[o + C.material] = this.ground.under(s);
+      cars[o + C.material] = this.ground.under(s, tl.weather);
       cars[o + C.scrape] = s.flags & FLAG.scrape ? 1 : 0;
       cars[o + C.puncture] = s.flags & FLAG.puncture ? 1 : 0;
       cars[o + C.gain] = h.gain * (i === car ? 1 : OTHERS);
@@ -124,7 +124,7 @@ export class RaceSound {
       pan += h.pan * g;
       crowd += g;
     }
-    this.send({ type: 'frame', cars, crowd: Math.min(1, 0.12 + crowd * 0.35), crowdPan: crowd > 0 ? pan / crowd : 0 });
+    this.send({ type: 'frame', cars, crowd: Math.min(1, 0.12 + crowd * 0.35), crowdPan: crowd > 0 ? pan / crowd : 0, rain: tl.weather === 'wet' ? 1 : 0, pace: Math.min(1, rate) });
     if (passed > 0) for (const ev of tl.events) if (ev.t > t - passed && ev.t <= t) this.event(ev, t, near, slow);
   }
 

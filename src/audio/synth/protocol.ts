@@ -1,7 +1,7 @@
 /** What the page tells the mixer: one row of numbers per car each frame, plus one-off sounds. */
 
-/** Loose ground, by how it sounds under a tyre. */
-export const MATERIALS = ['asphalt', 'gravel', 'sand', 'dirt', 'ice', 'water'] as const;
+/** What is under a tyre, by how it sounds. Damp and wet are asphalt; mud is any loose ground in the rain. */
+export const MATERIALS = ['asphalt', 'gravel', 'sand', 'dirt', 'ice', 'water', 'damp', 'wet', 'mud'] as const;
 export type Material = (typeof MATERIALS)[number];
 
 /** Per-car values in a frame. */
@@ -45,7 +45,8 @@ export type HitKind = 'crash' | 'landing';
 export type MixerMessage =
   /** A new grid: which engine each car has. */
   | { type: 'grid'; engines: number[] }
-  | { type: 'frame'; cars: Float32Array; crowd: number; crowdPan: number }
+  /** `rain` 0..1. `pace` is 1 live, less in slow motion: the drops fall slower. */
+  | { type: 'frame'; cars: Float32Array; crowd: number; crowdPan: number; rain: number; pace: number }
   /** `force` 0..1 picks how big the sound is. */
   | { type: 'hit'; kind: HitKind; force: number; gain: number; pan: number; cutoff: number; pitch: number }
   /** The crowd reacts, 0..1. */

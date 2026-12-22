@@ -1,6 +1,7 @@
 /** What the loose part of each track is made of, and so how it sounds. */
 import { fordsOf, iceOf, type Stretches } from '../broadcast/wetSpots';
 import { FLAG } from '../sim/types';
+import type { Weather } from '../sim/types';
 import type { CarSample } from '../sim/timelineReader';
 import type { Track } from '../track/track';
 import type { TrackDef } from '../track/trackTypes';
@@ -55,12 +56,12 @@ export class Ground {
   }
 
   /** Index into MATERIALS under a car, or -1 in the air. */
-  under(s: CarSample): number {
+  under(s: CarSample, weather: Weather): number {
     if (s.flags & FLAG.airborne) return -1;
-    let m: Material = 'asphalt';
+    let m: Material = weather === 'dry' ? 'asphalt' : weather;
     if (this.fords.has(s.x, s.z)) m = 'water';
     else if (this.ice.has(s.x, s.z)) m = 'ice';
-    else if (s.flags & FLAG.dirt) m = s.y < this.beach ? 'sand' : this.loose;
+    else if (s.flags & FLAG.dirt) m = weather === 'wet' ? 'mud' : s.y < this.beach ? 'sand' : this.loose;
     return MATERIALS.indexOf(m);
   }
 }

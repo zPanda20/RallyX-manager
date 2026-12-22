@@ -20,7 +20,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
 - **Crowd** (`crowd.ts`): people talking, louder when the camera is near the stands, and a roar with applause for the start, passes, crashes and the finish. Kept well below the engines.
 - **The camera is the microphone:** cars pass from side to side, their pitch drops as they go by, and distance muffles them. The car in the picture is the loudest. Slow motion sounds deeper.
 
-There are no weather sounds yet: they come with the weather.
+- **Weather:** in the wet, soft steady rain (`rain.ts`) that stops with the race and slows down in slow motion. Wet tarmac hisses with spray and has no skid, and all loose ground turns to mud. Damp tarmac is in between, with no rain.
 
 ## Which ground a track has
 
@@ -35,6 +35,7 @@ It takes `gravel`, `sand` or `dirt`. Angola also turns to sand on the beach.
 ## Tuning
 
 - `MIX` in `synth/mixer.ts`: how loud engines, tyres and impacts are against each other, the echo, and how far a crash pushes the engines down.
+- `MIX.rain`: how loud the rain is.
 - `talk` and `shout` in `synth/crowd.ts`: how loud the crowd is.
 - `OTHERS`, `FALLOFF` and `DOPPLER` in `raceSound.ts`: how much the car in the picture stands out, and how passing cars sound.
 - `npm run sound -- <folder>` writes every sound as a WAV file and prints how loud and bright each is, and what the mixer costs. Fifteen cars take about 20% of one core on the build machine, on the audio thread, so drawing isn't held up.

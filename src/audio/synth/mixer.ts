@@ -7,12 +7,14 @@ import { clamp, soft, Svf } from './dsp';
 import { ENGINES, EngineVoice, type EngineTarget } from './engineVoice';
 import { ImpactBank } from './impacts';
 import { C, CAR_STRIDE, type MixerMessage } from './protocol';
+import { Rain } from './rain';
 import { TyreVoice, type TyreTarget } from './tyreVoice';
 
 export const MIX = {
   engine: 0.42,
   tyres: 0.62,
   impacts: 1.7,
+  rain: 0.12,
   /** A big crash pushes the engines down by up to this share for a moment, so it cuts through. */
   duck: 0.5,
   /** How many cars' worth of tyre noise there can be at once: a pack isn't ten times as loud as one car. */
@@ -59,6 +61,9 @@ export class RaceMixer {
   private readonly shots: Shot[] = [];
   private readonly impacts: ImpactBank;
   private readonly crowd: Crowd;
+  private readonly rain: Rain;
+  private raining = 0;
+  private pace = 1;
   private crowdNear = 0;
   private crowdPan = 0;
   private since = Infinity;
@@ -76,6 +81,7 @@ export class RaceMixer {
   constructor(private readonly sr: number) {
     this.impacts = new ImpactBank(sr);
     this.crowd = new Crowd(sr);
+    this.rain = new Rain(sr);
     this.echoes = [0.0531, 0.0677, 0.0793, 0.0971].map((s) => ({ line: new Float32Array(Math.floor(s * sr)), at: 0, low: 0 }));
   }
 
@@ -90,6 +96,8 @@ export class RaceMixer {
       this.frame = m.cars;
       this.crowdNear = m.crowd;
       this.crowdPan = m.crowdPan;
+      this.raining = m.rain;
+      this.pace = m.pace;
       this.since = 0;
       this.cars.forEach((car, i) => {
         const gear = m.cars[i * CAR_STRIDE + C.gear];
@@ -138,6 +146,9 @@ export class RaceMixer {
     this.playShots(left, right, n);
     this.crowd.render(left, right, n, this.crowdNear, this.crowdPan);
     this.echo(left, right, n);
+
+    // After the echo: rain is everywhere already.
+    this.rain.render(left, right, n, this.raining * MIX.rain, this.pace);
 
     const open0 = this.open;
     this.open += ((live ? 1 : 0) - this.open) * (1 - Math.exp(-dt / 0.05));
