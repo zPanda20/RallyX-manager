@@ -1,10 +1,14 @@
 /** The event format and points tables, from config/format.json and config/points.json. */
+import type { Weather } from '../contracts/raceSpec';
 import formatJson from '../../config/format.json';
 import pointsJson from '../../config/points.json';
 
 export interface FormatConfig {
-  /** Cars per event (drawn between min and max), and how many get in on season points. */
-  entry: { min: number; max: number; automatic: number };
+  /**
+   * Cars per event (drawn between min and max), and how many get in on season points.
+   * The player may bring their own team up to `playerMinimum` cars at an event.
+   */
+  entry: { min: number; max: number; automatic: number; playerMinimum: number };
   /** Everyone races once per round, in as few races as `maxRaceSize` allows. */
   heats: { rounds: number; maxRaceSize: number; laps: number };
   /** The top races x size on event points get in. `advance` is per race. */
@@ -14,6 +18,8 @@ export interface FormatConfig {
   /** The next `fromEachSemi` finishers of every semi, plus the `fromPoints` best on event points not yet through. */
   lastChance: { fromEachSemi: number; fromPoints: number; advance: number; laps: number };
   final: { laps: number };
+  /** Number of events, and how likely each kind of weather is (relative weights). */
+  season: { events: number; weather: Record<Weather, number> };
 }
 
 export interface PointsTable {

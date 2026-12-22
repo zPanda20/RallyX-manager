@@ -41,6 +41,26 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **Retired cars** are classified last, in order of distance covered. They score 0 in heats and semis, and in the final they keep the points for their position.
 - **Time penalties** (jump start, missed joker) are already in the sim's race time, so they count in the finishing order.
 
+## Season
+
+`src/series/season.ts` runs a season of 8 events (`season.events` in `config/format.json`).
+
+- **Calendar:** drawn from the season seed. Every track comes up before any is repeated, and never twice running. New tracks join the next season you start on their own.
+- **Entries:** each event draws a field size from 60 to 75. The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
+- **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
+- **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. The sim doesn't use it yet, so every race still runs dry.
+- **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
+- **Teams' standings:** the points of all its drivers added together.
+- **A single event** is a season with one entry in its calendar.
+
+## Saves
+
+`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 300 KB.
+
+- **What's saved** is the seed, team, calendar, each event's seeding and results, and your calls. Standings and grids are worked out again on load.
+- **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
+- **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save from a newer version, or one that can't be read, is reported and left alone.
+
 ## Config
 
 - **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. `entry` is the field size and how many get in on season points.
@@ -50,10 +70,17 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 
 - **`format.ts`** is the engine. An `EventRecord` holds the seeding and the results so far. `eventState()` works out everything else from it: grids, rankings, the next race and the final classification. Only the record needs saving.
 - **`races.ts`** turns a planned race into a `RaceSpec` (`buildSpec`) and simulates one without showing it (`runSpec`). A skipped race gives exactly the result the broadcast would have shown.
+- **`season.ts`** and **`saves.ts`** are described above. `specFor()` builds the `RaceSpec` for a race in the season, and `applyOutcome()` records what comes back. It ignores a race it already has, so a reload can't count twice.
 - **`seeds.ts`** makes each race's seed from the season seed and the race id. Each AI driver's calls have their own seed, so changing your calls never changes theirs.
 
 `rowsFromResults()` matches results to drivers by `result.car`. The sim returns results in finishing order, not entry order as the contract says (see [the request](requests/series.md)).
 
 ## Checks
 
-`npm run series-check` takes about 10 seconds. It runs 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids, then a 72-car event through the real sim. It checks that every driver is placed exactly once, the right drivers go through at each stage and the points add up. Add a number for another seed. Real races are spread over threads by `scripts/series-pool.ts`, and until there are 72 drivers, stand-ins fill the field.
+`npm run series-check` takes about 50 seconds. It runs:
+
+1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
+2. 6 made-up seasons, saved and reloaded after every race
+3. a full season through the real sim
+
+It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. Real races are spread over threads by `scripts/series-pool.ts`, and stand-ins fill the pool up to 108 drivers when `data/teams.json` has fewer.

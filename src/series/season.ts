@@ -1,0 +1,304 @@
+/**
+ * A season: a calendar of events, championship standings, and the player's
+ * team and calls. Like an event, the saved record holds only what can't be
+ * worked out again (see format.ts). A one-off event is a season of one.
+ */
+import type { RaceOutcome, RaceSpec, Weather } from '../contracts/raceSpec';
+import { defaultCalls, DRIVERS, TEAMS } from '../sim/field';
+import { createRng } from '../sim/rng';
+import type { DriverDef, RaceCalls, TeamDef } from '../sim/types';
+import { TRACKS, trackDef, trackName } from '../track/tracks';
+import { FORMAT, POINTS, type FormatConfig, type PointsConfig } from './config';
+import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
+import { buildSpec } from './races';
+import { seedFrom } from './seeds';
+
+export interface CalendarEntry {
+  trackId: string;
+  weather: Weather;
+}
+
+export interface SeasonRecord {
+  /** Unique per season. Every race id starts with it. */
+  id: string;
+  seed: number;
+  /** The player's team, or null in spectator mode. */
+  teamId: string | null;
+  calendar: CalendarEntry[];
+  /** Events started so far. The next one is added when one finishes. */
+  events: EventRecord[];
+  /** The player's calls, by race id and then driver id. */
+  calls: Record<string, Record<string, RaceCalls>>;
+  /** The field, format and points as the season started, so later changes don't bend a season under way. */
+  drivers: DriverDef[];
+  teams: TeamDef[];
+  format: FormatConfig;
+  points: PointsConfig;
+}
+
+export interface SeasonOptions {
+  seed: number;
+  teamId: string | null;
+  /** Leave out for a full season drawn from the seed. */
+  calendar?: CalendarEntry[];
+  drivers?: DriverDef[];
+  teams?: TeamDef[];
+  format?: FormatConfig;
+  points?: PointsConfig;
+}
+
+export function shuffled<T>(list: readonly T[], rng: () => number): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Every track comes up before any is repeated, and never twice running. */
+export function drawCalendar(seed: number, format: FormatConfig = FORMAT, trackIds = TRACKS.map((t) => t.id)): CalendarEntry[] {
+  const rng = createRng(seedFrom(seed, 'calendar'));
+  const tracks: string[] = [];
+  while (tracks.length < format.season.events) {
+    const round = shuffled(trackIds, rng);
+    if (round.length > 1 && round[0] === tracks[tracks.length - 1]) round.push(round.shift()!);
+    tracks.push(...round);
+  }
+  const weights = Object.entries(format.season.weather) as [Weather, number][];
+  const total = weights.reduce((a, [, w]) => a + w, 0);
+  return tracks.slice(0, format.season.events).map((trackId) => {
+    let x = rng() * total;
+    const weather = weights.find(([, w]) => (x -= w) < 0)?.[0] ?? weights[0][0];
+    return { trackId, weather };
+  });
+}
+
+export function createSeason(o: SeasonOptions): SeasonRecord {
+  const drivers = o.drivers ?? DRIVERS;
+  const format = o.format ?? FORMAT;
+  const id = `s${(o.seed >>> 0).toString(36)}`;
+  const season: SeasonRecord = {
+    id,
+    seed: o.seed,
+    teamId: o.teamId,
+    calendar: o.calendar ?? drawCalendar(o.seed, format),
+    events: [],
+    calls: {},
+    drivers,
+    teams: o.teams ?? TEAMS,
+    format,
+    points: o.points ?? POINTS,
+  };
+  if (o.teamId !== null && !season.teams.some((t) => t.id === o.teamId)) throw new Error(`unknown team "${o.teamId}"`);
+  // A deep copy: the record must not share objects with the game's data.
+  const copy = JSON.parse(JSON.stringify(season)) as SeasonRecord;
+  copy.events.push(enterEvent(copy, []));
+  return copy;
+}
+
+/**
+ * The next event, with its entry list. The top drivers on season points get in
+ * automatically and the rest are drawn at random from everyone else. Seeding is
+ * championship order; for the first event it's the draw.
+ */
+function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
+  const index = s.events.length;
+  const id = `${s.id}-e${index + 1}`;
+  const { min, max, automatic } = s.format.entry;
+  const rng = createRng(seedFrom(s.seed, `${id}/entry`));
+  const size = Math.min(s.drivers.length, min + Math.floor(rng() * (max - min + 1)));
+  const entered = new Set(standings.slice(0, automatic));
+  for (const d of shuffled(s.drivers.map((x) => x.id), rng)) if (entered.size < size) entered.add(d);
+  const order = standings.length ? standings : draw(s);
+  return { id, seeding: order.filter((d) => entered.has(d)), gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {} };
+}
+
+/**
+ * The player's say over the entry list: which of their drivers could still be
+ * added to the current event, and how many. Only before its first race.
+ */
+export function entryChoice(s: SeasonRecord): { entered: string[]; canAdd: string[]; places: number } {
+  const ev = s.events[s.events.length - 1];
+  const mine = playerDrivers(s);
+  const entered = mine.filter((id) => ev.seeding.includes(id));
+  const canAdd = mine.filter((id) => !ev.seeding.includes(id));
+  const open = Object.keys(ev.results).length === 0;
+  return { entered, canAdd, places: open ? Math.min(canAdd.length, Math.max(0, s.format.entry.playerMinimum - entered.length)) : 0 };
+}
+
+/**
+ * Enter one of the player's drivers in the current event. They take the place
+ * of the lowest-seeded driver who got in through the draw, so the field stays
+ * the same size and nobody loses an automatic place.
+ */
+export function addPlayerCar(s: SeasonRecord, driverId: string): void {
+  const { canAdd, places } = entryChoice(s);
+  if (!places || !canAdd.includes(driverId)) throw new Error(`${driverId} can't be added to this event`);
+  const ev = s.events[s.events.length - 1];
+  const order = s.events.length > 1 ? seasonState(s).drivers.map((d) => d.id) : draw(s);
+  const automatic = new Set(s.events.length > 1 ? order.slice(0, s.format.entry.automatic) : []);
+  const out = [...ev.seeding].reverse().find((id) => !automatic.has(id) && s.drivers.find((d) => d.id === id)!.team !== s.teamId);
+  const entered = new Set([...ev.seeding.filter((id) => id !== out), driverId]);
+  ev.seeding = order.filter((id) => entered.has(id));
+}
+
+const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng(seedFrom(s.seed, 'draw')));
+
+// --- The field ---------------------------------------------------------------------------------
+
+/** A driver as shown and raced: today's name and number, the ratings and team the season started with. */
+export function seasonDriver(s: SeasonRecord, id: string): DriverDef {
+  const saved = s.drivers.find((d) => d.id === id);
+  if (!saved) throw new Error(`driver "${id}" isn't in this season`);
+  const live = DRIVERS.find((d) => d.id === id);
+  return live ? { ...live, team: saved.team, ratings: saved.ratings } : saved;
+}
+
+export function seasonTeam(s: SeasonRecord, id: string): TeamDef {
+  const team = TEAMS.find((t) => t.id === id) ?? s.teams.find((t) => t.id === id);
+  if (!team) throw new Error(`team "${id}" isn't in this season`);
+  return team;
+}
+
+export function playerDrivers(s: SeasonRecord): string[] {
+  return s.teamId === null ? [] : s.drivers.filter((d) => d.team === s.teamId).map((d) => d.id);
+}
+
+// --- Standings ---------------------------------------------------------------------------------
+
+export interface Standing {
+  /** Driver id or team id. */
+  id: string;
+  position: number;
+  points: number;
+  /** Event wins. */
+  wins: number;
+  /** Points per finished event (0 for one they weren't in). */
+  events: number[];
+}
+
+export interface SeasonState {
+  events: EventState[];
+  /** Index of the event under way, or null when the season is over. */
+  current: number | null;
+  drivers: Standing[];
+  teams: Standing[];
+}
+
+/** Points first, then the most wins, second places and so on; `fallback` settles what's left. */
+function rank(ids: string[], results: Map<string, { points: number; place: number }[][]>, fallback: string[]): Standing[] {
+  const rows = ids.map((id) => {
+    const perEvent = results.get(id) ?? [];
+    return {
+      id,
+      position: 0,
+      points: perEvent.flat().reduce((a, r) => a + r.points, 0),
+      wins: perEvent.flat().filter((r) => r.place === 1).length,
+      events: perEvent.map((e) => e.reduce((a, r) => a + r.points, 0)),
+      places: perEvent.flat().map((r) => r.place).sort((a, b) => a - b),
+    };
+  });
+  const order = new Map(fallback.map((id, i) => [id, i]));
+  rows.sort((a, b) => {
+    if (a.points !== b.points) return b.points - a.points;
+    // Entering fewer events never helps: a missing result counts as worse than any place.
+    for (let i = 0; i < Math.max(a.places.length, b.places.length); i++) {
+      const d = (a.places[i] ?? 1000) - (b.places[i] ?? 1000);
+      if (d) return d;
+    }
+    return order.get(a.id)! - order.get(b.id)!;
+  });
+  return rows.map(({ places: _places, ...r }, i) => ({ ...r, position: i + 1 }));
+}
+
+/** Championship tables after the finished events, for drivers and teams. */
+function standings(s: SeasonRecord, done: EventState[]): Pick<SeasonState, 'drivers' | 'teams'> {
+  const byDriver = new Map<string, { points: number; place: number }[][]>();
+  const byTeam = new Map<string, { points: number; place: number }[][]>();
+  const teamOf = new Map(s.drivers.map((d) => [d.id, d.team]));
+  done.forEach((e, i) => {
+    for (const c of e.classification!) {
+      const r = { points: c.points, place: c.position };
+      const add = (m: typeof byDriver, id: string) => {
+        if (!m.has(id)) m.set(id, done.map(() => []));
+        m.get(id)![i].push(r);
+      };
+      add(byDriver, c.driverId);
+      add(byTeam, teamOf.get(c.driverId)!);
+    }
+  });
+  const drawn = draw(s);
+  const teamIds = s.teams.map((t) => t.id).filter((id) => s.drivers.some((d) => d.team === id));
+  return { drivers: rank(s.drivers.map((d) => d.id), byDriver, drawn), teams: rank(teamIds, byTeam, teamIds) };
+}
+
+export function seasonState(s: SeasonRecord): SeasonState {
+  const events = s.events.map((e) => eventState(e, s.format, s.points));
+  const open = events.findIndex((e) => e.classification === null);
+  return { events, current: open < 0 ? null : open, ...standings(s, events.filter((e) => e.classification !== null)) };
+}
+
+// --- Races ---------------------------------------------------------------------------------------
+
+export function eventName(s: SeasonRecord, index: number): string {
+  const track = trackName(trackDef(s.calendar[index].trackId));
+  return s.calendar.length > 1 ? `Round ${index + 1} · ${track}` : track;
+}
+
+/** The event and race with this id, or null. Races whose grid isn't known yet count too. */
+export function findRace(s: SeasonRecord, raceId: string): { event: number; race: RacePlan } | null {
+  for (let i = 0; i < s.events.length; i++) {
+    const race = eventState(s.events[i], s.format, s.points).stages.flatMap((st) => st.races).find((r) => r.id === raceId);
+    if (race) return { event: i, race };
+  }
+  return null;
+}
+
+/**
+ * The player's calls for a race: what they set for it, or else what they last
+ * used for that driver. Tyres go back to dry each time: the sim runs every
+ * race dry for now, so wet tyres only ever cost time.
+ */
+export function callsFor(s: SeasonRecord, race: RacePlan): Record<string, RaceCalls> {
+  const mine = playerDrivers(s).filter((id) => race.grid?.includes(id));
+  const earlier = Object.values(s.calls).reverse();
+  return Object.fromEntries(mine.map((id) => {
+    const set = s.calls[race.id]?.[id];
+    if (set) return [id, set];
+    const last = earlier.find((c) => c[id])?.[id] ?? defaultCalls();
+    return [id, { ...last, setup: { ...last.setup }, tyres: 'dry' }];
+  }));
+}
+
+export function specFor(s: SeasonRecord, raceId: string, returnUrl: string): RaceSpec {
+  const found = findRace(s, raceId);
+  if (!found) throw new Error(`no race "${raceId}" in this season`);
+  const { trackId, weather } = s.calendar[found.event];
+  return buildSpec(found.race, {
+    seasonSeed: s.seed,
+    trackId,
+    weather,
+    eventName: eventName(s, found.event),
+    calls: callsFor(s, found.race),
+    focusDriverIds: playerDrivers(s),
+    returnUrl,
+    drivers: s.drivers.map((d) => seasonDriver(s, d.id)),
+  });
+}
+
+/**
+ * Put a race's outcome into the season, and start the next event if that was
+ * the last race of this one. Returns false (and changes nothing) for a race
+ * from another season or one that already has a result, e.g. after a reload.
+ */
+export function applyOutcome(s: SeasonRecord, outcome: RaceOutcome): boolean {
+  const found = findRace(s, outcome.specId);
+  if (!found?.race.grid || found.race.result) return false;
+  recordResult(s.events[found.event], found.race, rowsFromResults(found.race.grid, outcome.results));
+  const st = seasonState(s);
+  if (st.current === null && s.events.length < s.calendar.length) {
+    s.events.push(enterEvent(s, st.drivers.map((d) => d.id)));
+  }
+  return true;
+}

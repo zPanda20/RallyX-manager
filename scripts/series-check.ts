@@ -1,8 +1,9 @@
 /**
- * npm run series-check -- [seed]
+ * npm run series-check -- [season seed] [--quick]
  * Checks the event format:
  *   1. field sizes from 16 to 80 with made-up results (retirements, ties), no sim
- *   2. one full event through the real race sim
+ *   2. made-up seasons: entries, standings, calendar, saving and loading after every race
+ *   3. a full season through the real race sim (--quick stops after the first event)
  * Exits with an error if anything is wrong.
  */
 import { DRIVERS } from '../src/sim/field';
@@ -11,16 +12,17 @@ import { initPhysics } from '../src/sim/physics';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
 import { createRng } from '../src/sim/rng';
 import { Track } from '../src/track/track';
-import { TRACKS, trackName } from '../src/track/tracks';
-import { setupFromSpec } from '../src/contracts/raceSpec';
+import { TRACKS, trackDef } from '../src/track/tracks';
+import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
-import { buildSpec } from '../src/series/races';
-import { seedFrom } from '../src/series/seeds';
+import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
+import { addPlayerCar, applyOutcome, createSeason, entryChoice, eventName, playerDrivers, seasonState, shuffled, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { RacePool } from './series-pool';
-import type { DriverDef } from '../src/sim/types';
+import type { CarResult, DriverDef } from '../src/sim/types';
 
 const args = process.argv.slice(2);
+const quick = args.includes('--quick');
 const seasonSeed = Number(args.find((a) => !a.startsWith('--')) ?? 1);
 
 let checks = 0;
@@ -30,15 +32,6 @@ function check(ok: boolean, what: string) {
   if (!ok) failures.push(what);
 }
 const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === a.length && a.every((x) => b.includes(x));
-
-function shuffled<T>(list: T[], rng: () => number): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 /** Everything that must hold for a finished event, whoever won it. */
 function checkEvent(ev: EventRecord, st: EventState) {
@@ -141,36 +134,150 @@ for (const gridSlots of [12, 15]) {
 }
 console.log('Field sizes 16 to 80: 1,040 made-up events checked.');
 
-// --- 2. The real sim ---------------------------------------------------------------------------
+// --- 2. Made-up seasons -------------------------------------------------------------------------
+
+/** Everything that must hold for the championship tables, counted again from the events. */
+function checkStandings(s: SeasonRecord, st: SeasonState) {
+  const done = st.events.filter((e) => e.classification);
+  const want = new Map<string, number>();
+  for (const c of done.flatMap((e) => e.classification!)) want.set(c.driverId, (want.get(c.driverId) ?? 0) + c.points);
+  const total = [...want.values()].reduce((a, b) => a + b, 0);
+  check(sameSet(st.drivers.map((d) => d.id), s.drivers.map((d) => d.id)), `${s.id}: standings don't have every driver exactly once`);
+  check(st.drivers.every((d) => d.points === (want.get(d.id) ?? 0)), `${s.id}: a driver's championship points don't add up`);
+  for (const t of st.teams) {
+    const p = s.drivers.filter((d) => d.team === t.id).reduce((a, d) => a + (want.get(d.id) ?? 0), 0);
+    check(t.points === p, `${s.id}: team ${t.id} has ${t.points} points, its drivers have ${p}`);
+  }
+  for (const table of [st.drivers, st.teams]) {
+    check(table.reduce((a, x) => a + x.points, 0) === total, `${s.id}: standings don't add up to the points handed out`);
+    check(table.reduce((a, x) => a + x.wins, 0) === done.length, `${s.id}: wins don't add up to the events run`);
+    check(table.every((x, i) => x.position === i + 1 && (i === 0 || table[i - 1].points >= x.points)), `${s.id}: standings out of order`);
+    check(table.every((x) => x.events.reduce((a, p) => a + p, 0) === x.points), `${s.id}: points per event don't add up`);
+  }
+}
+
+class MemoryStore {
+  private data = new Map<string, string>();
+  getItem(k: string) { return this.data.get(k) ?? null; }
+  setItem(k: string, v: string) { this.data.set(k, v); }
+  removeItem(k: string) { this.data.delete(k); }
+}
+
+function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
+  const results: CarResult[] = shuffled(Array.from({ length: cars }, (_, i) => i), rng).map((car, i) => ({
+    car, position: i + 1, finishTime: 200 + i, penalty: 0, totalTime: 200 + i, lapTimes: [], bestLap: 45 + rng(), jokerLap: 1, gridPosition: car + 1, status: 'finished',
+  }));
+  return { specId: id, results, skipped: true };
+}
+
+let biggestSave = 0;
+let added = 0;
+for (const n of [16, 34, 60, 72, 90, 108]) {
+  const rng = createRng(n);
+  // Teams of up to 4 cars.
+  const drivers: DriverDef[] = Array.from({ length: n }, (_, i) => ({ ...DRIVERS[i % DRIVERS.length], id: `d${i}`, team: `t${i >> 2}` }));
+  const teams = Array.from({ length: Math.ceil(n / 4) }, (_, i) => ({ id: `t${i}`, name: `Team ${i}`, short: `T${i}`, colours: ['#fff', '#000'] as [string, string] }));
+  let s = createSeason({ seed: 100 + n, teamId: 't0', drivers, teams });
+  const store = new MemoryStore();
+  const entries = new Set<string>();
+  check(s.calendar.length === FORMAT.season.events, `${s.id}: wrong number of events`);
+  check(TRACKS.length < 2 || s.calendar.every((c, i) => i === 0 || c.trackId !== s.calendar[i - 1].trackId), `${s.id}: the same track twice running`);
+  for (;;) {
+    const st = seasonState(s);
+    checkStandings(s, st);
+    if (st.current === null) break;
+    const race = st.events[st.current].nextRace!;
+    if (race.id.endsWith('heat1-r1')) {
+      const entry = s.events[st.current].seeding;
+      const { min, max, automatic } = FORMAT.entry;
+      check(new Set(entry).size === entry.length && (n < min ? entry.length === n : entry.length >= min && entry.length <= Math.min(n, max)), `${race.id}: ${entry.length} cars entered`);
+      if (st.current > 0) check(st.drivers.slice(0, automatic).every((d) => entry.includes(d.id)), `${race.id}: a driver in the top ${automatic} isn't entered`);
+      // Bring the player's team up to the minimum, and check who made way.
+      const auto = st.current > 0 ? st.drivers.slice(0, automatic).map((d) => d.id) : [];
+      for (;;) {
+        const { entered, canAdd, places } = entryChoice(s);
+        check(places === Math.min(canAdd.length, Math.max(0, FORMAT.entry.playerMinimum - entered.length)), `${race.id}: wrong number of places for the player`);
+        if (!places) break;
+        addPlayerCar(s, canAdd[0]);
+        added++;
+      }
+      const now = s.events[st.current].seeding;
+      check(now.length === entry.length && new Set(now).size === now.length && auto.every((id) => now.includes(id)), `${race.id}: adding a player's car broke the entry list`);
+      check(now.filter((id) => playerDrivers(s).includes(id)).length >= Math.min(FORMAT.entry.playerMinimum, n), `${race.id}: the player has too few cars`);
+      if (now !== entry) continue; // grids changed: read the race again
+      entries.add(entry.join());
+    }
+    if (st.current > 0 && race.id.endsWith('heat1-r1')) {
+      check(race.grid![0] === st.drivers[0].id, `${race.id}: the championship leader isn't on pole for the first heat`);
+    }
+    const spec = specFor(s, race.id, './');
+    const mine = race.grid!.filter((id) => playerDrivers(s).includes(id));
+    check(sameSet(spec.focusDriverIds, mine), `${race.id}: wrong focus drivers`);
+    const outcome = fakeOutcome(race.id, race.size, rng);
+    check(applyOutcome(s, outcome), `${race.id}: the outcome wasn't taken`);
+    check(entryChoice(s).places === 0 || Object.keys(s.events[s.events.length - 1].results).length === 0, `${race.id}: cars can be added after the first race`);
+    check(!applyOutcome(s, outcome), `${race.id}: the same outcome was taken twice`);
+    // Save, reload, carry on from the loaded copy.
+    writeSlot(2, s, store);
+    const slot = readSlot(2, store);
+    check(slot.status === 'ok' && JSON.stringify(slot.season) === JSON.stringify(s), `${race.id}: saving and loading changed the season`);
+    if (slot.status === 'ok') s = slot.season;
+  }
+  const st = seasonState(s);
+  st.events.forEach((e, i) => checkEvent(s.events[i], e));
+  check(st.events.length === s.calendar.length, `${s.id}: the season stopped early`);
+  check(entries.size === s.calendar.length, `${s.id}: two events with the same entry list`);
+  biggestSave = Math.max(biggestSave, store.getItem('rx.save.2')!.length);
+  check(listSlots(store).filter((x) => x.status === 'ok').length === 1, 'saving one slot touched another');
+  store.setItem('rx.save.3', '{oops');
+  store.setItem('rx.save.4', JSON.stringify({ version: SAVE_VERSION + 1, season: {} }));
+  check(readSlot(3, store).status === 'broken' && readSlot(4, store).status === 'newer', 'a bad save was not spotted');
+  clearSlot(2, store);
+  check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
+}
+check(added > 0, 'no season needed the player to add a car, so that was not tested');
+console.log(`Seasons: 6 made-up seasons checked, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
+
+// --- 3. The real sim ---------------------------------------------------------------------------
 
 /** Until data/teams.json has enough drivers for a full field, stand-ins fill it up. */
 const drivers: DriverDef[] = [...DRIVERS];
-for (let i = 0; drivers.length < 72; i++) drivers.push({ ...DRIVERS[i % DRIVERS.length], id: `stand-in-${i + 1}`, code: `S${String(i + 1).padStart(2, '0')}` });
+for (let i = 0; drivers.length < 108; i++) drivers.push({ ...DRIVERS[i % DRIVERS.length], id: `stand-in-${i + 1}`, code: `S${String(i + 1).padStart(2, '0')}` });
 const code = new Map(drivers.map((d) => [d.id, d.code]));
-const track = TRACKS[0];
+const season = createSeason({ seed: seasonSeed, teamId: null, drivers });
+check(JSON.stringify(season) === JSON.stringify(createSeason({ seed: seasonSeed, teamId: null, drivers })), 'the same seed gives two different seasons');
 const pool = new RacePool();
 const t0 = performance.now();
 let races = 0;
-const seeding = shuffled(drivers.map((d) => d.id), createRng(seedFrom(seasonSeed, 'draw'))).slice(0, 72);
-const ev: EventRecord = { id: 's1-e1', gridSlots: track.grid.slots, seeding, results: {} };
-const specOf = (race: RacePlan) => buildSpec(race, { seasonSeed, trackId: track.id, weather: 'dry', returnUrl: './', drivers });
-const st = await runEvent(ev, async (list) => {
-  const outcomes = await pool.run(list.map(specOf));
-  races += list.length;
-  return outcomes.map(({ results }, i) => {
-    const race = list[i];
-    const rows = rowsFromResults(race.grid!, results);
-    const timed = rows.filter((r) => !r.dnf);
-    check(timed.every((r, j) => j === 0 || timed[j - 1].time! <= r.time!), `${race.id}: finishers aren't in order of time with penalties`);
-    check(rows.every((r, j) => !r.dnf || j >= timed.length), `${race.id}: a retired car is ahead of a finisher`);
-    check(JSON.stringify(rowsFromResults(race.grid!, [...results].reverse())) === JSON.stringify(rows), `${race.id}: rows depend on the order of the results`);
-    return rows;
-  });
-});
-pool.close();
-checkEvent(ev, st);
-printEvent(trackName(track), st);
-console.log(`${races} races in ${((performance.now() - t0) / 1000).toFixed(0)} s.`);
+let dnfs = 0;
+let penalties = 0;
+
+async function realEvent(index: number): Promise<EventState> {
+  for (;;) {
+    const st = seasonState(season).events[index];
+    const stage = st.stages.find((s) => !s.done);
+    if (!stage) {
+      checkEvent(season.events[index], st);
+      return st;
+    }
+    const outcomes = await pool.run(stage.races.map((r) => specFor(season, r.id, './')));
+    outcomes.forEach((outcome, i) => {
+      const race = stage.races[i];
+      const rows = rowsFromResults(race.grid!, outcome.results);
+      const timed = rows.filter((r) => !r.dnf);
+      races++;
+      dnfs += rows.length - timed.length;
+      penalties += rows.filter((r) => r.penalty > 0).length;
+      check(timed.every((r, j) => j === 0 || timed[j - 1].time! <= r.time!), `${race.id}: finishers aren't in order of time with penalties`);
+      check(rows.every((r, j) => !r.dnf || j >= timed.length), `${race.id}: a retired car is ahead of a finisher`);
+      check(JSON.stringify(rowsFromResults(race.grid!, [...outcome.results].reverse())) === JSON.stringify(rows), `${race.id}: rows depend on the order of the results`);
+      applyOutcome(season, outcome);
+    });
+  }
+}
+
+const first = await realEvent(0);
+printEvent(`${eventName(season, 0)} (${season.calendar[0].weather})`, first);
 
 function printEvent(name: string, e: EventState) {
   const s = e.shape;
@@ -185,12 +292,25 @@ function printEvent(name: string, e: EventState) {
 
 // Skipping must match watching: the same spec with frames recorded, as the broadcast runs it.
 {
-  const race = st.stages[0].races[0];
+  const race = first.stages[0].races[0];
+  const spec = specFor(season, race.id, './');
   await initPhysics();
-  const watched = simulateRace(createSimContext(new Track(track)), setupFromSpec(JSON.parse(JSON.stringify(specOf(race)))), KNOBS);
+  const watched = simulateRace(createSimContext(new Track(trackDef(spec.trackId))), setupFromSpec(JSON.parse(JSON.stringify(spec))), KNOBS);
   check(JSON.stringify(rowsFromResults(race.grid!, watched.results)) === JSON.stringify(race.result), 'a skipped race and a watched race differ');
 }
 
+if (!quick) {
+  for (let i = 1; i < season.calendar.length; i++) await realEvent(i);
+  const st = seasonState(season);
+  check(st.current === null, 'the season did not finish');
+  checkStandings(season, st);
+  console.log(`\nSeason of ${season.calendar.length} events, seed ${seasonSeed}: ${races} races, ${dnfs} retirements, ${penalties} time penalties, ${((performance.now() - t0) / 1000).toFixed(0)} s.`);
+  console.log(`Calendar: ${season.calendar.map((c) => `${c.trackId} ${c.weather}`).join(', ')}`);
+  console.log('Drivers: ' + st.drivers.slice(0, 10).map((d) => `${code.get(d.id)} ${d.points}${d.wins ? ` (${d.wins}W)` : ''}`).join(', '));
+  console.log('Teams: ' + st.teams.slice(0, 5).map((t) => `${season.teams.find((x) => x.id === t.id)!.short} ${t.points}`).join(', '));
+}
+
+pool.close();
 if (failures.length) {
   console.error(`\nFAILED: ${failures.length} of ${checks} checks.`);
   for (const f of failures.slice(0, 20)) console.error(`  ${f}`);
