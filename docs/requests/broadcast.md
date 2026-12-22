@@ -12,7 +12,7 @@
 - **Need:** `TrackDef.cameras` is `unknown[]`. Please type it as `{ kind: 'corner' | 'jump' | 'joker' | 'start'; path: PathId; s: number; lateral: number; height: number; aim?: number }[]`, which is what Broadcast reads (see `docs/broadcast.md`, "Placing cameras by hand"). An empty list is fine: spots are generated from the track's shape. Only add entries where a generated spot looks wrong.
 - **Workaround meanwhile:** the same type is `CameraDef` in `src/broadcast/cameraSpots.ts`, and entries that don't fit it are skipped with a console warning.
 
-## Grid slots for 15 cars   (status: open)
+## Grid slots for 15 cars   (status: done in lane/world-grid-15)
 - **To:** World
 - **File(s):** `tracks/track-01.json`, `tracks/track-02.json`, new tracks, and the `slots` value in `scripts/trace-track-*.ts`
 - **Need:** heats will have 10 to 15 cars (Luke's new event format), but `grid.slots` is 12, so `simulateRace()` throws "no grid slot for car 12" with 13 or more. Please make it 15 on every track.

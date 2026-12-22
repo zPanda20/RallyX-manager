@@ -12,7 +12,7 @@
 - **Need:** `aiCalls()` always picks dry tyres. When weather reaches the sim, it needs the weather as an input, e.g. `aiCalls(driver, rng, weather = 'dry')`, or every AI driver will be on dry tyres in the wet.
 - **Workaround meanwhile:** none needed while every race runs dry. Series starts the player on dry tyres too (`callsFor()` in `src/series/season.ts`) and will switch that to suit the weather once the sim uses it.
 
-## 15 grid boxes on every track   (status: open)
+## 15 grid boxes on every track   (status: done in lane/world-grid-15)
 - **To:** World
 - **File(s):** `grid.slots` in `tracks/*.json` (12 now)
 - **Need:** Luke's new event format has heats of up to 15 cars, a 14-car Last Chance Qualifier and a 13-car final. `simulateRace()` throws for a car without a grid box. Setting `slots` to 15 on both tracks works in the sim: the back row still fits on the start spur (at 86 m of 125 m on track 1, and at 7 m of 203 m on track 2, so about 5 m from its start). 30 races per track ran without errors. With 15 cars there are about twice as many contacts as with 12 (12 per race against 7 on track 1, 15 against 8 on track 2), so `config/drama.json` may want another look. New tracks need 15 boxes too.
