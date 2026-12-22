@@ -70,7 +70,7 @@ export class EngineVoice {
   private pewSize = 0;
   private pewTop = 0;
   private pewRest = 0;
-  private pewPhase = 0;
+  private pewRough = 0.5;
   private subPhase = 0;
   private smooth = 0;
   private whistle = 0;
@@ -86,6 +86,7 @@ export class EngineVoice {
   private readonly raspF: Svf;
   private readonly intakeF: Svf;
   private readonly pewF: Svf;
+  private readonly pewLowF: Svf;
   private readonly chestF: Svf;
   private readonly toneF: Svf;
 
@@ -109,7 +110,8 @@ export class EngineVoice {
     this.bodyF = new Svf(sr, this.kind.body * tune, 0.9);
     this.raspF = new Svf(sr, this.kind.rasp * tune, 1.3);
     this.intakeF = new Svf(sr, 900, 1.1);
-    this.pewF = new Svf(sr, 1800, 3);
+    this.pewF = new Svf(sr, 1800, 1.5);
+    this.pewLowF = new Svf(sr, 760, 1.2);
     this.chestF = new Svf(sr, 165, 0.8);
     this.toneF = new Svf(sr, 2600, 0.6);
     this.phase = this.noise.unit();
@@ -140,7 +142,7 @@ export class EngineVoice {
       this.pewRest = 2;
       this.pewAt = 0;
       this.pewSize = 0.55 + 0.45 * this.spool;
-      this.pewTop = noise.range(2300, 2900);
+      this.pewTop = noise.range(1750, 2150);
     }
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 : 0.5)));
 
@@ -246,20 +248,27 @@ export class EngineVoice {
         y += (Math.sin(this.gearPhase) + 0.6 * Math.sin(this.shaftPhase) + 0.35 * Math.sin(2 * this.gearPhase)) * gearAmp;
       }
       if (this.pews > 0) {
-        // One pew: a quick slide down in pitch with a puff of air on it. Each is lower and softer.
+        // One pew: air chuffing back through the compressor wheel. All breath and no
+        // note, and it only sags a little in pitch: a clean slide sounds like a laser.
         const u = this.pewAt;
-        if ((i & 15) === 0) this.pewF.set((this.pewTop * Math.exp(-1.7 * u) + 260) * pitch, 2.5);
-        this.pewPhase += ((this.pewTop * Math.exp(-1.7 * u) + 260) * pitch) / sr;
-        if (this.pewPhase >= 1) this.pewPhase -= 1;
-        this.pewF.run(w);
-        const e = Math.min(1, u * 25) * (1 - u) ** 1.6 * this.pewSize;
-        y += (Math.sin(6.2831853 * this.pewPhase) * 0.5 + this.pewF.band * 1.3) * e;
+        if ((i & 15) === 0) {
+          const sag = this.pewTop * (1 - 0.3 * Math.sqrt(u)) * pitch;
+          this.pewF.set(sag, 1.5);
+          this.pewLowF.set(sag * 0.42, 1.2);
+        }
+        // Rough air: the noise itself flutters.
+        this.pewRough += (Math.abs(w) - this.pewRough) * 0.05;
+        const puff = w * (0.5 + this.pewRough);
+        this.pewF.run(puff);
+        this.pewLowF.run(puff);
+        const e = Math.min(1, u * 14) * Math.exp(-3.6 * u) * (1 - u) * this.pewSize;
+        y += (this.pewF.band * 3.4 + this.pewLowF.band * 3 + this.pewF.high * 0.2) * e;
         this.pewAt += 9 / sr;
         if (this.pewAt >= 1) {
           this.pewAt = 0;
           this.pews--;
           this.pewSize *= 0.86;
-          this.pewTop *= 0.9;
+          this.pewTop *= 0.95;
         }
       }
       out[i] += y;
