@@ -336,10 +336,11 @@ const scenery: TrackDef['scenery'] = [
   ...both('joker', 0, J, 'armco', { colours: ['#c4262b'] }),
   // --- The valley: the start straight between two stands, the paddock and the village
   { type: 'landmark', style: 'stand', ...front([12, 15], [142, 15]), tiers: 14, depth: 16 },
-  { type: 'landmark', style: 'bleachers', ...front([78, -14], [6, -14]), tiers: 8, depth: 8 },
+  { type: 'landmark', style: 'bleachers', ...front([48, -14], [4, -14]), tiers: 8, depth: 8 },
   { type: 'paddock', x0: -175, z0: 44, x1: -10, z1: 92 },
   { type: 'landmark', style: 'swiss-flags', ...front([-150, 30], [-20, 24]), depth: 1 },
-  { type: 'landmark', style: 'swiss-flags', ...front([-28, -262], [-100, -262]), depth: 1 },
+  // The row over the summit stands inside the loop, between the joker and the dirt.
+  { type: 'landmark', style: 'swiss-flags', ...front([-28, -254], [-92, -256]), depth: 1 },
   { type: 'landmark', style: 'screen', ...front([-14, -22], [-34, -22]), depth: 3 },
   { type: 'landmark', style: 'church', x: 214, z: 62, dirX: 1, dirZ: 0, length: 22, depth: 10 },
   chalet(186, 34, 0.1), chalet(208, 32, -0.1, 15), chalet(232, 34, 0.2), chalet(180, 72, 0.3, 14, 12), chalet(252, 58, -0.2), chalet(196, 100, 0.1, 16, 12), chalet(224, 98, -0.15), chalet(256, 92, 0.25, 14), chalet(162, 108, 0),

@@ -2116,11 +2116,11 @@
   {
    "type": "landmark",
    "style": "bleachers",
-   "x": 78,
+   "x": 48,
    "z": -14,
    "dirX": -1,
    "dirZ": 0,
-   "length": 72,
+   "length": 44,
    "tiers": 8,
    "depth": 8
   },
@@ -2145,10 +2145,10 @@
    "type": "landmark",
    "style": "swiss-flags",
    "x": -28,
-   "z": -262,
-   "dirX": -1,
-   "dirZ": 0,
-   "length": 72,
+   "z": -254,
+   "dirX": -0.9995,
+   "dirZ": -0.0312,
+   "length": 64.03,
    "depth": 1
   },
   {
