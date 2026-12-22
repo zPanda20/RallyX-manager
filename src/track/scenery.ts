@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -14,6 +14,13 @@
  *     "x0": .., "z0": .., "x1": .., "z1": .., "face"?: "north" | "south" }  boxes in the low-poly style
  *   { "type": "crowd", "path": "main", "from": 40, "to": 120, "side": "left", "depth": 12 }
  *                                                                     spectators standing on the bank beside a route
+ *   { "type": "landmark", "style": "old-pits" | "modern-pits" | "stand" | "chalet" | ..., "x": .., "z": ..,
+ *     "dirX": .., "dirZ": .., "length": 120, "depth"?: 10 }           a building at any angle (landmarks.ts)
+ *   { "type": "barrier", "path": "main", "from": 40, "to": 120, "side": "left",
+ *     "style": "tyres" | "concrete" | "pitwall" | "shared" | "none" }   replaces the default wall along that stretch
+ *   { "type": "kerb", "path": "main", "from": 40, "to": 120, "side": "left", "width": 1.5 }
+ *                                                                     painted kerb (red and yellow unless told otherwise)
+ *   { "type": "ground", "points": [[x, z], ...], "colour": "#5b5046" }  a patch of ground in its own colour
  */
 import type { PathId, TrackDef } from './trackTypes';
 
@@ -105,6 +112,28 @@ export const THEMES: Record<string, Theme> = {
     hills: 1.35,
     treeHeight: 1.6,
   },
+  // The Belgian Ardennes in spring: fresh green verges, golden-brown gravel,
+  // dark spruce mixed with pale broadleaf trees, wooded hills (track 4).
+  ardennes: {
+    sky: '#bccbd8',
+    bounce: '#6b7350',
+    dirt: '#b48a58',
+    dirtLine: '#8d6b45',
+    verge: '#93918a',
+    runoff: '#8d9474',
+    grassA: '#71875a',
+    grassB: '#687f52',
+    heather: '#74865a',
+    heatherDark: '#5f744c',
+    paddock: '#8c8b87',
+    trees: ['#2b4630', '#72854c', '#35522f', '#808f58', '#3f6035', '#28402c'],
+    roundTrees: 0.42,
+    treeDensity: 3.6,
+    scrub: ['#657a4a', '#6f8452', '#5a6e42', '#808c5c'],
+    farHills: ['#4f6a50', '#5b7556', '#46604a'],
+    hills: 1.2,
+    treeHeight: 1.45,
+  },
 };
 
 export interface Rect {
@@ -150,6 +179,58 @@ export interface CrowdBank {
   depth: number;
 }
 
+/** Where a landmark stands: one end of its front, and the way the front runs. Its depth goes to the right. */
+export interface Frame {
+  x: number;
+  z: number;
+  dirX: number;
+  dirZ: number;
+}
+
+export interface Landmark extends Frame {
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water';
+  length: number;
+  depth?: number;
+  /** Stands: rows of seats. */
+  tiers?: number;
+  /** Bridges: extra legs, metres along. */
+  legs?: number[];
+  /** Water: its course. */
+  points?: [number, number][];
+}
+
+/** A barrier beside a route, in place of the default wall there. */
+export interface Barrier {
+  path: PathId | string;
+  from: number;
+  to: number;
+  side: 'left' | 'right';
+  style: 'tyres' | 'concrete' | 'pitwall' | 'shared' | 'none';
+  /** Distance from the road's edge (m). */
+  gap?: number;
+  /** Tyres: colours of the blocks (default yellow, red), each `block` m long. */
+  colours?: string[];
+  block?: number;
+  /** Concrete: sponsor cloths on both faces. */
+  banners?: boolean;
+}
+
+export interface KerbRun {
+  path: PathId | string;
+  from: number;
+  to: number;
+  side: 'left' | 'right';
+  width: number;
+  colours?: string[];
+  /** Length of each stripe (m). */
+  stripe?: number;
+}
+
+export interface GroundPatch {
+  points: [number, number][];
+  colour: string;
+}
+
 export interface Scenery {
   theme: Theme;
   paddock: Rect | null;
@@ -158,6 +239,10 @@ export interface Scenery {
   crowds: CrowdBank[];
   circuits: Circuit[];
   buildings: Building[];
+  landmarks: Landmark[];
+  barriers: Barrier[];
+  kerbs: KerbRun[];
+  patches: GroundPatch[];
 }
 
 /** Half the width a circuit takes up, run-off included. */
@@ -167,6 +252,7 @@ export function readScenery(def: TrackDef): Scenery {
   const tags = def.scenery ?? [];
   const theme = tags.find((t) => t.type === 'theme') as { name?: string } | undefined;
   const paddock = tags.find((t) => t.type === 'paddock') as unknown as Rect | undefined;
+  const all = <T>(type: string) => tags.filter((t) => t.type === type) as unknown as T[];
   return {
     theme: THEMES[theme?.name ?? 'highland'] ?? THEMES.highland,
     paddock: paddock ? { x0: paddock.x0, z0: paddock.z0, x1: paddock.x1, z1: paddock.z1 } : null,
@@ -182,5 +268,9 @@ export function readScenery(def: TrackDef): Scenery {
     buildings: tags
       .filter((t) => t.type === 'building')
       .map((t) => ({ face: 'north', ...(t as object) }) as Building),
+    landmarks: all<Landmark>('landmark'),
+    barriers: all<Barrier>('barrier'),
+    kerbs: all<KerbRun>('kerb'),
+    patches: all<GroundPatch>('ground'),
   };
 }
