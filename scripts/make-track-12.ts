@@ -47,11 +47,19 @@ const HEIGHTS = (
   ] as [number, number, number][]
 ).map(([x, z, h]): [number, number, number] => [...at(x, z), h]);
 
+/** Low tide: how far the sea has drawn back from the beach road's old high-water line (m). Luke asked for it: the tides in Angola are strong. */
+const TIDE = 30;
 /** Low ground: the sand between the sea and the foot of the cliffs. */
-const BEACH: P[] = [[-60, -8], [8, -8], [58, -7], [90, -3], [84, 38], [88, 80], [110, 126], [112, 170], [112, 205], [100, 250], [82, 290], [84, 330], [92, 352], [80, 372], [56, 381], [8, 386], [-60, 386]].map(([x, z]) => at(x, z));
+const BEACH: P[] = [[-100, -8], [8, -8], [58, -7], [90, -3], [84, 38], [88, 80], [110, 126], [112, 170], [112, 205], [100, 250], [82, 290], [84, 330], [92, 352], [80, 372], [56, 381], [8, 386], [-100, 386]].map(([x, z]) => at(x, z));
 /** The shore, headland to headland, with the sand between. */
-const SAND: P[] = [[15, -14], [19, 40], [14, 130], [18, 220], [13, 310], [17, 390]].map(([x, z]) => at(x, z));
-const SHORE: P[] = [...([[-900, -2600], [-420, -1100], [-150, -430], [-60, -170], [-44, -90], [-38, -46], [-14, -24]] as P[]).map(([x, z]) => at(x, z)), ...SAND, ...([[-18, 402], [-44, 430], [-50, 520], [-110, 700], [-330, 1300], [-800, 2700]] as P[]).map(([x, z]) => at(x, z))];
+const SAND: P[] = [[15, -14], [21, 40], [12, 95], [16, 150], [10, 215], [18, 262], [12, 318], [17, 390]].map(([x, z]) => at(x - TIDE, z));
+const SHORE: P[] = [
+  ...([[-900, -2600], [-420, -1100], [-150, -430], [-60, -170], [-44, -90], [-38, -46], [-14, -24]] as P[]).map(([x, z]) => at(x - TIDE, z)),
+  ...SAND,
+  ...([[-18, 402], [-44, 430], [-50, 520], [-110, 700], [-330, 1300], [-800, 2700]] as P[]).map(([x, z]) => at(x - TIDE, z)),
+];
+/** Sand the tide has just left: dark and wet, from the water to a wavering line up the beach. */
+const WET: P[] = [...SAND.map(([x, z]): P => [x - 14, z]), ...[[4, 388], [0, 350], [7, 300], [1, 250], [6, 200], [-1, 150], [5, 100], [0, 50], [6, 10], [2, -10]].map(([x, z]) => at(x, z))];
 const SEA_LEVEL = -1.6;
 
 // --- Plan ---------------------------------------------------------------------------
@@ -104,7 +112,7 @@ const ground = new GroundFit(PLATEAU);
     routes.map(([line, heights]) => ({ i: nearest(line, [x, z]), line, heights })).map((n) => ({ d: dist(n.line[n.i], [x, z]), h: n.heights[n.i] })).reduce((a, b) => (b.d < a.d ? b : a));
   // The land: flat sand below, the plateau above, and a steep edge between them. The road's own valley opens out into both.
   const land: Sample[] = [];
-  const [x0, z0] = at(-66, -130);
+  const [x0, z0] = at(-102, -130);
   const [x1, z1] = at(400, 470);
   for (let x = x0; x <= x1; x += 9)
     for (let z = z0; z <= z1; z += 9) {
@@ -161,8 +169,9 @@ const scenery: TrackDef['scenery'] = [
   { type: 'clouds', count: 12 },
   {
     type: 'coast', shore: SHORE, seaward: [-1, 0], level: SEA_LEVEL, surf: SAND,
-    boats: [[-22, 95, 0.4], [-45, 160, 2.6], [-30, 235, 0.2], [-70, 300, 1.2], [-110, 60, 2.9], [-140, 210, 0.7]].map(([x, z, yaw]) => ({ x: at(x, z)[0], z: at(x, z)[1], yaw })),
+    boats: [[-22, 95, 0.4], [-45, 160, 2.6], [-30, 235, 0.2], [-70, 300, 1.2], [-110, 60, 2.9], [-140, 210, 0.7]].map(([x, z, yaw]) => ({ x: at(x - TIDE, z)[0], z: at(x, z)[1], yaw })),
   },
+  { type: 'ground', points: WET, colour: '#b99a6b' },
   { type: 'ground', points: BEACH, colour: '#e6cf9c' },
   // Luanda's towers across the bay to the north.
   {
@@ -199,7 +208,7 @@ const scenery: TrackDef['scenery'] = [
   barrier('main', T.t8 - 45, dirtTo, 'left', 'tyres', ANGOLA),
   barrier('joker', sJoker(249, 342) - 30, sJoker(193, 347) + 32, 'left', 'tyres', ANGOLA),
   // --- The beach
-  landmark('beach-boats', [[25, 60], [24, 82], [26, 122], [23, 171], [25, 180], [24, 236], [22, 285], [23, 318]]),
+  landmark('beach-boats', [[23, 60], [19, 82], [4, 122], [20, 171], [22, 180], [-5, 210], [21, 236], [2, 285], [20, 318]]),
   landmark('parasols', [[66, 90], [73, 100], [64, 112], [76, 122], [82, 136], [70, 142], [86, 158], [74, 166], [88, 178], [66, 186], [82, 198], [72, 212], [80, 226], [66, 238], [76, 250], [64, 264]]),
   { type: 'palms', points: spots([[62, 60], [70, 72], [64, 78], [92, 146], [94, 168], [92, 190], [88, 214], [84, 240], [68, 276], [62, 290], [70, 300], [60, 312], [64, 322], [78, 318]]) },
   { type: 'landmark', style: 'angola-flags', ...front([56, 270], [56, 110]), depth: 1 },

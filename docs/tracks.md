@@ -284,6 +284,7 @@ A custom circuit in the red dirt on the coast near Luanda. Luke mixed three conc
 - **Scenery:** the `luanda` theme (red earth, dry grass, flat-topped acacias).
   - **Race control** is a round building modelled on a Chokwe *jango*, the thatched meeting house, with *sona* line drawings on the wall and forecourt, concrete sun-shades like Luanda's modernist blocks, and a spire after the Agostinho Neto mausoleum.
   - Two stands along the outside of the start straight with baobabs behind them, and a very big baobab inside turn 1.
+  - The tide is out (Luke asked for that, since Angola's tides are strong): about 45 m of sand between the road and the sea, dark and wet near the water. `TIDE` in the script moves the waterline.
   - The beach has cliffs at both ends, surf, painted fishing boats, thatched parasols, palms and a crowd. Luanda's towers stand across the bay.
   - Tyre walls are in the flag's red, yellow and black.
 - **Lap times:** about 57 s in the race sim.
