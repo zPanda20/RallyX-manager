@@ -156,7 +156,7 @@ How the drawing was read:
 - **Joker:** round the outside of the dirt hairpin. Luke asked for it to be a bit longer than drawn, but still short. `JOKER_TURN` in the script sets it: it reaches about 8 m further up the hill, is 211 m long and replaces 154 m of the lap. It costs about 3.5 s in the race sim (2.8 s at the size drawn), the least after Spa.
 - **Surfaces:** 69% asphalt and 31% dirt, as drawn (the published split is 59/41).
 - **Elevation:** the front straight is on a level shelf and the dirt back straight lies about 8 m below it. The lap drops up to 8% after turn 1, and the dirt runs downhill from the hairpin to the back straight.
-  - **The jump:** a 0.6 m ridge on the dirt back straight at s = 785 m, in front of the white building. It isn't in the drawing (the real circuit has three).
+  - **The jump:** a 0.85 m ridge on the dirt back straight at s = 785 m, in front of the white building. Cars fly about 0.75 s. It isn't in the drawing (the real circuit has three).
 - **Scenery:** the `laurentian` theme (dark brown dirt, deep green grass, thick forest).
   - `forest` in the theme plants several times as many trees round the track as elsewhere, and covers the hills out to 1.4 km with big plain ones. The infield is kept open for the TV cameras, apart from one small wood.
   - The round tower stands by the start line at the end of the long covered stand. The blocky white building with red windows, and the flags of Canada and Quebec, stands along the back straight behind a row of tents.

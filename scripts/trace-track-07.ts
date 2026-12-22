@@ -277,7 +277,7 @@ const track: TrackDef = {
 {
   const s = sMain(262, 213);
   const p = mainPath.sample(s);
-  track.elevation.ridges = [{ x: round(p.x), z: round(p.z), dirX: round(p.tx, 3), dirZ: round(p.tz, 3), h: 0.6, up: 9, down: 20, halfWidth: 8.5, edge: 6 }];
+  track.elevation.ridges = [{ x: round(p.x), z: round(p.z), dirX: round(p.tx, 3), dirZ: round(p.tz, 3), h: 0.85, up: 9, down: 20, halfWidth: 8.5, edge: 6 }];
   track.jumps = [{ path: 'main', s, note: 'The back straight jump' }];
 }
 
