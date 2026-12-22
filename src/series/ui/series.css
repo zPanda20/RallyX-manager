@@ -83,6 +83,7 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 
 .calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 20px; max-width: 1320px; }
 .call-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 0 28px; }
+@media (min-width: 961px) { .calls > :only-child .call-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .call-card { border-top: 5px solid var(--team); padding: 18px 20px 20px; }
 .call-card header { display: flex; align-items: center; gap: 12px; }
 .call-card header h3 { font-size: 1.25rem; line-height: 1.2; }
