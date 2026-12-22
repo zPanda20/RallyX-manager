@@ -40,14 +40,6 @@ function run(season: SeasonRecord) {
   const clampEvent = (i: number) => Math.max(0, Math.min(season.events.length - 1, i));
   let shown = clampEvent(params.has('event') ? Number(params.get('event')) || 0 : (seasonState(season).current ?? season.events.length - 1));
 
-  const outcome = takeRaceOutcome();
-  if (outcome && applyOutcome(season, outcome)) {
-    save();
-    shown = findRace(season, outcome.specId)!.event;
-    view = { kind: 'result', raceId: outcome.specId };
-  }
-  render();
-
   function save() {
     try {
       writeSlot(slot, season);
@@ -65,6 +57,14 @@ function run(season: SeasonRecord) {
 
   const isMine = (race: RacePlan) => !!race.grid?.some((id) => mine.has(id));
   const openCalls = (race: RacePlan) => go({ kind: 'calls', raceId: race.id, calls: structuredClone(callsFor(season, race)) });
+
+  const outcome = takeRaceOutcome();
+  if (outcome && applyOutcome(season, outcome)) {
+    save();
+    shown = findRace(season, outcome.specId)!.event;
+    view = { kind: 'result', raceId: outcome.specId };
+  }
+  render();
 
   function start(race: RacePlan, how: 'watch' | 'skip') {
     if (isMine(race) && view.kind !== 'calls') return openCalls(race);
