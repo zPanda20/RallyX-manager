@@ -17,7 +17,7 @@
  *   { "type": "landmark", "style": "old-pits" | "modern-pits" | "stand" | "chalet" | ..., "x": .., "z": ..,
  *     "dirX": .., "dirZ": .., "length": 120, "depth"?: 10 }           a building at any angle (landmarks.ts)
  *   { "type": "barrier", "path": "main", "from": 40, "to": 120, "side": "left",
- *     "style": "tyres" | "concrete" | "pitwall" | "none" }              replaces the default wall along that stretch
+ *     "style": "tyres" | "concrete" | "pitwall" | "shared" | "none" }   replaces the default wall along that stretch
  *   { "type": "kerb", "path": "main", "from": 40, "to": 120, "side": "left", "width": 1.5 }
  *                                                                     painted kerb (red and yellow unless told otherwise)
  *   { "type": "ground", "points": [[x, z], ...], "colour": "#5b5046" }  a patch of ground in its own colour
@@ -205,7 +205,7 @@ export interface Barrier {
   from: number;
   to: number;
   side: 'left' | 'right';
-  style: 'tyres' | 'concrete' | 'pitwall' | 'none';
+  style: 'tyres' | 'concrete' | 'pitwall' | 'shared' | 'none';
   /** Distance from the road's edge (m). */
   gap?: number;
   /** Tyres: colours of the blocks (default yellow, red), each `block` m long. */

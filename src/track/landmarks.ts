@@ -380,8 +380,9 @@ const PAINT: Record<string, string> = { red: RED, yellow: YELLOW, black: '#26272
 /**
  * Barriers beside a route: `tyres` are painted tyre stacks two deep in long
  * blocks of colour, `concrete` is a white block wall (with sponsor cloths if
- * `banners`), `pitwall` is a wall with a green fence on top, and `none` just
- * leaves the default wall out.
+ * `banners`), `pitwall` is a wall with a green fence on top, `shared` is the one
+ * wall between two roads side by side (`gap` is half the room between them), its
+ * far end capped with a tyre stack, and `none` just leaves the default wall out.
  */
 function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkContext, add: (fb: FlatBuilder, name: string) => void) {
   const fb = new FlatBuilder();
@@ -410,6 +411,21 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
           stacks.push({ x: q[0], y: ctx.groundAt(q[0], q[1]), z: q[1], colour: c, front: row === 0 });
         }
       }
+      continue;
+    }
+    if (b.style === 'shared') {
+      const n = Math.max(1, Math.round((b.to - b.from) / 2));
+      const at = (i: number) => path.pointAt(b.from + ((b.to - b.from) * i) / n, lat);
+      for (let i = 0; i < n; i++) {
+        const [p, q] = [at(i), at(i + 1)];
+        const [yp, yq] = [ctx.groundAt(p[0], p[1]), ctx.groundAt(q[0], q[1])];
+        // A kerbed footing fills the gap between the roads; red and yellow, like the kerbs.
+        const paint = i % 2 ? RED : YELLOW;
+        fb.wall(p[0], p[1], yp, q[0], q[1], yq, 0.24, (b.gap ?? 1) * 2 + 0.2, paint, paint, 0.6);
+        fb.wall(p[0], p[1], yp, q[0], q[1], yq, 1.1, 0.5, i % 2 ? CONCRETE : '#c6c3bb', CONCRETE_TOP);
+      }
+      const e = at(n);
+      stacks.push({ x: e[0], y: ctx.groundAt(e[0], e[1]) + 0.2, z: e[1], colour: RED, front: true });
       continue;
     }
     let prev: [number, number] | null = null;

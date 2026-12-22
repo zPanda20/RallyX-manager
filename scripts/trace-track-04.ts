@@ -50,13 +50,40 @@ type P = [number, number];
 type W = [number, number] | [number, number, 1];
 
 // Main lap, in driving order from the timing line (down into Eau Rouge).
+// The top of the hill departs from the drawing (Luke): the climb and the way
+// back down run side by side with one wall between them, and the hairpin turns
+// tightly round the end of that wall. CLIMB is the way up; the hairpin and the
+// first part of the way down are laid out from it.
+const CLIMB: P[] = [[762, 590], [838, 511], [885, 448], [922, 385], [955, 318], [1000, 250], [1050, 200], [1105, 163], [1165, 136], [1222, 114]];
+/** Distance between the two centrelines (px): one road's width plus room for the wall (about 15.4 m). */
+const TWIN_PX = 58.5;
+const { TOP, besideClimb } = (() => {
+  const px = catmullRom(CLIMB, false, 2);
+  const dirAt = (i: number): P => {
+    const [a, b] = [px[Math.max(0, i - 6)], px[Math.min(px.length - 1, i + 6)]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  };
+  // Left of the climb is (dy, -dx).
+  const beside = (i: number, d: number): P => [px[i][0] + dirAt(i)[1] * d, px[i][1] - dirAt(i)[0] * d];
+  const end = px.length - 1;
+  const [cx, cy] = beside(end, TWIN_PX / 2);
+  const start = Math.atan2(px[end][1] - cy, px[end][0] - cx);
+  const out: W[] = [];
+  for (let k = 0; k <= 6; k++) out.push([cx + (Math.cos(start - (k * Math.PI) / 6) * TWIN_PX) / 2, cy + (Math.sin(start - (k * Math.PI) / 6) * TWIN_PX) / 2, 1]);
+  const from = px.reduce((best, q, i) => (Math.hypot(q[0] - 975, q[1] - 288) < Math.hypot(px[best][0] - 975, px[best][1] - 288) ? i : best), 0);
+  for (let i = end - 14; i >= from; i -= 14) out.push([...beside(i, TWIN_PX), 1]);
+  /** The place on the way down across the wall from a point on the climb. */
+  const besideClimb = (x: number, y: number): P => beside(px.reduce((best, q, i) => (Math.hypot(q[0] - x, q[1] - y) < Math.hypot(px[best][0] - x, px[best][1] - y) ? i : best), 0), TWIN_PX);
+  return { TOP: out, besideClimb };
+})();
 const MAIN: W[] = [
   [440, 664, 1], [465, 677], [495, 688], [530, 694], [575, 691], [630, 677], [688, 650],
   // Up the Raidillon.
-  [762, 590], [838, 511], [885, 448], [922, 385], [955, 318], [1000, 250], [1050, 200], [1105, 163], [1165, 138],
+  ...CLIMB.slice(0, -1).map((p): W => [...p, 1]),
   // The hairpin at the top of the hill (left), then back down beside the climb.
-  [1222, 108], [1250, 84], [1257, 56], [1243, 31], [1210, 26], [1150, 42], [1080, 75], [1010, 122], [950, 182], [900, 250],
-  [855, 300], [780, 358], [720, 405], [660, 452],
+  ...TOP,
+  [884, 297, 1], [836, 331, 1], [785, 365, 1], [725, 406, 1], [660, 452],
   // The joker carries straight on; the lap turns right into the outer loop.
   [620, 480, 1], [580, 492, 1], [540, 487], [505, 465], [482, 432], [460, 375], [432, 305], [395, 215], [365, 150], [330, 105], [300, 82],
   [250, 60], [200, 38], [150, 26], [105, 38], [70, 70], [40, 120], [25, 170], [35, 215], [67, 255], [100, 283, 1], [132, 315, 1],
@@ -194,10 +221,10 @@ const TARGETS: [number, number, number][] = [
   [330, 552, 2.9], [418, 650, 1.5], [500, 689, 0.4], [575, 691, 0], [640, 673, 0.6],
   // Up the Raidillon.
   [700, 641, 2.4], [762, 590, 6], [838, 511, 12.6], [885, 448, 17.6], [922, 385, 22.2], [955, 318, 26], [1000, 250, 29], [1050, 200, 31], [1105, 163, 32.4],
-  [1165, 138, 33.3], [1222, 108, 34], [1257, 56, 34.2], [1210, 26, 34],
-  // Down the other side of the median.
-  // Its heights follow the climb's across the slope, so neither road leans much.
-  [1150, 42, 33.4], [1080, 75, 32.4], [1010, 122, 31], [950, 182, 28.6], [900, 250, 25], [855, 300, 20.6], [780, 358, 13.4], [720, 405, 8.2], [660, 452, 4.2],
+  [1165, 136, 33.3], [1222, 114, 33.9], [1246, 80, 34],
+  // Down the other side of the wall, level with the climb beside it, then on down to the valley.
+  ...([[1165, 136, 33.2], [1105, 163, 32.3], [1050, 200, 30.8], [1000, 250, 28.6]] as [number, number, number][]).map(([x, y, h]): [number, number, number] => [...besideClimb(x, y), h]),
+  [922, 253, 26.2], [884, 297, 22.6], [836, 331, 18.8], [785, 365, 14.5], [725, 406, 9.6], [660, 452, 5],
   // The valley: the outer loop and the joker.
   [600, 490, 2.2], [540, 487, 1.9], [482, 432, 2], [432, 305, 2.6], [365, 150, 3.2], [250, 60, 3.6], [150, 26, 3.8], [40, 120, 4], [30, 200, 4], [90, 275, 4],
   [160, 346, 3.9], [234, 434, 3.5],
@@ -305,11 +332,20 @@ const frontUV = (u: number, v: number, length: number) => {
 };
 // The rest of the Formula 1 track: down from La Source onto the start straight, and on to Kemmel.
 const F1_LA_SOURCE = ([[520, 300], [490, 215], [430, 150], [350, 122], [230, 114], [110, 112], [20, 110], [-80, 108], [-190, 105], [-235, 99], [-260, 82], [-268, 58], [-262, 32], [-246, 12], [-222, 2], [-190, 0], [-150, 0], [-100, 0], [-50, 0], [0, 0]] as P[]).map(([u, v]) => uv(u, v));
-const F1_KEMMEL = pxPath([[1246, 99], [1300, 78], [1400, 45], [1520, 10], [1700, -45], [1900, -110], [2150, -190]]);
+const F1_KEMMEL = pxPath([[1240, 102], [1300, 78], [1400, 45], [1520, 10], [1700, -45], [1900, -110], [2150, -190]]);
 // The old pit lane, beside the straight, and its exit up the outside of the Raidillon.
 const PIT_LANE: P[] = [...([[-222, 12], [-205, 17], [-185, 18], [-100, 18], [0, 18], [70, 18], [98, 19], [118, 22]] as P[]).map(([u, v]) => uv(u, v)), ...pxPath([[570, 768], [655, 742], [738, 684], [803, 616], [850, 555], [882, 503]])];
 const f1 = new TrackPath({ closed: false, width: 14, points: F1_LA_SOURCE });
 const sF1 = (u: number) => Math.round(f1.project(...uv(u, 0)).s);
+
+// Where things are along the lap: the shared wall's foot, the start of the hairpin (the wall's end), where the
+// two roads part on the way down, and the joker split.
+const S_HAIRPIN = Math.round(mainPath.project(...at(TOP[0][0], TOP[0][1])).s * 10) / 10;
+const S_WALL = sMain(960, 309);
+const S_TWIN_END = Math.round(mainPath.project(...at(...besideClimb(975, 288)), 380, 60).s);
+const S_SPLIT = Math.round(mainPath.project(...at(680, 437), 460, 60).s);
+/** Clear width between the two roads, where the wall stands (m). */
+const SHARED_GAP = round(TWIN_PX * SCALE - MAIN_WIDTH);
 
 const scenery: TrackDef['scenery'] = [
   { type: 'theme', name: 'ardennes' },
@@ -336,22 +372,18 @@ const scenery: TrackDef['scenery'] = [
   // --- Eau Rouge and the Raidillon
   // Red and yellow kerbs: the left-hander at the bottom, the long right-hander up the hill, the left at the crest.
   { type: 'kerb', path: 'main', from: 16, to: 76, side: 'left', width: 2.2 },
-  { type: 'kerb', path: 'main', from: 56, to: 196, side: 'right', width: 1.7 },
-  { type: 'kerb', path: 'main', from: 96, to: 284, side: 'left', width: 1.7 },
-  { type: 'kerb', path: 'main', from: 232, to: 300, side: 'right', width: 1.7 },
-  { type: 'kerb', path: 'main', from: 284, to: 324, side: 'left', width: 0.8 },
-  { type: 'kerb', path: 'main', from: 402, to: 486, side: 'right', width: 1.7 },
+  { type: 'kerb', path: 'main', from: 56, to: S_WALL + 20, side: 'right', width: 1.7 },
+  { type: 'kerb', path: 'main', from: 96, to: S_WALL + 2, side: 'left', width: 1.7 },
+  { type: 'kerb', path: 'main', from: S_HAIRPIN - 40, to: S_HAIRPIN + 40, side: 'right', width: 1.7 },
+  { type: 'kerb', path: 'main', from: S_TWIN_END + 2, to: S_SPLIT, side: 'right', width: 1.7 },
   // Outside of the climb: concrete at the bottom, tyres round the top.
   { type: 'barrier', path: 'main', from: 0, to: 128, side: 'right', style: 'concrete', gap: 2.4, banners: true },
-  { type: 'barrier', path: 'main', from: 128, to: 270, side: 'right', style: 'tyres', gap: 2.6 },
-  { type: 'barrier', path: 'main', from: 270, to: 330, side: 'right', style: 'tyres', gap: 3.2 },
-  // The median between the climb and the way back down: tyres and sponsor cloths, open road above.
+  { type: 'barrier', path: 'main', from: 128, to: S_SPLIT + 8, side: 'right', style: 'tyres', gap: 2.6, block: 7 },
+  // Between the climb and the way back down: sponsor cloths, then black and yellow tyres, then the one wall both roads share to the hairpin.
   { type: 'barrier', path: 'main', from: 18, to: 96, side: 'left', style: 'concrete', gap: 2.6, banners: true },
-  { type: 'barrier', path: 'main', from: 96, to: 176, side: 'left', style: 'tyres', gap: 2.6, colours: ['black', 'black', 'yellow'], block: 5 },
-  { type: 'barrier', path: 'main', from: 176, to: 326, side: 'left', style: 'none' },
-  { type: 'barrier', path: 'main', from: 326, to: 440, side: 'left', style: 'none' },
-  // Outside of the way back down: tyres in long red and yellow blocks.
-  { type: 'barrier', path: 'main', from: 330, to: 492, side: 'right', style: 'tyres', gap: 2.6, block: 9 },
+  { type: 'barrier', path: 'main', from: 96, to: S_WALL, side: 'left', style: 'tyres', gap: 2.6, colours: ['black', 'black', 'yellow'], block: 5 },
+  { type: 'barrier', path: 'main', from: S_WALL, to: S_HAIRPIN, side: 'left', style: 'shared', gap: SHARED_GAP / 2 },
+  { type: 'barrier', path: 'main', from: S_HAIRPIN, to: S_TWIN_END + 25, side: 'left', style: 'none' },
   // The grass between the pit exit and the track, and the bare plot in the middle of the valley.
   { type: 'ground', points: pxPath([[420, 706], [500, 734], [575, 734], [660, 704], [740, 640], [790, 600], [770, 640], [700, 700], [600, 748], [500, 750]]), colour: '#76964f' },
   { type: 'ground', points: pxPath([[520, 636], [600, 642], [690, 606], [770, 532], [812, 470], [765, 440], [690, 494], [560, 596]]), colour: '#5e5349' },
@@ -360,9 +392,9 @@ const scenery: TrackDef['scenery'] = [
   // The big stand over the joker and the outer loop.
   { type: 'landmark', style: 'stand', ...frontPx([497, 275], [329, -9]), depth: 24, tiers: 19 },
   // The stand at the top of the hill, by the hairpin.
-  { type: 'landmark', style: 'stand', ...frontPx([1178, -26], [968, 82]), depth: 18, tiers: 13 },
-  { type: 'crowd', path: 'main', from: 408, to: 470, side: 'right', depth: 12 },
-  { type: 'crowd', path: 'main', from: 176, to: 262, side: 'right', depth: 9 },
+  { type: 'landmark', style: 'stand', ...frontPx([1195, 2], [985, 110]), depth: 18, tiers: 13 },
+  { type: 'crowd', path: 'main', from: S_TWIN_END + 14, to: S_SPLIT - 6, side: 'right', depth: 12 },
+  { type: 'crowd', path: 'main', from: S_WALL + 5, to: S_HAIRPIN - 8, side: 'right', depth: 9 },
   { type: 'crowd', path: 'main', from: 640, to: 730, side: 'right', depth: 8 },
 ];
 
