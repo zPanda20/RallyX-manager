@@ -103,7 +103,7 @@ The full TV director, replays and polished overlays come in milestone 4.
 
 ## Entertainment numbers
 
-`npm run drama` simulates 1,000 seeded 5-lap races on each track, spread over worker threads (about 3.5 minutes for both tracks on 8 cores), and checks each track against the targets in `config/drama.json`. The knobs are shared by every track. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--track track-02` for one track, `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race.
+`npm run drama` simulates 1,000 seeded 5-lap races on each track, spread over worker threads (about 7 minutes for all three tracks on 8 cores), and checks each track against the targets in `config/drama.json`. The knobs are shared by every track. Options: `npm run drama -- 200 6` for 200 races of 6 laps, `--track track-02` for one track, `--set spinChance=0.4` to try a knob without editing the file, and `--json` for the raw numbers per race.
 
 **Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
 
@@ -144,5 +144,26 @@ Track 2 (Vall d'Or), with the same knobs and no extra tuning, gave:
 | Bad landings per race | 1.3 | (not set) |
 
 Track 2 has more passing (longer lap, more corners, a long start run that funnels the field) and slightly wider winning margins.
+
+Track 3 (Hell-Lanke), same knobs, with the 108-driver field:
+
+| Measure | Result | Target |
+|---|---|---|
+| Overtakes per race (after the start) | 3.3 | 3–8 |
+| Races with a lead change | 76% (1.9 per race, 1.2 through the joker) | ≥ 40% |
+| Races with a notable incident | 88% | ≥ 70% |
+| Wins by under 1.5 s | 57% (mean 1.57 s, median 1.30 s) | about 50% |
+| Places changed at the start | 5.8 | (not set) |
+| Decided on the last lap | 50% | (not set) |
+| Joker decided the winner | 56% | (not set) |
+| Winner from pole | 45% (front row 82%) | (not set) |
+| Contacts per race | 4.4 (1.6 hard) | (not set) |
+| Spins per race | 0.54 | (not set) |
+
+With the same field, tracks 1 and 2 still meet every target (track 1: 4.7 overtakes, 73% lead changes, 96% incidents, 48% under 1.5 s; track 2: 6.9, 70%, 96%, 40%).
+
+Hell-Lanke has fewer corners the sim counts (turns 5 and 6 run together as one long right-hander) and no jump, so fewer mistakes and passes; the joker does more of the work. At the drawing's width of 14 m it gave 2.7 overtakes per race; at 16 m it meets every target.
+
+**Jams.** Where the joker leaves the lap at a shallow angle (track 3, before turn 1), a car turning into the joker could wedge against cars staying on the lap: each is held inside its own road's edges, so neither can move and they stayed locked for good (seed 7 lost three cars 90 s). Now a car that sits nearly stopped while trying to drive for 1.5 s passes through other cars for the next 1.5 s and drives free. Tracks 1 and 2 hardly changed with it (their numbers above moved by a point at most).
 
 What changed in tuning: spins came down (`spinChance` 0.5 → 0.3, `mistakeSpinShare` 0.12 → 0.06), along with mistakes (`mistakeRate` 0.012 → 0.009) and bad landings (`badLandingChance` 0.08 → 0.04). Each spin costs about 1.4 places, so spins were the biggest source of passes. Pole now wins 38% of the time, down from 75% in milestone 2.

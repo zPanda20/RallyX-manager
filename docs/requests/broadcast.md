@@ -6,7 +6,7 @@
 - **Need:** `docs/CONTRACTS.md` says results come "in entry order, as the sim returns it", but `simulateRace()` returns them in finishing order. Either is fine, but the text should match. Suggested: keep the sim as it is and reword the contract to "`RaceOutcome.results` is in entry order; `RaceTimeline.results` is in finishing order".
 - **Workaround meanwhile:** Broadcast sorts the results into entry order before `finishRace()`, as `RaceOutcome` promises. Code that calls `simulateRace()` itself should look results up by `car`, not by index.
 
-## Trackside cameras in track files   (status: open)
+## Trackside cameras in track files   (status: done in lane/world-track-3: `CameraDef` in `src/track/trackTypes.ts`, every track's list empty)
 - **To:** World
 - **File(s):** `src/track/trackTypes.ts`, optionally `tracks/*.json`
 - **Need:** `TrackDef.cameras` is `unknown[]`. Please type it as `{ kind: 'corner' | 'jump' | 'joker' | 'start'; path: PathId; s: number; lateral: number; height: number; aim?: number }[]`, which is what Broadcast reads (see `docs/broadcast.md`, "Placing cameras by hand"). An empty list is fine: spots are generated from the track's shape. Only add entries where a generated spot looks wrong.
