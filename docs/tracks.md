@@ -21,6 +21,7 @@ which has no three.js in it.
 | `width` | Road width per route (m). |
 | `surfaces.main` | `{from, to, type}` runs by distance along the lap (`asphalt` or `dirt`). Anything not listed is asphalt. |
 | `elevation` | `plane` (tilt), `bumps` (Gaussian hills and hollows), `ridges` (jumps) and `banks` (banked corners). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
+| `elevation.profiles` | Optional: road heights (m) along each route, evenly spaced from start to end. The ground on and beside the roads follows them, level from side to side, and runs smoothly from one road to the next where they are stacked on a slope (`src/track/roadProfile.ts`). Ridges and banks are added on top. |
 | `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
 | `elevation.banks` | A banked corner: around the centre `x, z` the ground rises `slope` m per metre outwards from the circle of radius `r` (the corner's centreline), so the centreline keeps its height and the outside edge is higher. Full slope within `halfWidth` of that circle, fading out over `edge`; only between the angles `a0` and `a1` (radians, `atan2(z − cz, x − cx)`, going from `a0` towards increasing angle), easing in and out over `fade` radians. Height only: the sim's pace doesn't change, but the cars roll with the banking. |
 | `jumps` | `{path, s, note}` for each jump: where it is along a route. The sim only checks for take-off near these, and the TV director will use them in milestone 4. |
@@ -255,10 +256,10 @@ A custom alpine circuit, and the first track that isn't a real place. Luke chose
 - **Size:** the lap is 1283 m, the road 14 m wide and the joker 11 m.
 - **Start:** the grid is on the stub at the bottom left, facing right, and the lap runs anticlockwise. The timing line is just past the merge.
 - **The lap:** the start straight in the valley, five hairpins up the pass, the top straight on dirt with the jump, left, and the banked chute back down to the valley.
-- **Joker:** it leaves the top straight before the jump, climbs over the summit on asphalt and drops into the top of the chute, so a joker lap misses the jump. It is 243 m long and replaces 190 m of the lap. It costs about 3.5 s.
-- **Surfaces:** 64% asphalt and 36% dirt.
-- **Elevation:** 61 m on the lap, the most of any track (Serra Alta has 42 m), and the joker's summit is about 6 m higher still. The steepest road is about 24%, down the chute.
-  - Heights are fitted with smooth bumps, broad ones for the mountainside and small ones for the roads, with level shoulders so the hairpin legs aren't off camber.
+- **Joker:** it leaves the top straight before the jump, climbs over the summit and drops into the top of the chute, so a joker lap misses the jump. It is 243 m long and replaces 190 m of the lap. It costs about 4 s.
+- **Surfaces:** 64% asphalt and 36% dirt. The joker is asphalt, apart from its two ends where it lies on the lap, which are dirt like the lap (Luke asked for that).
+- **Elevation:** 61 m on the lap, the most of any track (Serra Alta has 42 m), and the joker's summit is about 6 m higher still. The steepest road is about 25%, down the chute.
+  - Smooth bumps make the mountainside. The roads follow their own heights (`elevation.profiles`), so they are flat from side to side (Luke asked for that on the hairpins).
   - The chute's four bends are banked 20% (11°).
   - **The jump:** a 0.8 m ridge on the top straight at s = 830 m. Cars fly about 1 s.
 - **Scenery:** the `alpine` theme (green meadows, dark spruce, snow lying above the summit).

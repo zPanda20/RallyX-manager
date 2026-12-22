@@ -9,7 +9,8 @@
  *
  * There is no drawing to trace. Each route is a list of corners in metres,
  * [x, z, radius], joined by straights and rounded off with arcs. Heights are set
- * at points along the lap and fitted with smooth bumps, like tracks 3 and 4.
+ * at points along the lap. Smooth bumps make the mountainside, and the roads follow
+ * their own height profiles, so they are flat from side to side.
  */
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -49,7 +50,7 @@ const START: P[] = [[-165, 14], [-8, 0]];
 /** Road heights (m) at places round the lap. */
 const HEIGHTS: [number, number, number][] = [
   [0, 0, 1], [60, 0, 2], [120, 0, 5], [168, -8, 9], [46, -46, 20], [168, -92, 33], [46, -138, 46], [160, -184, 58], [85, -235, 62], [-45, -240, 61], [-95, -238, 59],
-  [-70, -178, 48], [-110, -145, 38], [-77, -103, 27], [-114, -66, 16], [-100, -15, 4], [-75, 0, 1.5],
+  [-70, -178, 48], [-110, -145, 38], [-77, -103, 26], [-114, -66, 14.5], [-100, -15, 2], [-75, 0, 1],
 ];
 
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -173,19 +174,22 @@ const mainHeight = (() => {
   });
   return smoothed(raw, 11, true);
 })();
-/** The joker climbs to the summit and drops again; beside the lap it lies level with it. */
+/** Heights of another route, brought level with the lap where the two run side by side. */
+const besideLap = (line: P[], heights: number[]) =>
+  heights.map((h, i) => {
+    const near = nearest(mainLine, line[i]);
+    const w = clamp((dist(mainLine[near], line[i]) - 9) / 12);
+    return mainHeight[near] * (1 - w) + h * w;
+  });
+/** The joker climbs to the summit and drops again. */
 const jokerHeight = (() => {
   const top = Math.round(jokerLine.length * 0.45);
   const h0 = mainHeight[nearest(mainLine, jokerLine[0])];
   const h1 = mainHeight[nearest(mainLine, jokerLine[jokerLine.length - 1])];
   const raw = smoothed(jokerLine.map((_, i) => (i < top ? h0 + ((SUMMIT - h0) * i) / top : SUMMIT + ((h1 - SUMMIT) * (i - top)) / (jokerLine.length - 1 - top))), 8, false);
-  return raw.map((h, i) => {
-    const near = nearest(mainLine, jokerLine[i]);
-    const w = clamp((dist(mainLine[near], jokerLine[i]) - 9) / 12);
-    return mainHeight[near] * (1 - w) + h * w;
-  });
+  return besideLap(jokerLine, raw);
 })();
-const startHeight = startLine.map((_, i) => (mainHeight[nearest(mainLine, startLine[startLine.length - 1])] * i) / (startLine.length - 1));
+const startHeight = smoothed(besideLap(startLine, startLine.map(() => 0.8)), 6, false);
 
 /** Solve A x = b (symmetric, positive definite) by elimination. */
 function solve(A: number[][], b: number[]): number[] {
@@ -224,11 +228,11 @@ const fitted = (x: number, z: number) => {
   return h;
 };
 /** Add a lattice of bumps that brings the ground closer to the samples (a regularised least squares fit). */
-function fitBumps(samples: Sample[], spacing: number, r: number, damping: number, near: (x: number, z: number) => boolean) {
+function fitBumps(samples: Sample[], spacing: number, r: number, damping: number) {
   const xs = samples.map((s) => s.x);
   const zs = samples.map((s) => s.z);
   const centres: P[] = [];
-  for (let x = Math.min(...xs) - spacing; x <= Math.max(...xs) + spacing; x += spacing) for (let z = Math.min(...zs) - spacing; z <= Math.max(...zs) + spacing; z += spacing) if (near(x, z)) centres.push([round(x, 1), round(z, 1)]);
+  for (let x = Math.min(...xs) - spacing; x <= Math.max(...xs) + spacing; x += spacing) for (let z = Math.min(...zs) - spacing; z <= Math.max(...zs) + spacing; z += spacing) centres.push([round(x, 1), round(z, 1)]);
   const n = centres.length;
   const A = centres.map((_, i) => centres.map((__, j) => (i === j ? damping : 0)));
   const b = new Array<number>(n).fill(0);
@@ -247,25 +251,23 @@ function fitBumps(samples: Sample[], spacing: number, r: number, damping: number
   solve(A, b).forEach((h, i) => Math.abs(h) > 0.02 && bumps.push({ x: centres[i][0], z: centres[i][1], r, h: round(h, 3) }));
 }
 {
-  // The roads, with level shoulders so a road is flat across.
+  // The hillside passes close to the roads; the road profiles below do the rest.
   const road: Sample[] = [];
-  const routes: [P[], number[], boolean][] = [[mainLine, mainHeight, true], [jokerLine, jokerHeight, false], [startLine, startHeight, false]];
-  for (const [line, heights, closed] of routes) {
-    for (let i = 0; i < line.length; i += 3) {
-      const a = line[closed ? (i + line.length - 1) % line.length : Math.max(0, i - 1)];
-      const b = line[closed ? (i + 1) % line.length : Math.min(line.length - 1, i + 1)];
-      const [tx, tz] = unit(a, b);
-      for (const [off, w] of [[0, 4], [6, 2], [-6, 2]]) road.push({ x: line[i][0] - tz * off, z: line[i][1] + tx * off, h: heights[i], w });
-    }
-  }
+  for (const [line, heights] of [[mainLine, mainHeight], [jokerLine, jokerHeight], [startLine, startHeight]] as [P[], number[]][])
+    for (let i = 0; i < line.length; i += 3) road.push({ x: line[i][0], z: line[i][1], h: heights[i], w: 2 });
   // The mountain around them: a level valley floor to the south, then one long slope that goes on up behind the summit.
   const slope = (z: number) => (z > 5 ? 0 : z > -245 ? ((5 - z) / 250) * 61 : 61 + (-245 - z) * 0.2);
   const land: Sample[] = [];
   const clear = (x: number, z: number) => Math.min(...[mainLine, jokerLine, startLine].map((l) => dist(l[nearest(l, [x, z])], [x, z])));
   for (let x = -330; x <= 370; x += 35) for (let z = -400; z <= 190; z += 35) if (clear(x, z) > 30) land.push({ x, z, h: slope(z), w: 1 });
-  fitBumps([...land, ...road], 70, 85, 0.3, () => true);
-  fitBumps(road, 16, 20, 0.05, (x, z) => clear(x, z) < 22);
+  fitBumps([...land, ...road], 70, 85, 0.3);
 }
+/** Road heights every 4 m or so, for roads that are flat from side to side. */
+const profile = (heights: number[], closed: boolean) => {
+  const n = Math.round(heights.length / 4);
+  return Array.from({ length: closed ? n : n + 1 }, (_, i) => round(heights[Math.min(heights.length - 1, Math.round((i * (closed ? heights.length : heights.length - 1)) / n))]));
+};
+const profiles = { main: profile(mainHeight, true), joker: profile(jokerHeight, false), start: profile(startHeight, false) };
 /** The chute's four bends are banked 20% (11 degrees). */
 const banks: BankDef[] = CHUTE.map((i) => {
   const arc = arcOf(MAIN[i - 1], MAIN[i], MAIN[i + 1]);
@@ -287,6 +289,21 @@ const surfaces: SurfaceRun[] = [
   { from: dirtFrom, to: dirtTo, type: 'dirt' },
   { from: dirtTo, to: round(mainPath.length), type: 'asphalt' },
 ];
+
+// Where the joker lies on the lap, at both ends, it is dirt like the lap; the summit road between them is asphalt.
+const jokerSurfaces: SurfaceRun[] = (() => {
+  /** Still touching the lap's road at this point of the joker? */
+  const onLap = (s: number) => mainPath.project(...jokerPath.pointAt(s)).dist < (MAIN_WIDTH + JOKER_WIDTH) / 2;
+  let from = 0;
+  while (onLap(from)) from++;
+  let to = J;
+  while (onLap(to)) to--;
+  return [
+    { from: 0, to: from, type: 'dirt' },
+    { from, to, type: 'asphalt' },
+    { from: to, to: round(jokerPath.length), type: 'dirt' },
+  ];
+})();
 
 // --- Scenery ------------------------------------------------------------------------------
 type Side = 'left' | 'right';
@@ -351,8 +368,8 @@ const track: TrackDef = {
     joker: { closed: false, width: JOKER_WIDTH, points: control(jokerLine, false), from: { path: 'main' }, to: { path: 'main' } },
     start: { closed: false, width: 14, points: control(startLine, false), to: { path: 'main' } },
   },
-  surfaces: { main: surfaces, joker: [{ from: 0, to: round(jokerPath.length), type: 'asphalt' }], start: [{ from: 0, to: round(startPath.length), type: 'asphalt' }] },
-  elevation: { plane, bumps, ridges: [jump.ridge], banks },
+  surfaces: { main: surfaces, joker: jokerSurfaces, start: [{ from: 0, to: round(startPath.length), type: 'asphalt' }] },
+  elevation: { plane, bumps, profiles, ridges: [jump.ridge], banks },
   startLine: { path: 'main', s: 0 },
   grid: { path: 'start', frontRowGap: 50, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'left', slots: 15 },
   jumps: [{ path: 'main', s: jump.s, note: 'The jump on the top straight' }],
@@ -361,6 +378,5 @@ const track: TrackDef = {
 };
 writeFileSync(OUT, JSON.stringify(track, null, 1).replace(/\[\n\s+(-?[\d.]+),\n\s+(-?[\d.]+)\n\s+\]/g, '[$1, $2]') + '\n');
 
-const off = Math.max(...mainLine.map((p, i) => Math.abs(fitted(...p) - mainHeight[i])));
-console.log(`main ${L} m, ${(((dirtTo - dirtFrom) / mainPath.length) * 100).toFixed(0)}% dirt, joker ${J} m, ${bumps.length} bumps, road at most ${off.toFixed(2)} m off its planned height`);
+console.log(`main ${L} m, ${(((dirtTo - dirtFrom) / mainPath.length) * 100).toFixed(0)}% dirt, joker ${J} m, ${bumps.length} bumps, joker asphalt from ${jokerSurfaces[1].from} to ${jokerSurfaces[1].to} m`);
 console.log('hairpins', HAIRPINS.map(([s]) => s), 'jump', jump.s, 'chute', chuteFrom, '-', dirtTo);

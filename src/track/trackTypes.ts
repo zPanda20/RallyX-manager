@@ -39,6 +39,11 @@ export interface ElevationDef {
   plane: { h0: number; dhdx: number; dhdz: number };
   /** Smooth bumps (h > 0) or hollows (h < 0): h * exp(-(d / r)^2). */
   bumps: { x: number; z: number; r: number; h: number }[];
+  /**
+   * Road heights (m) along each route, evenly spaced from its start to its end (round to its start again on a
+   * closed one). The ground follows them on and beside the road, level from side to side (roadProfile.ts).
+   */
+  profiles?: Partial<Record<PathId, number[]>>;
   /** Jumps: a ridge across the road. */
   ridges?: RidgeDef[];
   /** Banked corners: the road tilts up towards the outside. */
