@@ -20,8 +20,8 @@ function render() {
   menu.replaceChildren(
     ...(last ? [link('Continue', describe(last), `./season.html?slot=${last.slot}`, 'main')] : []),
     link('New season', 'Pick a team and race for the title', './new-season.html', last ? '' : 'main'),
-    link('Spectator', 'Watch a quick race', './race.html'),
-    link('Credits', 'Who made what', '#credits'));
+    link('Spectator', 'Watch a race, an event or a whole season', './spectator.html'),
+    link('Credits', 'Who made what', './credits.html'));
   const used = slots.filter((s) => s.status !== 'empty');
   if (used.length) saves.replaceChildren(h('h2', {}, 'Saved seasons'), ...used.map(row));
   else if (slots.length) saves.replaceChildren();
