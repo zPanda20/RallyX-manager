@@ -11,7 +11,8 @@
     "template": "tsx scripts/make-template.ts",
     "test-livery": "tsx scripts/make-test-livery.ts",
     "race": "tsx scripts/race.ts",
-    "drama": "tsx scripts/drama.ts"
+    "drama": "tsx scripts/drama.ts",
+    "series-check": "tsx scripts/series-check.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
