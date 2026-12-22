@@ -200,7 +200,7 @@ const track: TrackDef = {
   },
   startLine: { path: 'main', s: 0 },
   // The grid is at the left end of the bottom straight: front row 40 m from the end of the stub.
-  grid: { path: 'start', frontRowGap: round(startLen - 40), rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'left', slots: 12 },
+  grid: { path: 'start', frontRowGap: round(startLen - 40), rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'left', slots: 15 },
   jumps: [],
   cameras: [],
   scenery: [

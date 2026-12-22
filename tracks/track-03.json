@@ -1121,13 +1121,13 @@
  },
  "grid": {
   "path": "start",
-  "frontRowGap": 80.28,
+  "frontRowGap": 70.28,
   "rowSpacing": 7.5,
   "perRow": 3,
   "lateralSpacing": 4.4,
   "stagger": 1.5,
   "poleSide": "right",
-  "slots": 12
+  "slots": 15
  },
  "jumps": [],
  "cameras": [],

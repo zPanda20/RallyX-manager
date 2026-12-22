@@ -323,7 +323,7 @@ const track: TrackDef = {
   elevation: { plane, bumps, banks },
   startLine: { path: 'main', s: 0 },
   // The grid fills the straight by race control: back row near its start.
-  grid: { path: 'start', frontRowGap: round(startLen - 30), rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'right', slots: 12 },
+  grid: { path: 'start', frontRowGap: round(startLen - 40), rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'right', slots: 15 },
   jumps: [],
   cameras: [],
   scenery: [
