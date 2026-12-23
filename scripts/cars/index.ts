@@ -4,6 +4,7 @@ import { citroenVisa } from './citroen-visa';
 import { cupraIbiza } from './cupra-ibiza';
 import { dacia1300 } from './dacia-1300';
 import { fordRs200 } from './ford-rs200';
+import { hondaCivic } from './honda-civic';
 import { hyundaiPony } from './hyundai-pony';
 import { lanciaDelta } from './lancia-delta';
 import { mgMetro, wuling } from './mg-wuling';
@@ -11,6 +12,7 @@ import { peugeot205 } from './peugeot-205';
 import { alpineA290, renault5 } from './renault-alpine';
 import { subaruImpreza } from './subaru-impreza';
 import { toyotaCelica } from './toyota-celica';
+import { vwGolf } from './vw-golf';
 import type { CarNode } from '../lib/carBuilder';
 
 /** The game's own car models, by the id in data/cars.json. */
@@ -30,4 +32,6 @@ export const CARS: Record<string, () => CarNode> = {
   'dacia-1300': dacia1300,
   'cupra-ibiza': cupraIbiza,
   'bmw-m3': bmwM3,
+  'vw-golf': vwGolf,
+  'honda-civic': hondaCivic,
 };
