@@ -27,6 +27,7 @@ export const CAR_MATERIALS: Record<string, CarMaterial> = {
   Tyre: { color: '#18181a', roughness: 0.92 },
   Rim: { color: '#f2f2f2', roughness: 0.3, metalness: 0.6 },
   Steel: { color: '#a9adb3', roughness: 0.35, metalness: 0.7 },
+  Gold: { color: '#c79a3b', roughness: 0.4, metalness: 0.5 },
   Accent: { color: '#d3161c', roughness: 0.45 },
   Headlight: { color: '#fff7df', roughness: 0.2, emissive: '#c4b796' },
   Taillight: { color: '#ff2b2b', roughness: 0.3, emissive: '#f31e1e' },
@@ -44,6 +45,10 @@ export type Facing = { from: P } | { dir: P };
 export class PartBuilder {
   /** Triangle corners by material, nine numbers per triangle. */
   readonly tris = new Map<string, number[]>();
+  /** The same corners, moved to where in the livery their paint comes from. */
+  readonly paint = new Map<string, number[]>();
+  /** Where in the livery a point of this car takes its paint from. */
+  fit: (p: P) => P = (p) => p;
 
   /** @param mirrored add every face again on the other side of the car */
   constructor(private readonly mirrored = false) {}
@@ -54,10 +59,18 @@ export class PartBuilder {
     const mid: P = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
     if (dot(n, 'dir' in facing ? facing.dir : sub(mid, facing.from)) < 0) [b, c] = [c, b];
     if (!CAR_MATERIALS[mat]) throw new Error(`no car material ${mat}`);
-    if (!this.tris.has(mat)) this.tris.set(mat, []);
-    const out = this.tris.get(mat)!;
-    out.push(...a, ...b, ...c);
-    if (this.mirrored) out.push(...mirror(a), ...mirror(c), ...mirror(b));
+    for (const [store, [p, q, r]] of [[this.tris, [a, b, c]], [this.paint, [a, b, c].map((v) => this.fit(v))]] as const) {
+      if (!store.has(mat)) store.set(mat, []);
+      const out = store.get(mat)!;
+      out.push(...p, ...q, ...r);
+      if (this.mirrored) out.push(...mirror(p), ...mirror(r), ...mirror(q));
+    }
+  }
+
+  /** Take in all of another part. */
+  add(other: PartBuilder) {
+    for (const [store, from] of [[this.tris, other.tris], [this.paint, other.paint]] as const)
+      for (const [mat, t] of from) store.set(mat, (store.get(mat) ?? []).concat(t));
   }
 
   /** A convex face with any number of corners, in order. */
@@ -137,6 +150,9 @@ export class PartBuilder {
   }
 }
 
+/** Materials that show the livery. */
+const PAINTED = new Set(['Paint', 'Paint2', 'Stripe']);
+
 export interface CarNode {
   name: string;
   part?: PartBuilder;
@@ -177,20 +193,24 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
       const seen = new Map<string, number>();
       const pos: number[] = [];
       const nor: number[] = [];
+      const liv: number[] = [];
+      const paint = part.paint.get(mat)!;
       const index: number[] = [];
       for (let i = 0; i < xyz.length; i += 9) {
         const [a, b, c] = [0, 3, 6].map((k): P => [xyz[i + k], xyz[i + k + 1], xyz[i + k + 2]]);
         const n = cross(sub(b, a), sub(c, a));
         const l = Math.sqrt(dot(n, n));
         const unit = n.map((v) => +(v / l).toFixed(4));
-        for (const p of [a, b, c]) {
+        for (const [k, p] of [a, b, c].entries()) {
           const q = p.map((v) => +v.toFixed(4));
-          const key = `${q}|${unit}`;
+          const l = paint.slice(i + k * 3, i + k * 3 + 3).map((v) => +v.toFixed(4));
+          const key = `${q}|${unit}|${l}`;
           let at = seen.get(key);
           if (at === undefined) {
             seen.set(key, (at = pos.length / 3));
             pos.push(...q);
             nor.push(...unit);
+            liv.push(...l);
           }
           index.push(at);
         }
@@ -203,7 +223,9 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
       accessors.push({ bufferView: push(new Float32Array(nor), 34962), componentType: 5126, count, type: 'VEC3' });
       accessors.push({ bufferView: push(new Uint16Array(index), 34963), componentType: 5123, count: index.length, type: 'SCALAR' });
       const at = accessors.length;
-      return { attributes: { POSITION: at - 3, NORMAL: at - 2 }, indices: at - 1, material: names.indexOf(mat) };
+      const painted = PAINTED.has(mat);
+      if (painted) accessors.push({ bufferView: push(new Float32Array(liv), 34962), componentType: 5126, count, type: 'VEC3' });
+      return { attributes: { POSITION: at - 3, NORMAL: at - 2, ...(painted && { _LIVERY: at }) }, indices: at - 1, material: names.indexOf(mat) };
     });
     meshes.push({ name, primitives });
     return meshes.length - 1;

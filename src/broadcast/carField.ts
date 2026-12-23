@@ -1,11 +1,11 @@
 /** The cars on screen: models, liveries, poses from the timeline, and their dust, smoke, sparks and splashes. */
 import * as THREE from 'three';
-import carUrl from '../../assets/cars/rally-car-01.glb?url';
-import { loadCarTemplate, type CarTemplate } from '../car/carModel';
+import { loadCar } from '../car/carModels';
 import { RaceCar } from '../car/raceCar';
 import { resolveLivery } from '../livery/liveries';
 import type { Effects } from '../render/effects';
 import { castShadows } from '../render/stage';
+import { carOf } from '../sim/cars';
 import { teamOf } from '../sim/field';
 import { sampleCar, type CarSample } from '../sim/timelineReader';
 import { FLAG, type Entry, type RaceTimeline, type Weather } from '../sim/types';
@@ -16,7 +16,6 @@ const WHEEL_RADIUS = 0.33;
 
 export class CarField {
   cars: RaceCar[] = [];
-  private template: CarTemplate | null = null;
   private readonly s = {} as CarSample;
   private readonly emitAcc = new Map<string, number>();
   private readonly rearL = new THREE.Vector3();
@@ -38,11 +37,11 @@ export class CarField {
 
   /** Swap the cars on track for this grid. */
   async setEntries(entries: Entry[]) {
-    this.template ??= await loadCarTemplate(carUrl);
     const next: RaceCar[] = [];
     for (const e of entries) {
-      const car = new RaceCar(this.template);
-      await car.applyLivery(resolveLivery({ liveryId: e.livery, driverId: e.driver.id, teamId: e.driver.team, teamColours: teamOf(e.driver)?.colours }));
+      const team = teamOf(e.driver);
+      const car = new RaceCar(await loadCar(carOf(team).id));
+      await car.applyLivery(resolveLivery({ liveryId: e.livery, driverId: e.driver.id, teamId: e.driver.team, teamColours: team?.colours }));
       car.setNumber(e.driver.number);
       castShadows(car.object);
       next.push(car);

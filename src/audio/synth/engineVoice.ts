@@ -7,6 +7,7 @@
 import { clamp, decay, Noise, soft, Svf } from './dsp';
 
 interface EngineKind {
+  name: string;
   /** When each cylinder fires, as a share of the two turns a cycle takes. */
   fires: number[];
   /** How strong each cylinder's pulse is at the tailpipe. */
@@ -17,19 +18,44 @@ interface EngineKind {
   /** Where the body of the sound and its rasp sit (Hz). */
   body: number;
   rasp: number;
-  /** A supercharger that pulls at low revs until the turbo takes over: how loud it whines. */
+  /** How loud its supercharger whines, for an engine that has one. */
   charger?: number;
+  /** How much turbo there is, 0..1: whistle, and the air on every lift. 1 if left out. */
+  turbo?: number;
+  /** How much longer than normal its turbo takes to wake up. */
+  lag?: number;
+  /** Revs against the other engines. */
+  revs?: number;
+  /** How loud the air going in is. */
+  intake?: number;
+  /** How many Hz more of the top end comes through. */
+  bright?: number;
+  /** Chance of a pop from each cylinder off the throttle. */
+  pops?: number;
 }
 
-/** The characters. Teams run the first two (see raceSound.ts); the Lancia's comes with its car. */
+/** One character for each make of car. */
 export const ENGINES: EngineKind[] = [
   // Straight five: the old Group B warble. Uneven cylinders put a growl under the note.
-  { fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
+  { name: 'straight-five', fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
   // Flat four with uneven pipes: an off-beat burble.
-  { fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
-  // Lancia: a twincharged straight four. Even and hard, with the supercharger's whine under the turbo.
-  { fires: [0, 0.25, 0.5, 0.75], amps: [1.1, 0.82, 1, 0.76], pipe: 7, manifold: 1.9, body: 455, rasp: 1220, charger: 0.26 },
+  { name: 'flat-four', fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
+  // A supercharged straight four, no turbo: even and hard, with a whine that rises with the revs.
+  { name: 'supercharged-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.1, 0.82, 1, 0.76], pipe: 7, manifold: 1.9, body: 455, rasp: 1220, charger: 0.26, turbo: 0 },
+  // A big turbo on a straight four: deep and lazy, then it all arrives at once.
+  { name: 'big-turbo-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.3, 0.55, 1.1, 0.6], pipe: 9.3, manifold: 2.6, body: 330, rasp: 900, lag: 2.2 },
+  // A straight four with no turbo that revs far higher than the rest, with its open throttles roaring.
+  { name: 'high-rev-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.05, 0.9, 1, 0.86], pipe: 5.9, manifold: 1.7, body: 540, rasp: 1450, turbo: 0, revs: 1.3, intake: 2.2, bright: 700 },
+  // A small turbo four: raspy, eager, and it pops on every lift.
+  { name: 'raspy-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.15, 0.6, 0.95, 0.72], pipe: 6.5, manifold: 1.9, body: 490, rasp: 1380, revs: 1.08, bright: 250, pops: 0.24 },
 ];
+
+/** The place of an engine in ENGINES. */
+export function engineIndex(name: string): number {
+  const i = ENGINES.findIndex((e) => e.name === name);
+  if (i < 0) throw new Error(`no engine called ${name}`);
+  return i;
+}
 
 /** Values the voice glides towards. */
 export interface EngineTarget {
@@ -142,33 +168,34 @@ export class EngineVoice {
     // Lifting off with the turbo spinning: the air has nowhere to go and barks back through it. Pew pew pew.
     // Not again straight away: a driver feathering the throttle in a slide would never stop.
     this.pewRest -= dt;
-    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5 && this.pews === 0 && this.pewRest <= 0) {
+    if (to.load < 0.25 && this.load > 0.25 && this.spool * (this.kind.turbo ?? 1) > 0.5 && this.pews === 0 && this.pewRest <= 0) {
       this.pews = 4 + Math.round(2 * noise.unit());
       this.pewRest = 2;
       this.pewAt = 0;
       this.pewSize = 0.55 + 0.45 * this.spool;
       this.pewTop = noise.range(1750, 2150);
     }
-    this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 : 0.5)));
+    this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (this.kind.lag ?? 1) : 0.5)));
 
     const running = to.ignition > 0.5;
     const off = this.load < 0.2 && this.rpm > 3800;
+    const pops = kind.pops ?? 0.1;
     const drive = 1.3 + 2.4 * this.load;
     const level = 0.42 + 0.58 * this.load;
     const rear = 0.5 + 0.5 * to.behind;
     const raspMix = (0.25 + 0.6 * this.load) * (0.7 + 0.6 * rear);
-    const cycle = 1 / (120 * sr);
+    const cycle = (kind.revs ?? 1) / (120 * sr);
     const whistleInc = ((3100 + 5600 * this.spool) * pitch * 2 * Math.PI) / sr;
-    const whistleAmp = 0.009 * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
+    const whistleAmp = 0.009 * (kind.turbo ?? 1) * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
     const gearInc = ((to.speed / (2 * Math.PI * 0.33)) * 41 * pitch * 2 * Math.PI) / sr;
     const shaftInc = ((this.rpm / 60) * 19 * pitch * 2 * Math.PI) / sr;
     const gearAmp = 0.005 * clamp(to.speed / 25, 0, 1) * (0.35 + 0.65 * this.load);
-    // Off the engine's own notes, or it would hide behind them. The turbo bypasses it on the way up, so it is back after every upshift.
+    // Off the engine's own notes, or it would hide behind them.
     const chargerInc = ((this.rpm / 60) * 11.3 * pitch * 2 * Math.PI) / sr;
-    const chargerAmp = (kind.charger ?? 0) * to.ignition * clamp(this.rpm / 3500, 0, 1) * (0.12 + 0.88 * this.load) * (1 - 0.75 * clamp((this.rpm - 5200) / 1400, 0, 1)) * (1.25 - 0.5 * rear);
+    const chargerAmp = (kind.charger ?? 0) * to.ignition * clamp(this.rpm / 3500, 0, 1) * (0.12 + 0.88 * this.load) * (1.25 - 0.5 * rear);
     this.intakeF.set(280 + this.rpm * 0.05, 1.1);
     // Opening the throttle opens the sound; it never gets shrill.
-    this.toneF.set(1700 + 1500 * this.load, 0.6);
+    this.toneF.set(1700 + (kind.bright ?? 0) + 1500 * this.load, 0.6);
 
     for (let i = 0; i < n; i++) {
       const u = i / n;
@@ -196,7 +223,7 @@ export class EngineVoice {
             this.bangNext ||= noise.unit() < 0.6;
           } else {
             let a = kind.amps[cyl] * (0.42 + 0.58 * load) * (1 + 0.07 * noise.next());
-            if (off && noise.unit() < 0.1) this.bangNext = true;
+            if (off && noise.unit() < pops) this.bangNext = true;
             if (this.bangNext) {
               // ...and goes off with a bang.
               this.bangNext = false;
@@ -244,7 +271,7 @@ export class EngineVoice {
 
       // Air going in, the turbo and the gears.
       this.intakeF.run(w * this.slow);
-      y += this.intakeF.band * 0.3 * load * (1.2 - 0.6 * rear);
+      y += this.intakeF.band * 0.3 * (kind.intake ?? 1) * load * (1.2 - 0.6 * rear);
       this.whistle += whistleInc;
       if (this.whistle > 6.2831853) this.whistle -= 6.2831853;
       y += Math.sin(this.whistle) * whistleAmp * (1 + 0.5 * w);

@@ -1,9 +1,9 @@
 /** A small turntable showing one car in its livery. */
 import * as THREE from 'three';
-import carUrl from '../../../assets/cars/rally-car-01.glb?url';
-import { loadCarTemplate } from '../../car/carModel';
+import { loadCar } from '../../car/carModels';
 import { RaceCar } from '../../car/raceCar';
 import { resolveLivery } from '../../livery/liveries';
+import { carOf } from '../../sim/cars';
 import type { DriverDef, TeamDef } from '../../sim/types';
 
 export interface CarView {
@@ -32,7 +32,6 @@ export async function createCarView(canvas: HTMLCanvasElement): Promise<CarView 
   camera.position.set(0, 2.2, 7.9);
   camera.lookAt(0, 0.6, 0);
 
-  const template = await loadCarTemplate(carUrl);
   const turntable = new THREE.Group();
   turntable.rotation.y = 0.75;
   scene.add(turntable);
@@ -57,7 +56,7 @@ export async function createCarView(canvas: HTMLCanvasElement): Promise<CarView 
   return {
     async show(driver, team) {
       const turn = ++wanted;
-      const next = new RaceCar(template);
+      const next = new RaceCar(await loadCar(carOf(team).id));
       await next.applyLivery(resolveLivery({ driverId: driver.id, teamId: team.id, teamColours: team.colours }));
       next.setNumber(driver.number);
       if (turn !== wanted) return next.dispose(); // another car was picked while this one loaded

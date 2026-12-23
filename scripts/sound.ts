@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clamp } from '../src/audio/synth/dsp';
+import { ENGINES } from '../src/audio/synth/engineVoice';
 import { RaceMixer } from '../src/audio/synth/mixer';
 import { C, CAR_STRIDE, MATERIALS, type MixerMessage } from '../src/audio/synth/protocol';
 import { measure, wav } from './lib/wav';
@@ -71,7 +72,7 @@ function run(t: number): CarValues {
   return { rpm: t < 9.4 ? 6200 - 1500 * (u % 1) : 4000, load: 0, gear, speed: clamp(38 - (t - up) * 11, 12, 38) };
 }
 
-['straight-five', 'flat-four', 'lancia-twincharged'].forEach((n, i) => render(`engine-${n}`, { seconds: 10, engines: [i], car: run }));
+ENGINES.forEach((e, i) => render(`engine-${e.name}`, { seconds: 10, engines: [i], car: run }));
 // On and off the throttle: what the turbo does on every lift.
 render('turbo', { seconds: 7, engines: [0], car: (t) => ({ rpm: t % 2.3 < 1.2 ? 4200 + 2100 * (t % 2.3) : 5600 - 1100 * ((t % 2.3) - 1.2), load: t % 2.3 < 1.2 ? 1 : 0, speed: 24 }) });
 for (const [m, name] of MATERIALS.entries()) {

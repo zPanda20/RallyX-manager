@@ -35,31 +35,21 @@ export function prepareCarTemplate(gltfScene: THREE.Object3D): CarTemplate {
   const extras = root.userData.plates as PlateExtras | undefined;
   // The game's own models say where their plates go; rally-car-01 has a baked-in board to find.
   const plates = extras ? readPlates(extras) : { doors: handleBakedDetails(body).boards };
-  fitLiveries(body, root.userData.liveryY as [number, number][] | undefined);
+  fitLiveries(body);
   root.updateMatrixWorld(true);
   return { root, plates };
 }
 
 /**
- * Liveries are painted for the shape of rally-car-01. A model with other
- * heights lists them ([its height, livery height], lowest first), and every
- * corner gets the place in the livery it takes its paint from.
+ * Liveries are painted for the shape of rally-car-01. The game's own models
+ * carry, for every corner, the place in the livery it takes its paint from.
  */
-function fitLiveries(body: THREE.Object3D, heights?: [number, number][]) {
+function fitLiveries(body: THREE.Object3D) {
   body.traverse((o) => {
     const { geometry } = o as THREE.Mesh;
-    if (!geometry) return;
-    const at = geometry.getAttribute('position').clone();
-    if (heights) for (let i = 0; i < at.count; i++) at.setY(i, liveryHeight(heights, at.getY(i)));
-    geometry.setAttribute('liveryPosition', at);
+    if (geometry) geometry.setAttribute('liveryPosition', geometry.getAttribute('_livery') ?? geometry.getAttribute('position'));
+    geometry?.deleteAttribute('_livery');
   });
-}
-
-function liveryHeight(heights: [number, number][], y: number): number {
-  let i = 1;
-  while (i < heights.length - 1 && y > heights[i][0]) i++;
-  const [[y0, l0], [y1, l1]] = [heights[i - 1], heights[i]];
-  return l0 + ((l1 - l0) * (y - y0)) / (y1 - y0);
 }
 
 function readPlates({ door, roof }: PlateExtras): PlateSpots {

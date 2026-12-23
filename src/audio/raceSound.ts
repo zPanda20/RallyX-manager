@@ -3,11 +3,14 @@
  * mixer needs: how every engine runs, what is under each car, and how loud,
  * how far left or right and how muffled it is from here. No browser code.
  */
+import { carOf } from '../sim/cars';
+import { teamOf } from '../sim/field';
 import { sampleCar, type CarSample } from '../sim/timelineReader';
 import { FLAG, type Entry, type RaceEvent, type RaceTimeline } from '../sim/types';
 import type { Track } from '../track/track';
 import { DriveTrace, type EngineState } from './driveTrace';
 import { Ground } from './ground';
+import { engineIndex } from './synth/engineVoice';
 import { C, CAR_STRIDE, type MixerMessage } from './synth/protocol';
 
 export interface Listener {
@@ -68,7 +71,7 @@ export class RaceSound {
   setRace(tl: RaceTimeline, entries: Entry[]) {
     this.tl = tl;
     this.drive = new DriveTrace(tl);
-    this.send({ type: 'grid', engines: entries.map((e) => engineOf(e.driver.team)) });
+    this.send({ type: 'grid', engines: entries.map((e) => engineIndex(carOf(teamOf(e.driver)).engine)) });
   }
 
   quiet() {
@@ -195,12 +198,4 @@ export class RaceSound {
     const pan = Math.max(-0.8, Math.min(0.8, (right * d) / (d + 5)));
     return { dx, dy, dz, gain, pan, cutoff: 15000 / (1 + heard / 90) };
   }
-}
-
-/** Every team has one kind of engine, the same one every race. */
-function engineOf(team: string): number {
-  let h = 7;
-  for (let i = 0; i < team.length; i++) h = (Math.imul(h, 31) + team.charCodeAt(i)) >>> 0;
-  // Three teams in four have the straight five, the rest the flat four.
-  return (h >>> 3) % 4 === 0 ? 1 : 0;
 }

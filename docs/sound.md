@@ -14,7 +14,18 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
 
 ## What you hear
 
-- **Engines** (`engineVoice.ts`): each cylinder sends a pulse down a ringing exhaust. On top: turbo whistle, a "pew pew pew" when the driver lifts, a little gear whine, bangs on upshifts and off the throttle, launch control on the grid. Three teams in four have the straight five, the rest the flat four. A twincharged straight four (supercharger whine at low revs, then turbo) is ready for the Lancia Delta. Every car of a team has the same kind. The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.
+- **Engines** (`engineVoice.ts`): each cylinder sends a pulse down a ringing exhaust. On top, for cars with a turbo: a whistle, and a "pew pew pew" when the driver lifts. For all: a little gear whine, bangs on upshifts and off the throttle, launch control on the grid. Each make of car has its own (`engine` in `data/cars.json`, the engines themselves in `ENGINES`):
+
+  | Car | Engine |
+  |---|---|
+  | Audi | Straight five, uneven warble |
+  | Subaru | Flat four, off-beat burble |
+  | Lancia | Supercharged four: a whine that follows the revs, no turbo sounds |
+  | Ford | Big turbo four: deep, slow to spool |
+  | Toyota | High-revving four with no turbo and loud open throttles |
+  | Renault, Alpine | Small raspy turbo four that pops off the throttle |
+
+  The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.
 - **Tyres** (`tyreVoice.ts`): gravel is pebbles crunching under the tyre. Sand is a smooth hiss. Dirt is a deep, soft roll with dull thuds. Asphalt is a quiet tread rumble, with a raspy skid in a slide. A pack of cars is not much louder than one (`MIX.tyreCars`). Ice is a thin scrape, and fords splash.
 - **Impacts** (`impacts.ts`): a thump, a crunch, bending metal, plastic and snapping carbon fibre, then bits landing. The harder the contact, the more of each. Engines dip for a moment under a big one. Landings, wall scrapes and flat tyres have their own sounds.
 - **Crowd** (`crowd.ts`): people talking, louder when the camera is near the stands, and a roar with applause for the start, passes, crashes and the finish. Kept well below the engines.
