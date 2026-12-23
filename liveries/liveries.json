@@ -2808,6 +2808,94 @@
       }
     },
     {
+      "id": "cobra-jet-1",
+      "image": "cobra-jet-1.png",
+      "team": "cobra-jet",
+      "paint": "#7C96A3",
+      "paint2": "#F4F5F6",
+      "number": {
+        "plate": "#C4202E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "cobra-jet-2",
+      "image": "cobra-jet-2.png",
+      "team": "cobra-jet",
+      "paint": "#E3342F",
+      "paint2": "#14161A",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#E3342F"
+      }
+    },
+    {
+      "id": "cobra-jet-3",
+      "image": "cobra-jet-3.png",
+      "team": "cobra-jet",
+      "paint": "#1F5FB4",
+      "paint2": "#F4F5F6",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#1F5FB4"
+      }
+    },
+    {
+      "id": "cobra-jet-4",
+      "image": "cobra-jet-4.png",
+      "team": "cobra-jet",
+      "paint": "#F4F5F6",
+      "paint2": "#0C1F4F",
+      "number": {
+        "plate": "#0C1F4F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "sugar-rush-1",
+      "image": "sugar-rush-1.png",
+      "team": "sugar-rush",
+      "paint": "#F4F5F6",
+      "paint2": "#E20074",
+      "number": {
+        "plate": "#111114",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "sugar-rush-2",
+      "image": "sugar-rush-2.png",
+      "team": "sugar-rush",
+      "paint": "#F2A7BB",
+      "paint2": "#111114",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#111114"
+      }
+    },
+    {
+      "id": "sugar-rush-3",
+      "image": "sugar-rush-3.png",
+      "team": "sugar-rush",
+      "paint": "#DADBD8",
+      "paint2": "#9A6AD6",
+      "number": {
+        "plate": "#5B2FA0",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "sugar-rush-4",
+      "image": "sugar-rush-4.png",
+      "team": "sugar-rush",
+      "paint": "#F4F5F6",
+      "paint2": "#EF5FA0",
+      "number": {
+        "plate": "#EF5FA0",
+        "color": "#FFFFFF"
+      }
+    },
+    {
       "id": "mugen-1",
       "image": "mugen-1.png",
       "team": "mugen",
