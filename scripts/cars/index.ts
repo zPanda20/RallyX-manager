@@ -8,6 +8,7 @@ import { hondaCivic } from './honda-civic';
 import { hyundaiPony } from './hyundai-pony';
 import { lanciaDelta } from './lancia-delta';
 import { mgMetro, wuling } from './mg-wuling';
+import { mitsubishiLancer } from './mitsubishi-lancer';
 import { peugeot205 } from './peugeot-205';
 import { alpineA290, renault5 } from './renault-alpine';
 import { subaruImpreza } from './subaru-impreza';
@@ -38,4 +39,5 @@ export const CARS: Record<string, () => CarNode> = {
   'lynk-co': lynkCo,
   'volvo-480': volvo480,
   polestar,
+  'mitsubishi-lancer': mitsubishiLancer,
 };

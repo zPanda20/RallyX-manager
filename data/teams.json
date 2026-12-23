@@ -56,7 +56,8 @@
     { "id": "raven-shadows", "name": "Raven Shadows", "short": "RAV", "car": "audi-quattro", "colours": ["#CC1823", "#770001"] },
     { "id": "mobil-1-racing", "name": "Mobil 1 Racing", "short": "MOB", "car": "ford-rs200", "colours": ["#182D54", "#E40010"] },
     { "id": "manthey-racing", "name": "Manthey Racing", "short": "MAN", "car": "toyota-celica", "colours": ["#D9EF2B", "#229E4A"] },
-    { "id": "mugen", "name": "Team Mugen", "short": "MUG", "car": "honda-civic", "colours": ["#0C0D0F", "#D62027"] }
+    { "id": "mugen", "name": "Team Mugen", "short": "MUG", "car": "honda-civic", "colours": ["#0C0D0F", "#D62027"] },
+    { "id": "ralliart", "name": "Ralliart", "short": "RAL", "car": "mitsubishi-lancer", "colours": ["#D9101E", "#F6F6F4"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -506,6 +507,14 @@
     { "id": "mugen-driver-3", "team": "mugen", "name": "Ren Hoshikawa", "nationality": "Japan", "code": "HOS", "number": "061",
       "ratings": { "pace": 82, "racecraft": 78, "aggression": 79, "consistency": 74, "starts": 86, "gravel": 82, "tarmac": 81, "jumps": 84 } },
     { "id": "mugen-driver-4", "team": "mugen", "name": "Isabela Nakandakari", "nationality": "Brazil", "code": "NAK", "number": "064",
-      "ratings": { "pace": 80, "racecraft": 83, "aggression": 72, "consistency": 81, "starts": 78, "gravel": 86, "tarmac": 79, "jumps": 85 } }
+      "ratings": { "pace": 80, "racecraft": 83, "aggression": 72, "consistency": 81, "starts": 78, "gravel": 86, "tarmac": 79, "jumps": 85 } },
+    { "id": "ralliart-driver-1", "team": "ralliart", "name": "Tarmo Mäkelä", "nationality": "Finland", "code": "MKL", "number": "034",
+      "ratings": { "pace": 89, "racecraft": 83, "aggression": 72, "consistency": 80, "starts": 85, "gravel": 92, "tarmac": 84, "jumps": 88 } },
+    { "id": "ralliart-driver-2", "team": "ralliart", "name": "Hiroshi Shinomiya", "nationality": "Japan", "code": "SHN", "number": "069",
+      "ratings": { "pace": 83, "racecraft": 86, "aggression": 58, "consistency": 88, "starts": 80, "gravel": 87, "tarmac": 79, "jumps": 82 } },
+    { "id": "ralliart-driver-3", "team": "ralliart", "name": "Bronte Gallagher", "nationality": "Australia", "code": "GAL", "number": "00",
+      "ratings": { "pace": 85, "racecraft": 79, "aggression": 82, "consistency": 73, "starts": 88, "gravel": 86, "tarmac": 80, "jumps": 90 } },
+    { "id": "ralliart-driver-4", "team": "ralliart", "name": "Mateus Figueira", "nationality": "Portugal", "code": "FIG", "number": "095",
+      "ratings": { "pace": 81, "racecraft": 81, "aggression": 76, "consistency": 79, "starts": 77, "gravel": 88, "tarmac": 78, "jumps": 84 } }
   ]
 }
