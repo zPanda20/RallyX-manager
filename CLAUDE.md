@@ -6,7 +6,7 @@ Read this first. It records the decisions already made. Ask before changing anyt
 
 ## The game in one paragraph
 
-A browser rallycross series sim with huge fields (60–75-car events from 34 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Every car uses the same rally car model. What makes each one different is a livery that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
+A browser rallycross series sim with huge fields (60–75-car events from 34 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Teams run cars from multiple manufacturers, in liveries that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
 
 ## Decided
 
@@ -20,7 +20,7 @@ A browser rallycross series sim with huge fields (60–75-car events from 34 fou
 | Pre-race calls | **Joker lap timing, driver aggression, car setup/tyres, start strategy.** |
 | Management depth | **Light:** pick a team, make race calls, watch, score points. Seasons only. No budget, upgrades or contracts in v1. |
 | Field | **34 teams × 4 cars = 136 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. 60–75 of them enter each event. |
-| Car | **One model for every car:** `rally-car-01.glb` (vinish.dev, CC BY 4.0). Same car for everyone, so the racing is close. |
+| Cars | **Multiple manufacturers** (`data/cars.json`; each team's car is `car` in `data/teams.json`). All cars drive the same, so the racing is close. Teams will be able to swap manufacturers in the off-season (not built yet). |
 | Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. |
 | Tracks | **3–4 hand-designed** fictional circuits, defined as data. |
 | Cameras | **AI TV director:** automatic broadcast cuts to the action, with replays. |
@@ -111,7 +111,7 @@ Put targets and tuning knobs in one `config/drama.json` (contact probability, sp
 - at least 1 notable incident in 70% of races
 - finals decided by under 1.5 s about half the time
 
-No rubber-banding. The drama comes from close car parity (everyone has the same car), the joker, mistakes and contact.
+No rubber-banding. The drama comes from close car parity (all cars drive the same), the joker, mistakes and contact.
 
 ## AI TV director
 
