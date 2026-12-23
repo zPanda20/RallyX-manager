@@ -109,7 +109,7 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
     const d = seasonDriver(s, id);
     const team = seasonTeam(s, d.team);
     return h('section', { class: 'panel call-card', style: `--team: ${team.colours[0]}` },
-      h('header', {}, logo(team, 60), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`))),
+      h('header', {}, logo(team, 60), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `${d.nationality} · Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`))),
       ratingBars(d.ratings),
       h('div', { class: 'call-grid' },
         choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),

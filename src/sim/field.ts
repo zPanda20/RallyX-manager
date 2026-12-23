@@ -1,5 +1,5 @@
 /**
- * The field: placeholder teams and drivers (data/teams.json), AI pre-race
+ * The field: teams and drivers (data/teams.json), AI pre-race
  * calls, and grid draws. Seeded, like everything else in the sim.
  */
 import teamsJson from '../../data/teams.json';
