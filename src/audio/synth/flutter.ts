@@ -5,6 +5,10 @@
  * The sound of one bark follows measurements of a recording Luke picked: most
  * of it sits low (230 to 900 Hz) with only a little air above, it starts at
  * once and is gone in about 40 ms, and a weaker one follows on its heels.
+ *
+ * Over each bark goes the push of air tuner cars are known for: stoow, stoow,
+ * stoow. It is made like the word: a short hiss, then air through a mouth that
+ * rounds and closes. Always noise and never a tone, or it turns into a laser.
  */
 import { decay, type Noise, Svf } from './dsp';
 
@@ -22,6 +26,19 @@ const RINGS: [freq: number, amp: number][] = [
 const LOUD = 2.5;
 /** How much air is let through above the rings: less is duller. */
 const AIR = 0.23;
+/** The push of air over each bark. */
+export const STOOW = {
+  /** The "oow": the main level. */
+  air: 1.6,
+  /** The "st" at the front. */
+  hiss: 0.8,
+  /** A last long breath once the flutter is over. */
+  breath: 0,
+};
+/** Seconds the "oow" takes to round off. */
+const ROUND = 0.032;
+/** Seconds the last breath takes to die. */
+const BREATH = 0.13;
 /** Barks a second. */
 const RATE = 9;
 /** The second hit of each bark: how much later (s) and how strong. */
@@ -46,6 +63,13 @@ export class Flutter {
   private open = 0;
   private snap = 0;
   private soft = 0;
+  private gust = 0;
+  private sigh = 0;
+  private mouthAt = 0;
+  private readonly throat: Svf;
+  private readonly lips: Svf;
+  private readonly teeth: Svf;
+  private readonly sighK: number;
   /** Seconds until the last bark has rung out. */
   private tail = 0;
 
@@ -54,6 +78,10 @@ export class Flutter {
     private readonly noise: Noise,
   ) {
     this.rings = RINGS.map(([f]) => new Svf(sr, f, 4));
+    this.throat = new Svf(sr, 420, 2);
+    this.lips = new Svf(sr, 1700, 2.6);
+    this.teeth = new Svf(sr, 5200, 0.9);
+    this.sighK = decay(BREATH, sr);
     this.body = decay(0.027, sr);
     this.click = decay(0.0016, sr);
   }
@@ -84,7 +112,7 @@ export class Flutter {
     const s = strength * this.size * this.noise.range(0.85, 1.1);
     this.push += s;
     this.snap += s;
-    this.tail = 0.25;
+    this.tail = STOOW.breath > 0 ? 0.8 : 0.25;
     // Each is a shade lower than the one before.
     this.rings.forEach((r, i) => r.set(RINGS[i][0] * this.pitch * this.carPitch, 4));
   }
@@ -105,6 +133,7 @@ export class Flutter {
         this.size *= 0.88;
         this.pitch *= 0.97;
         if (--this.left > 0) this.bark(1);
+        else this.sigh = this.size * STOOW.breath;
       }
     }
     this.push *= this.body;
@@ -117,6 +146,29 @@ export class Flutter {
       y += this.rings[i].band * RINGS[i][1];
     }
     this.soft += (y - this.soft) * AIR;
-    return this.soft * LOUD;
+    return this.soft * LOUD + this.stoow(w);
+  }
+
+  /** The push of air: "st", then "oow". */
+  private stoow(w: number): number {
+    const t = this.at;
+    const pitch = this.pitch * this.carPitch;
+    if (++this.mouthAt >= 16) {
+      this.mouthAt = 0;
+      // The mouth rounds: both rings of the vowel slide down, the upper one most.
+      const round = this.left > 0 ? Math.exp(-t / ROUND) : 0;
+      this.throat.set((330 + 190 * round) * pitch, 2);
+      this.lips.set((this.left > 0 ? 720 + 1250 * round : 2100) * pitch, this.left > 0 ? 2.6 : 0.8);
+    }
+    // Swells in, holds, and closes just before the next one.
+    const u = t * RATE;
+    const to = this.left > 0 ? Math.min(1, t / 0.012) * Math.max(0, 1 - u * u) ** 1.2 * this.size : 0;
+    this.gust += (to - this.gust) * 0.004;
+    this.sigh *= this.sighK;
+    const st = this.left > 0 ? Math.exp(-t / 0.011) * this.size : 0;
+    this.throat.run(w * this.gust);
+    this.lips.run(w * (this.gust + this.sigh * 0.5));
+    this.teeth.run(w * (st + this.sigh * 0.35));
+    return (this.throat.band * 1.5 + this.lips.band * 2.1) * STOOW.air + this.teeth.band * STOOW.hiss;
   }
 }
