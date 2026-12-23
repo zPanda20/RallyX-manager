@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DoorBoard } from '../car/bakedDetails';
+import type { PlateSpots } from '../car/carModel';
 import { DOOR_PLATE, PLATE_ASPECT, ROOF_PLATE } from './layout';
 
 /**
@@ -90,10 +90,8 @@ export class NumberPlates {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly material: THREE.MeshStandardMaterial;
 
-  /**
-   * @param boards the door boards measured at load time (gives the exact door plane).
-   */
-  constructor(boards: DoorBoard[]) {
+  /** @param spots where this car model's plates go (gives the exact door and roof planes). */
+  constructor(spots: PlateSpots) {
     const canvas = document.createElement('canvas');
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
@@ -116,7 +114,7 @@ export class NumberPlates {
     const roofGeo = new THREE.PlaneGeometry(ROOF_PLATE.width, ROOF_PLATE.height);
 
     for (const side of ['left', 'right'] as const) {
-      const board = boards.find((b) => b.side === side);
+      const board = spots.doors.find((b) => b.side === side);
       const sign = side === 'left' ? 1 : -1;
       const normal = board ? board.normal.clone() : new THREE.Vector3(sign, 0, 0);
       // Text runs toward the rear on the left door and toward the front on the
@@ -138,10 +136,11 @@ export class NumberPlates {
     // Roof: readable from above with the car's front at the top.
     const roof = new THREE.Mesh(roofGeo, this.material);
     roof.name = 'Plate_roof';
-    roof.quaternion.setFromRotationMatrix(
-      new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)),
-    );
-    roof.position.set(0, ROOF_PLATE.y, ROOF_PLATE.centerZ);
+    const normal = spots.roof?.normal ?? new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3(-1, 0, 0);
+    roof.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, new THREE.Vector3().crossVectors(normal, right), normal));
+    if (spots.roof) roof.position.copy(spots.roof.center).addScaledVector(normal, 0.004);
+    else roof.position.set(0, ROOF_PLATE.y, ROOF_PLATE.centerZ);
     this.group.add(roof);
   }
 

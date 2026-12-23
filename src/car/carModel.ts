@@ -1,14 +1,27 @@
 import * as THREE from 'three';
-import { handleBakedDetails, type BakedDetailReport } from './bakedDetails';
+import { handleBakedDetails, type DoorBoard } from './bakedDetails';
 
 /** Materials in rally-car-01.glb. */
 export const LIVERY_MATERIALS = ['Paint', 'Paint2', 'Stripe'] as const;
 export type LiveryMaterialName = (typeof LIVERY_MATERIALS)[number];
 
 export interface CarTemplate {
-  /** The loaded root (`RallyCar01`), after load-time fixes. Do not add it to a scene; clone it. */
+  /** The loaded car, after load-time fixes. Do not add it to a scene; clone it. */
   root: THREE.Object3D;
-  baked: BakedDetailReport;
+  /** Where the runtime number plates go. */
+  plates: PlateSpots;
+}
+
+/** Number plate places, in car space. Without a roof place, the plate sits where rally-car-01's roof is. */
+export interface PlateSpots {
+  doors: DoorBoard[];
+  roof?: { center: THREE.Vector3; normal: THREE.Vector3 };
+}
+
+/** What `npm run cars` writes into a model's extras. */
+interface PlateExtras {
+  door: { center: [number, number, number]; normal: [number, number, number] };
+  roof: { center: [number, number, number]; normal: [number, number, number] };
 }
 
 /**
@@ -16,13 +29,40 @@ export interface CarTemplate {
  * is never modified. Works in the browser and in Node.
  */
 export function prepareCarTemplate(gltfScene: THREE.Object3D): CarTemplate {
-  const root = gltfScene.getObjectByName('RallyCar01');
-  if (!root) throw new Error('RallyCar01 root not found in car model');
-  const body = root.getObjectByName('Body');
-  if (!body) throw new Error('Body not found in car model');
-  const baked = handleBakedDetails(body);
+  const body = gltfScene.getObjectByName('Body');
+  const root = body?.parent;
+  if (!root) throw new Error('Body not found in car model');
+  const extras = root.userData.plates as PlateExtras | undefined;
+  // The game's own models say where their plates go; rally-car-01 has a baked-in board to find.
+  const plates = extras ? readPlates(extras) : { doors: handleBakedDetails(body).boards };
+  fitLiveries(body);
   root.updateMatrixWorld(true);
-  return { root, baked };
+  return { root, plates };
+}
+
+/**
+ * Liveries are painted for the shape of rally-car-01. The game's own models
+ * carry, for every corner, the place in the livery it takes its paint from.
+ */
+function fitLiveries(body: THREE.Object3D) {
+  body.traverse((o) => {
+    const { geometry } = o as THREE.Mesh;
+    if (geometry) geometry.setAttribute('liveryPosition', geometry.getAttribute('_livery') ?? geometry.getAttribute('position'));
+    if (geometry) geometry.setAttribute('liveryNormal', geometry.getAttribute('_liverynormal') ?? geometry.getAttribute('normal'));
+    geometry?.deleteAttribute('_livery');
+    geometry?.deleteAttribute('_liverynormal');
+  });
+}
+
+function readPlates({ door, roof }: PlateExtras): PlateSpots {
+  const board = (side: 'left' | 'right'): DoorBoard => {
+    const flip = new THREE.Vector3(side === 'left' ? 1 : -1, 1, 1);
+    return { side, center: new THREE.Vector3(...door.center).multiply(flip), normal: new THREE.Vector3(...door.normal).multiply(flip) };
+  };
+  return {
+    doors: [board('left'), board('right')],
+    roof: { center: new THREE.Vector3(...roof.center), normal: new THREE.Vector3(...roof.normal) },
+  };
 }
 
 /** Browser: fetch and prepare the car once. */

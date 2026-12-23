@@ -1,5 +1,7 @@
 /** new-season.html: pick a team and start. */
 import './series.css';
+import { badgeUrl } from '../../car/carModels';
+import { carLabel, carOf } from '../../sim/cars';
 import { DRIVERS, TEAMS } from '../../sim/field';
 import type { TeamDef } from '../../sim/types';
 import { listSlots, writeSlot } from '../saves';
@@ -31,6 +33,7 @@ function pick(t: TeamDef, driver = 0) {
   const free = listSlots().find((s) => s.status === 'empty');
   detail.replaceChildren(
     h('h2', { class: 'team-name' }, logo(t, 72), t.name),
+    h('p', { class: 'team-car' }, h('img', { src: badgeUrl(carOf(t).id) ?? '', alt: '' }), `Runs the ${carLabel(carOf(t))}`),
     h('div', { class: 'driver-tabs' }, driversOf(t).map((d, i) =>
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
     h('p', { class: 'nationality' }, driversOf(t)[shownDriver].nationality),
@@ -55,7 +58,7 @@ function begin() {
 
 root.append(
   h('header', { class: 'topbar' }, h('a', { class: 'brand', href: './index.html' }, 'Rallycross Manager'), h('div', { class: 'event-name' }, 'New season'), h('span', { class: 'spacer' }), h('a', { class: 'btn', href: './index.html' }, 'Menu')),
-  h('main', {}, h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'New season'), h('h1', {}, 'Pick your team'), h('p', {}, 'Every team runs the same car. The drivers and your calls make the difference.'))),
+  h('main', {}, h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'New season'), h('h1', {}, 'Pick your team'), h('p', {}, 'The cars look and sound different but drive the same. The drivers and your calls make the difference.'))),
     h('div', { class: 'picker' }, h('div', { class: 'team-grid' }, cards), h('aside', { class: 'panel team-detail' }, canvas, detail))));
 pick(team);
 

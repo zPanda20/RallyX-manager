@@ -34,8 +34,8 @@ export interface DoorBoard {
   /** Outward unit normal of the board. */
   normal: THREE.Vector3;
   /** Board width along the car (Z) and height (along the tilted face), metres. */
-  width: number;
-  height: number;
+  width?: number;
+  height?: number;
 }
 
 export interface BakedDetailReport {

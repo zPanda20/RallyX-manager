@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import carUrl from '../../assets/cars/rally-car-01.glb?url';
-import { loadCarTemplate } from '../car/carModel';
+import { loadCar } from '../car/carModels';
+import { carOf } from '../sim/cars';
+import { TEAMS } from '../sim/field';
 import { RaceCar } from '../car/raceCar';
 import { LIVERIES, liveryById } from '../livery/liveries';
 import { placeOnGround } from '../track/carPose';
@@ -103,11 +104,11 @@ function castShadows(o: THREE.Object3D) {
 }
 
 async function loadCars() {
-  const template = await loadCarTemplate(carUrl);
+  const carFor = (l?: { team?: string }) => loadCar(carOf(TEAMS.find((t) => t.id === l?.team)).id);
   const slots = track.gridSlots();
   for (let i = 0; i < gridLiveries.length && i < slots.length; i++) {
-    const car = new RaceCar(template);
     const l = liveryById(gridLiveries[i].id);
+    const car = new RaceCar(await carFor(gridLiveries[i]));
     if (l) await car.applyLivery(l);
     car.setNumber(i + 1);
     const slot = slots[i];
@@ -116,7 +117,7 @@ async function loadCars() {
     scene.add(car.object);
     gridCars.push(car);
   }
-  rideCar = new RaceCar(template);
+  rideCar = new RaceCar(await carFor(gridLiveries[0]));
   const l = liveryById(gridLiveries[0]?.id ?? 'fallback-red-white');
   if (l) await rideCar.applyLivery(l);
   rideCar.setNumber(1);

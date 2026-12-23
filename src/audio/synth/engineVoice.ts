@@ -20,6 +20,20 @@ interface EngineKind {
   /** Where the body of the sound and its rasp sit (Hz). */
   body: number;
   rasp: number;
+  /** How loud its supercharger whines, for an engine that has one. */
+  charger?: number;
+  /** How much turbo there is, 0..1: whistle, and the air on every lift. 1 if left out. */
+  turbo?: number;
+  /** How much longer than normal its turbo takes to wake up. */
+  lag?: number;
+  /** Revs against the other engines. */
+  revs?: number;
+  /** How loud the air going in is. */
+  intake?: number;
+  /** How many Hz more of the top end comes through. */
+  bright?: number;
+  /** Chance of a pop from each cylinder off the throttle. */
+  pops?: number;
   /** A deep ring for a big engine (Hz), and how strong it is. */
   boom?: [freq: number, amp: number];
   /** How strong it stays with the throttle shut (0..1). */
@@ -34,8 +48,6 @@ interface EngineKind {
   crankRevs?: [idle: number, shift: number];
   /** Played from the real recording, with the made engine filling in around it. */
   recorded?: boolean;
-  /** 0 for an engine without a turbo. */
-  turbo?: number;
   /** Level next to the others. */
   level?: number;
 }
@@ -44,12 +56,20 @@ interface EngineKind {
 const TRACE_IDLE = 1400;
 const TRACE_SHIFT = 6900;
 
-/** Two characters. Most teams run the first. */
+/** One character for each make of car. */
 export const ENGINES: EngineKind[] = [
   // Straight five: the old Group B warble. Uneven cylinders put a growl under the note.
   { name: 'straight-five', fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
   // Flat four with uneven pipes: an off-beat burble.
   { name: 'flat-four', fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
+  // A supercharged straight four, no turbo: even and hard, with a whine that rises with the revs.
+  { name: 'supercharged-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.1, 0.82, 1, 0.76], pipe: 7, manifold: 1.9, body: 455, rasp: 1220, charger: 0.26, turbo: 0 },
+  // A big turbo on a straight four: deep and lazy, then it all arrives at once.
+  { name: 'big-turbo-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.3, 0.55, 1.1, 0.6], pipe: 9.3, manifold: 2.6, body: 330, rasp: 900, lag: 2.2 },
+  // A straight four with no turbo that revs far higher than the rest, with its open throttles roaring.
+  { name: 'high-rev-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.05, 0.9, 1, 0.86], pipe: 5.9, manifold: 1.7, body: 540, rasp: 1450, turbo: 0, revs: 1.3, intake: 2.2, bright: 700 },
+  // A small turbo four: raspy, eager, and it pops on every lift.
+  { name: 'raspy-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.15, 0.6, 0.95, 0.72], pipe: 6.5, manifold: 1.9, body: 490, rasp: 1380, revs: 1.08, bright: 250, pops: 0.24 },
   // Big V8. The two banks take turns unevenly (left right left left right left right right), and one
   // pipe is nearer: that is the burble. The real recording plays on top (recorded.ts). No turbo.
   {
@@ -70,6 +90,13 @@ export const ENGINES: EngineKind[] = [
     turbo: 0,
   },
 ];
+
+/** The place of an engine in ENGINES. */
+export function engineIndex(name: string): number {
+  const i = ENGINES.findIndex((e) => e.name === name);
+  if (i < 0) throw new Error(`no engine called ${name}`);
+  return i;
+}
 
 /** Level of the recorded engine next to the made ones. */
 const TAPE = 1.15;
@@ -131,6 +158,7 @@ export class EngineVoice {
   private whistle = 0;
   private gearPhase = 0;
   private shaftPhase = 0;
+  private chargerPhase = 0;
   private limitPhase = 0;
   /** Seconds left of the ignition cut of an upshift. */
   private cut = 0;
@@ -236,11 +264,12 @@ export class EngineVoice {
     const load0 = this.load;
     this.load += (to.load - this.load) * (1 - Math.exp(-dt / 0.03));
     this.flutter.tick(dt, pitch);
-    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5 && (kind.turbo ?? 1) > 0) this.flutter.lift(this.spool);
-    this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 : 0.5)));
+    if (to.load < 0.25 && this.load > 0.25 && this.spool * (kind.turbo ?? 1) > 0.5) this.flutter.lift(this.spool);
+    this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (kind.lag ?? 1) : 0.5)));
 
     const running = to.ignition > 0.5;
     const off = this.load < 0.2 && this.rpm > 3800;
+    const pops = kind.pops ?? 0.1;
     const drive = 1.3 + 2.4 * this.load;
     const shut = kind.shut ?? 0.42;
     const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1);
@@ -250,15 +279,18 @@ export class EngineVoice {
     const chest = boom ? 0 : 0.45;
     const rear = 0.5 + 0.5 * to.behind;
     const raspMix = (0.25 + 0.6 * this.load) * (0.7 + 0.6 * rear);
-    const cycle = 1 / (120 * sr);
+    const cycle = (kind.revs ?? 1) / (120 * sr);
     const whistleInc = ((3100 + 5600 * this.spool) * pitch * 2 * Math.PI) / sr;
     const whistleAmp = 0.009 * (kind.turbo ?? 1) * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
     const gearInc = ((to.speed / (2 * Math.PI * 0.33)) * 41 * pitch * 2 * Math.PI) / sr;
     const shaftInc = ((this.rpm / 60) * 19 * pitch * 2 * Math.PI) / sr;
     const gearAmp = 0.005 * clamp(to.speed / 25, 0, 1) * (0.35 + 0.65 * this.load);
+    // Off the engine's own notes, or it would hide behind them.
+    const chargerInc = ((this.rpm / 60) * 11.3 * pitch * 2 * Math.PI) / sr;
+    const chargerAmp = (kind.charger ?? 0) * to.ignition * clamp(this.rpm / 3500, 0, 1) * (0.12 + 0.88 * this.load) * (1.25 - 0.5 * rear);
     this.intakeF.set(280 + this.rpm * 0.05, 1.1);
     // Opening the throttle opens the sound; it never gets shrill.
-    this.toneF.set(topOff + topMore * this.load, 0.6);
+    this.toneF.set(topOff + (kind.bright ?? 0) + topMore * this.load, 0.6);
 
     for (let i = 0; i < n; i++) {
       const u = i / n;
@@ -289,7 +321,7 @@ export class EngineVoice {
           } else {
             this.firing = 1;
             let a = kind.amps[cyl] * (shut + (1 - shut) * load) * (1 + 0.07 * noise.next());
-            if (off && noise.unit() < 0.1) this.bangNext = true;
+            if (off && noise.unit() < pops) this.bangNext = true;
             if (this.bangNext) {
               // ...and goes off with a bang.
               this.bangNext = false;
@@ -339,7 +371,7 @@ export class EngineVoice {
 
       // Air going in, the turbo and the gears.
       this.intakeF.run(w * this.slow);
-      y += this.intakeF.band * 0.3 * load * (1.2 - 0.6 * rear);
+      y += this.intakeF.band * 0.3 * (kind.intake ?? 1) * load * (1.2 - 0.6 * rear);
       this.whistle += whistleInc;
       if (this.whistle > 6.2831853) this.whistle -= 6.2831853;
       y += Math.sin(this.whistle) * whistleAmp * (1 + 0.5 * w);
@@ -349,6 +381,12 @@ export class EngineVoice {
         this.shaftPhase += shaftInc;
         if (this.shaftPhase > 6.2831853) this.shaftPhase -= 6.2831853;
         y += (Math.sin(this.gearPhase) + 0.6 * Math.sin(this.shaftPhase) + 0.35 * Math.sin(2 * this.gearPhase)) * gearAmp;
+      }
+      if (chargerAmp > 0.0005) {
+        this.chargerPhase += chargerInc;
+        if (this.chargerPhase > 6.2831853) this.chargerPhase -= 6.2831853;
+        // A little noise in it: lobes chopping air, not a flute.
+        y += (Math.sin(this.chargerPhase) + 0.45 * Math.sin(2 * this.chargerPhase) + 0.18 * Math.sin(3 * this.chargerPhase)) * chargerAmp * (0.8 + 0.5 * w);
       }
       if (this.flutter.playing) y += this.flutter.next(w);
       out[i] += y;

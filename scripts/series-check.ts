@@ -177,7 +177,7 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
   const rng = createRng(n);
   // Teams of up to 4 cars.
   const drivers: DriverDef[] = Array.from({ length: n }, (_, i) => ({ ...DRIVERS[i % DRIVERS.length], id: `d${i}`, team: `t${i >> 2}` }));
-  const teams = Array.from({ length: Math.ceil(n / 4) }, (_, i) => ({ id: `t${i}`, name: `Team ${i}`, short: `T${i}`, colours: ['#fff', '#000'] as [string, string] }));
+  const teams = Array.from({ length: Math.ceil(n / 4) }, (_, i) => ({ id: `t${i}`, name: `Team ${i}`, short: `T${i}`, colours: ['#fff', '#000'] as [string, string], car: 'rally-car-01' }));
   let s = createSeason({ seed: 100 + n, teamId: 't0', drivers, teams });
   const store = new MemoryStore();
   const entries = new Set<string>();

@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import carUrl from '../../assets/cars/rally-car-01.glb?url';
-import { loadCarTemplate } from '../car/carModel';
+import { loadCar } from '../car/carModels';
 import { RaceCar } from '../car/raceCar';
+import { CARS, carLabel, carOf } from '../sim/cars';
+import { TEAMS } from '../sim/field';
 import { LIVERIES, liveryById, fallbackLiveryTexture, type ResolvedLivery } from '../livery/liveries';
 import { configureLiveryTexture } from '../livery/liveryMaterial';
 import type { PlateStyle } from '../livery/numberPlates';
 
 /**
  * Livery preview: turntable, preset views, drag-and-drop PNG.
- * URL params for repeatable checks: ?livery=<id>&view=<left|right|front|rear|top|three-quarter>&number=7&spin=0
+ * URL params for repeatable checks: ?livery=<id>&view=<left|right|front|rear|top|three-quarter>&number=7&spin=0&car=lancia-delta
  */
 
 const templateUrls = import.meta.glob('../../liveries/template/livery-template.png', {
@@ -23,6 +24,7 @@ const TEMPLATE_URL = Object.values(templateUrls)[0] ?? null;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view');
 const liverySelect = $<HTMLSelectElement>('livery');
+const carSelect = $<HTMLSelectElement>('car');
 const paintInput = $<HTMLInputElement>('paint');
 const paint2Input = $<HTMLInputElement>('paint2');
 const numberInput = $<HTMLInputElement>('number');
@@ -110,15 +112,36 @@ function resize() {
 window.addEventListener('resize', resize);
 
 // --- Car -------------------------------------------------------------------
-const template = await loadCarTemplate(carUrl);
-const car = new RaceCar(template);
-car.object.traverse((o) => {
-  if ((o as THREE.Mesh).isMesh) {
-    o.castShadow = true;
-    o.receiveShadow = true;
-  }
-});
-turntable.add(car.object);
+for (const c of CARS) carSelect.append(new Option(carLabel(c), c.id));
+carSelect.value = params.get('car') ?? '';
+if (!carSelect.value) carSelect.value = '';
+
+/** The model picked in the menu, or else the one the livery's team runs. */
+function wantedCar() {
+  if (carSelect.value) return carSelect.value;
+  const team = LIVERIES.find((l) => l.id === liverySelect.value)?.team;
+  return carOf(TEAMS.find((t) => t.id === team)).id;
+}
+
+let car = new RaceCar(await loadCar('rally-car-01'));
+let shown = '';
+
+async function useCar(id: string) {
+  if (id === shown) return;
+  shown = id;
+  const next = new RaceCar(await loadCar(id));
+  if (id !== shown) return next.dispose();
+  next.object.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  turntable.remove(car.object);
+  car.dispose();
+  car = next;
+  turntable.add(car.object);
+}
 
 let droppedTexture: THREE.Texture | null = null;
 let droppedUrl: string | null = null;
@@ -173,6 +196,7 @@ function showSheet() {
 
 async function applySelection(fromColours = false) {
   const id = liverySelect.value;
+  await useCar(wantedCar());
   if (id === DROPPED && droppedTexture) {
     car.setBaseColours(paintInput.value, paint2Input.value);
     car.setLiveryTexture(droppedTexture);
@@ -206,6 +230,7 @@ async function applySelection(fromColours = false) {
 }
 
 liverySelect.addEventListener('change', () => applySelection());
+carSelect.addEventListener('change', () => applySelection(true));
 for (const el of [paintInput, paint2Input]) el.addEventListener('input', () => applySelection(true));
 for (const el of [numberInput, plateSelect, numberColor]) el.addEventListener('input', () => car.setNumber(numberInput.value, numberStyle()));
 document.querySelectorAll('input[name="sheet"]').forEach((el) => el.addEventListener('change', showSheet));
@@ -300,4 +325,4 @@ async function captureAll(prefix = 'livery', width = 1200, height = 800) {
 }
 
 // Handy for checks from the console.
-Object.assign(window, { preview: { setView, captureAll, car, renderer, scene, camera } });
+Object.assign(window, { preview: { setView, captureAll, renderer, scene, camera } });

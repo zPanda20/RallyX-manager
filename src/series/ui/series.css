@@ -108,6 +108,8 @@ td .logo { margin: -4px 0; }
 .ratings b { color: var(--text); text-align: right; }
 .ratings i { display: block; height: 5px; background: var(--line); }
 .ratings i i { background: #dfe5eb; }
+.team-car img { height: 26px; }
+.team-car { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: -8px 0 12px; }
 .nationality { color: var(--muted); padding: 12px 2px 0; }
 .call { margin-top: 15px; }
 .call h4 { font-size: 0.92rem; margin-bottom: 6px; }

@@ -14,7 +14,19 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
 
 ## What you hear
 
-- **Engines** (`engineVoice.ts`): each cylinder sends a pulse down a ringing exhaust. On top: turbo whistle, a "pew pew pew" when the driver lifts (`flutter.ts`: short double barks of air, matched to a flutter measured in a recording Luke picked, which is not in the repository, with a "stoow" push of air on top. Each turbo has its own mix of the two: `TURBOS`), a little gear whine, bangs on upshifts and off the throttle, launch control on the grid. Two kinds: three teams in four have the straight five, the rest the flat four. A third, `big-v8`, is ready for the MG and the Wuling and no team runs it yet. Every car of a team has the same kind. The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.
+- **Engines** (`engineVoice.ts`): each cylinder sends a pulse down a ringing exhaust. On top, for cars with a turbo: a whistle, and a "pew pew pew" when the driver lifts (`flutter.ts`: short double barks of air, matched to a flutter measured in a recording Luke picked, which is not in the repository, with a "stoow" push of air on top. Each turbo has its own mix of the two: `TURBOS`). For all: a little gear whine, bangs on upshifts and off the throttle, launch control on the grid. Each make of car has its own (`engine` in `data/cars.json`, the engines themselves in `ENGINES`):
+
+  | Car | Engine |
+  |---|---|
+  | Audi | Straight five, uneven warble |
+  | Subaru | Flat four, off-beat burble |
+  | Lancia | Supercharged four: a whine that follows the revs, no turbo sounds |
+  | Ford | Big turbo four: deep, slow to spool |
+  | Toyota | High-revving four with no turbo and loud open throttles |
+  | Renault, Alpine | Small raspy turbo four that pops off the throttle |
+  | No car yet | `big-v8`, ready for the MG and the Wuling |
+
+  The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.
 - **The big V8** (`recorded.ts`): a real recording, cut into engine cycles of equal length (`assets/sounds/deep-engine.wav`: 26 at idle, 25 at higher revs) and played at the speed of the crank. The made V8 adds rasp and bangs on top and fills any hole, on lifts above all (`EngineVoice.tape`). It turns slower than the others (`crankRevs`) and has no turbo. Until the file has loaded, the made V8 plays alone.
 - **Tyres** (`tyreVoice.ts`): gravel is pebbles crunching under the tyre. Sand is a smooth hiss. Dirt is a deep, soft roll with dull thuds. Asphalt is a quiet tread rumble, with a raspy skid in a slide. A pack of cars is not much louder than one (`MIX.tyreCars`). Ice is a thin scrape, and fords splash.
 - **Impacts** (`impacts.ts`): a thump, a crunch, bending metal, plastic and snapping carbon fibre, then bits landing. The harder the contact, the more of each. Engines dip for a moment under a big one. Landings, wall scrapes and flat tyres have their own sounds.

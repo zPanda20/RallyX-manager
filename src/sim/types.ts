@@ -28,6 +28,8 @@ export interface TeamDef {
   name: string;
   short: string;
   colours: [string, string];
+  /** The car the team runs: an id from data/cars.json. */
+  car: string;
 }
 
 export type JokerPlan = 'early' | 'mid' | 'late' | 'reactive';
