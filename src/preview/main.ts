@@ -4,10 +4,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { loadCar } from '../car/carModels';
 import { RaceCar } from '../car/raceCar';
 import { CARS, carLabel, carOf } from '../sim/cars';
-import type { TeamDef } from '../sim/types';
-import { TEAMS as RACING_TEAMS } from '../sim/field';
-import provisional from '../../liveries/provisional/provisional.json';
-import { LIVERIES as RACING_LIVERIES, liveryById, fallbackLiveryTexture, type LiveryEntry, type ResolvedLivery } from '../livery/liveries';
+import { TEAMS } from '../sim/field';
+import { LIVERIES, liveryById, fallbackLiveryTexture, type ResolvedLivery } from '../livery/liveries';
 import { configureLiveryTexture } from '../livery/liveryMaterial';
 import type { PlateStyle } from '../livery/numberPlates';
 
@@ -15,16 +13,6 @@ import type { PlateStyle } from '../livery/numberPlates';
  * Livery preview: turntable, preset views, drag-and-drop PNG.
  * URL params for repeatable checks: ?livery=<id>&view=<left|right|front|rear|top|three-quarter>&number=7&spin=0&car=lancia-delta
  */
-
-/** Rough liveries on trial (liveries/provisional/). Only this page knows them; no race does. */
-const trialUrls = import.meta.glob('../../liveries/provisional/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const TRIAL = provisional as unknown as { teams: TeamDef[]; liveries: LiveryEntry[] };
-const trial = (id: string): ResolvedLivery | null => {
-  const l = TRIAL.liveries.find((x) => x.id === id);
-  return l ? { id, paint: l.paint!, paint2: l.paint2!, number: l.number ?? {}, imageUrl: trialUrls[`../../liveries/provisional/${l.image}`] ?? null } : null;
-};
-const TEAMS = [...RACING_TEAMS, ...TRIAL.teams];
-const LIVERIES = [...RACING_LIVERIES, ...TRIAL.liveries];
 
 const templateUrls = import.meta.glob('../../liveries/template/livery-template.png', {
   eager: true,
@@ -217,7 +205,7 @@ async function applySelection(fromColours = false) {
     car.setBaseColours(paintInput.value, paint2Input.value);
     car.setLiveryTexture(fallbackLiveryTexture(paintInput.value, paint2Input.value));
   } else {
-    const l = (liveryById(id) ?? trial(id))!;
+    const l = liveryById(id)!;
     if (fromColours) {
       l.paint = paintInput.value;
       l.paint2 = paint2Input.value;

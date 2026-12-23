@@ -1819,6 +1819,993 @@
         "plate": "black",
         "color": "#ff6a13"
       }
+    },
+    {
+      "id": "danseker-racing-1",
+      "image": "danseker-racing-1.png",
+      "team": "danseker-racing",
+      "paint": "#F58A1F",
+      "paint2": "#17305E",
+      "number": {
+        "plate": "#17305E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "danseker-racing-2",
+      "image": "danseker-racing-2.png",
+      "team": "danseker-racing",
+      "driver": "danseker-racing-driver-2",
+      "paint": "#F58A1F",
+      "paint2": "#2A2D31",
+      "number": {
+        "plate": "#F58A1F",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "danseker-racing-3",
+      "image": "danseker-racing-3.png",
+      "team": "danseker-racing",
+      "driver": "danseker-racing-driver-3",
+      "paint": "#17305E",
+      "paint2": "#F58A1F",
+      "number": {
+        "plate": "#F58A1F",
+        "color": "#17305E"
+      }
+    },
+    {
+      "id": "danseker-racing-4",
+      "image": "danseker-racing-4.png",
+      "team": "danseker-racing",
+      "driver": "danseker-racing-driver-4",
+      "paint": "#2F9BDB",
+      "paint2": "#17305E",
+      "number": {
+        "plate": "#F58A1F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "shadow-racing-1",
+      "image": "shadow-racing-1.png",
+      "team": "shadow-racing",
+      "paint": "#111214",
+      "paint2": "#111214",
+      "number": {
+        "plate": "#F3F4F5",
+        "color": "#111214"
+      }
+    },
+    {
+      "id": "shadow-racing-2",
+      "image": "shadow-racing-2.png",
+      "team": "shadow-racing",
+      "driver": "shadow-racing-driver-2",
+      "paint": "#F3F4F5",
+      "paint2": "#F3F4F5",
+      "number": {
+        "plate": "#111214",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "shadow-racing-3",
+      "image": "shadow-racing-3.png",
+      "team": "shadow-racing",
+      "driver": "shadow-racing-driver-3",
+      "paint": "#3A3E43",
+      "paint2": "#111214",
+      "number": {
+        "plate": "#111214",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "shadow-racing-4",
+      "image": "shadow-racing-4.png",
+      "team": "shadow-racing",
+      "driver": "shadow-racing-driver-4",
+      "paint": "#111214",
+      "paint2": "#F3F4F5",
+      "number": {
+        "plate": "#9DA4AA",
+        "color": "#111214"
+      }
+    },
+    {
+      "id": "ctic-team-1",
+      "image": "ctic-team-1.png",
+      "team": "ctic-team",
+      "paint": "#F4F6F5",
+      "paint2": "#C8EE1E",
+      "number": {
+        "plate": "#15181B",
+        "color": "#C8EE1E"
+      }
+    },
+    {
+      "id": "ctic-team-2",
+      "image": "ctic-team-2.png",
+      "team": "ctic-team",
+      "driver": "ctic-team-driver-2",
+      "paint": "#C3CBD1",
+      "paint2": "#C8EE1E",
+      "number": {
+        "plate": "#C8EE1E",
+        "color": "#15181B"
+      }
+    },
+    {
+      "id": "ctic-team-3",
+      "image": "ctic-team-3.png",
+      "team": "ctic-team",
+      "driver": "ctic-team-driver-3",
+      "paint": "#15181B",
+      "paint2": "#C8EE1E",
+      "number": {
+        "plate": "#C8EE1E",
+        "color": "#15181B"
+      }
+    },
+    {
+      "id": "ctic-team-4",
+      "image": "ctic-team-4.png",
+      "team": "ctic-team",
+      "driver": "ctic-team-driver-4",
+      "paint": "#C8EE1E",
+      "paint2": "#fff",
+      "number": {
+        "plate": "#15181B",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "minardi-motorsport-1",
+      "image": "minardi-motorsport-1.png",
+      "team": "minardi-motorsport",
+      "paint": "#0C1730",
+      "paint2": "#0C1730",
+      "number": {
+        "plate": "#F5C21B",
+        "color": "#0C1730"
+      }
+    },
+    {
+      "id": "minardi-motorsport-2",
+      "image": "minardi-motorsport-2.png",
+      "team": "minardi-motorsport",
+      "driver": "minardi-motorsport-driver-2",
+      "paint": "#F5C21B",
+      "paint2": "#0C1730",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0C1730"
+      }
+    },
+    {
+      "id": "minardi-motorsport-3",
+      "image": "minardi-motorsport-3.png",
+      "team": "minardi-motorsport",
+      "driver": "minardi-motorsport-driver-3",
+      "paint": "#0C1730",
+      "paint2": "#F5C21B",
+      "number": {
+        "plate": "#0C1730",
+        "color": "#F5C21B"
+      }
+    },
+    {
+      "id": "minardi-motorsport-4",
+      "image": "minardi-motorsport-4.png",
+      "team": "minardi-motorsport",
+      "driver": "minardi-motorsport-driver-4",
+      "paint": "#F5C21B",
+      "paint2": "#0C1730",
+      "number": {
+        "plate": "#0C1730",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "strakka-racing-1",
+      "image": "strakka-racing-1.png",
+      "team": "strakka-racing",
+      "paint": "#0E0F12",
+      "paint2": "#F3F4F5",
+      "number": {
+        "plate": "#E2231A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "strakka-racing-2",
+      "image": "strakka-racing-2.png",
+      "team": "strakka-racing",
+      "driver": "strakka-racing-driver-2",
+      "paint": "#0E0F12",
+      "paint2": "#F3F4F5",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "strakka-racing-3",
+      "image": "strakka-racing-3.png",
+      "team": "strakka-racing",
+      "driver": "strakka-racing-driver-3",
+      "paint": "#0E0F12",
+      "paint2": "#F3F4F5",
+      "number": {
+        "plate": "#159B48",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "strakka-racing-4",
+      "image": "strakka-racing-4.png",
+      "team": "strakka-racing",
+      "driver": "strakka-racing-driver-4",
+      "paint": "#F3F4F5",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#0E0F12",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "audi-sport-1",
+      "image": "audi-sport-1.png",
+      "team": "audi-sport",
+      "paint": "#F3F4F5",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#D8101F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "audi-sport-2",
+      "image": "audi-sport-2.png",
+      "team": "audi-sport",
+      "driver": "audi-sport-driver-2",
+      "paint": "#0E0F12",
+      "paint2": "#23262B",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "audi-sport-3",
+      "image": "audi-sport-3.png",
+      "team": "audi-sport",
+      "driver": "audi-sport-driver-3",
+      "paint": "#D8101F",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#0E0F12",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "audi-sport-4",
+      "image": "audi-sport-4.png",
+      "team": "audi-sport",
+      "driver": "audi-sport-driver-4",
+      "paint": "#8D959D",
+      "paint2": "#D8101F",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D8101F"
+      }
+    },
+    {
+      "id": "jagermeister-racing-1",
+      "image": "jagermeister-racing-1.png",
+      "team": "jagermeister-racing",
+      "paint": "#F37021",
+      "paint2": "#121314",
+      "number": {
+        "plate": "#121314",
+        "color": "#F37021"
+      }
+    },
+    {
+      "id": "jagermeister-racing-2",
+      "image": "jagermeister-racing-2.png",
+      "team": "jagermeister-racing",
+      "driver": "jagermeister-racing-driver-2",
+      "paint": "#121314",
+      "paint2": "#F37021",
+      "number": {
+        "plate": "#F37021",
+        "color": "#121314"
+      }
+    },
+    {
+      "id": "jagermeister-racing-3",
+      "image": "jagermeister-racing-3.png",
+      "team": "jagermeister-racing",
+      "driver": "jagermeister-racing-driver-3",
+      "paint": "#F4EFE2",
+      "paint2": "#F37021",
+      "number": {
+        "plate": "#121314",
+        "color": "#F4EFE2"
+      }
+    },
+    {
+      "id": "jagermeister-racing-4",
+      "image": "jagermeister-racing-4.png",
+      "team": "jagermeister-racing",
+      "driver": "jagermeister-racing-driver-4",
+      "paint": "#123D2C",
+      "paint2": "#121314",
+      "number": {
+        "plate": "#F37021",
+        "color": "#121314"
+      }
+    },
+    {
+      "id": "hesketh-1",
+      "image": "hesketh-1.png",
+      "team": "hesketh",
+      "paint": "#F6F3EA",
+      "paint2": "#F6F3EA",
+      "number": {
+        "plate": "#14264A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "hesketh-2",
+      "image": "hesketh-2.png",
+      "team": "hesketh",
+      "driver": "hesketh-driver-2",
+      "paint": "#14264A",
+      "paint2": "#14264A",
+      "number": {
+        "plate": "#F6F3EA",
+        "color": "#14264A"
+      }
+    },
+    {
+      "id": "hesketh-3",
+      "image": "hesketh-3.png",
+      "team": "hesketh",
+      "driver": "hesketh-driver-3",
+      "paint": "#F6F3EA",
+      "paint2": "#14264A",
+      "number": {
+        "plate": "#C8202F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "hesketh-4",
+      "image": "hesketh-4.png",
+      "team": "hesketh",
+      "driver": "hesketh-driver-4",
+      "paint": "#C8202F",
+      "paint2": "#C8202F",
+      "number": {
+        "plate": "#14264A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "joest-racing-1",
+      "image": "joest-racing-1.png",
+      "team": "joest-racing",
+      "paint": "#B3BAC2",
+      "paint2": "#D92030",
+      "number": {
+        "plate": "#D92030",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "joest-racing-2",
+      "image": "joest-racing-2.png",
+      "team": "joest-racing",
+      "driver": "joest-racing-driver-2",
+      "paint": "#B3BAC2",
+      "paint2": "#F6CB1D",
+      "number": {
+        "plate": "#F6CB1D",
+        "color": "#111318"
+      }
+    },
+    {
+      "id": "joest-racing-3",
+      "image": "joest-racing-3.png",
+      "team": "joest-racing",
+      "driver": "joest-racing-driver-3",
+      "paint": "#B3BAC2",
+      "paint2": "#1E62AC",
+      "number": {
+        "plate": "#1E62AC",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "joest-racing-4",
+      "image": "joest-racing-4.png",
+      "team": "joest-racing",
+      "driver": "joest-racing-driver-4",
+      "paint": "#B3BAC2",
+      "paint2": "#15171A",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "hyundai-n-motorsport-1",
+      "image": "hyundai-n-motorsport-1.png",
+      "team": "hyundai-n-motorsport",
+      "paint": "#F2F4F6",
+      "paint2": "#E2231A",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14264A"
+      }
+    },
+    {
+      "id": "hyundai-n-motorsport-2",
+      "image": "hyundai-n-motorsport-2.png",
+      "team": "hyundai-n-motorsport",
+      "driver": "hyundai-n-motorsport-driver-2",
+      "paint": "#A7C4DC",
+      "paint2": "#17191D",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#17191D"
+      }
+    },
+    {
+      "id": "hyundai-n-motorsport-3",
+      "image": "hyundai-n-motorsport-3.png",
+      "team": "hyundai-n-motorsport",
+      "driver": "hyundai-n-motorsport-driver-3",
+      "paint": "#A7C4DC",
+      "paint2": "#E2231A",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14264A"
+      }
+    },
+    {
+      "id": "hyundai-n-motorsport-4",
+      "image": "hyundai-n-motorsport-4.png",
+      "team": "hyundai-n-motorsport",
+      "driver": "hyundai-n-motorsport-driver-4",
+      "paint": "#A7C4DC",
+      "paint2": "#14264A",
+      "number": {
+        "plate": "#E2231A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "artemis-racing-1",
+      "image": "artemis-racing-1.png",
+      "team": "artemis-racing",
+      "paint": "#1D2358",
+      "paint2": "#C4C9D4",
+      "number": {
+        "plate": "#C4C9D4",
+        "color": "#1D2358"
+      }
+    },
+    {
+      "id": "artemis-racing-2",
+      "image": "artemis-racing-2.png",
+      "team": "artemis-racing",
+      "driver": "artemis-racing-driver-2",
+      "paint": "#C4C9D4",
+      "paint2": "#1D2358",
+      "number": {
+        "plate": "#1D2358",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "artemis-racing-3",
+      "image": "artemis-racing-3.png",
+      "team": "artemis-racing",
+      "driver": "artemis-racing-driver-3",
+      "paint": "#F4F3EF",
+      "paint2": "#1D2358",
+      "number": {
+        "plate": "#1D2358",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "artemis-racing-4",
+      "image": "artemis-racing-4.png",
+      "team": "artemis-racing",
+      "driver": "artemis-racing-driver-4",
+      "paint": "#12163A",
+      "paint2": "#B8935A",
+      "number": {
+        "plate": "#B8935A",
+        "color": "#12163A"
+      }
+    },
+    {
+      "id": "puma-racing-1",
+      "image": "puma-racing-1.png",
+      "team": "puma-racing",
+      "paint": "#6A6F75",
+      "paint2": "#1B1D20",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#1B1D20"
+      }
+    },
+    {
+      "id": "puma-racing-2",
+      "image": "puma-racing-2.png",
+      "team": "puma-racing",
+      "driver": "puma-racing-driver-2",
+      "paint": "#C9CED2",
+      "paint2": "#1B1D20",
+      "number": {
+        "plate": "#E1251B",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "puma-racing-3",
+      "image": "puma-racing-3.png",
+      "team": "puma-racing",
+      "driver": "puma-racing-driver-3",
+      "paint": "#F5F6F6",
+      "paint2": "#E1251B",
+      "number": {
+        "plate": "#1B1D20",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "puma-racing-4",
+      "image": "puma-racing-4.png",
+      "team": "puma-racing",
+      "driver": "puma-racing-driver-4",
+      "paint": "#1B1D20",
+      "paint2": "#E1251B",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#E1251B"
+      }
+    },
+    {
+      "id": "oakley-racing-1",
+      "image": "oakley-racing-1.png",
+      "team": "oakley-racing",
+      "paint": "#BF6634",
+      "paint2": "#1B2C52",
+      "number": {
+        "plate": "#1B2C52",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "oakley-racing-2",
+      "image": "oakley-racing-2.png",
+      "team": "oakley-racing",
+      "driver": "oakley-racing-driver-2",
+      "paint": "#1B2C52",
+      "paint2": "#BF6634",
+      "number": {
+        "plate": "#BF6634",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "oakley-racing-3",
+      "image": "oakley-racing-3.png",
+      "team": "oakley-racing",
+      "driver": "oakley-racing-driver-3",
+      "paint": "#F5F3EE",
+      "paint2": "#1B2C52",
+      "number": {
+        "plate": "#1B2C52",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "oakley-racing-4",
+      "image": "oakley-racing-4.png",
+      "team": "oakley-racing",
+      "driver": "oakley-racing-driver-4",
+      "paint": "#8C959B",
+      "paint2": "#1B2C52",
+      "number": {
+        "plate": "#BF6634",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "manor-1",
+      "image": "manor-1.png",
+      "team": "manor",
+      "paint": "#FBF7EC",
+      "paint2": "#FF7900",
+      "number": {
+        "plate": "#FF7900",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "manor-2",
+      "image": "manor-2.png",
+      "team": "manor",
+      "driver": "manor-driver-2",
+      "paint": "#FF7900",
+      "paint2": "#FBF7EC",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#FF7900"
+      }
+    },
+    {
+      "id": "manor-3",
+      "image": "manor-3.png",
+      "team": "manor",
+      "driver": "manor-driver-3",
+      "paint": "#F3E3C3",
+      "paint2": "#E58538",
+      "number": {
+        "plate": "#7A2E12",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "manor-4",
+      "image": "manor-4.png",
+      "team": "manor",
+      "driver": "manor-driver-4",
+      "paint": "#D9480F",
+      "paint2": "#E58538",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D9480F"
+      }
+    },
+    {
+      "id": "peak-racing-1",
+      "image": "peak-racing-1.png",
+      "team": "peak-racing",
+      "paint": "#F7FAFC",
+      "paint2": "#8FD6F2",
+      "number": {
+        "plate": "#0E63B5",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "peak-racing-2",
+      "image": "peak-racing-2.png",
+      "team": "peak-racing",
+      "driver": "peak-racing-driver-2",
+      "paint": "#F7FAFC",
+      "paint2": "#8FD6F2",
+      "number": {
+        "plate": "#F0509E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "peak-racing-3",
+      "image": "peak-racing-3.png",
+      "team": "peak-racing",
+      "driver": "peak-racing-driver-3",
+      "paint": "#F7FAFC",
+      "paint2": "#8FD6F2",
+      "number": {
+        "plate": "#7ED321",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "peak-racing-4",
+      "image": "peak-racing-4.png",
+      "team": "peak-racing",
+      "driver": "peak-racing-driver-4",
+      "paint": "#8FD6F2",
+      "paint2": "#0E63B5",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0E63B5"
+      }
+    },
+    {
+      "id": "shell-racing-1",
+      "image": "shell-racing-1.png",
+      "team": "shell-racing",
+      "paint": "#0E0F12",
+      "paint2": "#DD1D21",
+      "number": {
+        "plate": "#FBCE07",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "shell-racing-2",
+      "image": "shell-racing-2.png",
+      "team": "shell-racing",
+      "driver": "shell-racing-driver-2",
+      "paint": "#0E0F12",
+      "paint2": "#FBCE07",
+      "number": {
+        "plate": "#FBCE07",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "shell-racing-3",
+      "image": "shell-racing-3.png",
+      "team": "shell-racing",
+      "driver": "shell-racing-driver-3",
+      "paint": "#0E0F12",
+      "paint2": "#DD1D21",
+      "number": {
+        "plate": "#DD1D21",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "shell-racing-4",
+      "image": "shell-racing-4.png",
+      "team": "shell-racing",
+      "driver": "shell-racing-driver-4",
+      "paint": "#FBCE07",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#0E0F12",
+        "color": "#FBCE07"
+      }
+    },
+    {
+      "id": "escuderia-grifo-1",
+      "image": "escuderia-grifo-1.png",
+      "team": "escuderia-grifo",
+      "paint": "#14296B",
+      "paint2": "#14296B",
+      "number": {
+        "plate": "#F2B632",
+        "color": "#14296B"
+      }
+    },
+    {
+      "id": "escuderia-grifo-2",
+      "image": "escuderia-grifo-2.png",
+      "team": "escuderia-grifo",
+      "driver": "escuderia-grifo-driver-2",
+      "paint": "#F8F6EE",
+      "paint2": "#14296B",
+      "number": {
+        "plate": "#14296B",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "escuderia-grifo-3",
+      "image": "escuderia-grifo-3.png",
+      "team": "escuderia-grifo",
+      "driver": "escuderia-grifo-driver-3",
+      "paint": "#F2B632",
+      "paint2": "#F2B632",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14296B"
+      }
+    },
+    {
+      "id": "escuderia-grifo-4",
+      "image": "escuderia-grifo-4.png",
+      "team": "escuderia-grifo",
+      "driver": "escuderia-grifo-driver-4",
+      "paint": "#1F4FB0",
+      "paint2": "#F8F6EE",
+      "number": {
+        "plate": "#F2B632",
+        "color": "#14296B"
+      }
+    },
+    {
+      "id": "nvidia-racing-1",
+      "image": "nvidia-racing-1.png",
+      "team": "nvidia-racing",
+      "paint": "#5B1E93",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#76E01C",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "nvidia-racing-2",
+      "image": "nvidia-racing-2.png",
+      "team": "nvidia-racing",
+      "driver": "nvidia-racing-driver-2",
+      "paint": "#76E01C",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "nvidia-racing-3",
+      "image": "nvidia-racing-3.png",
+      "team": "nvidia-racing",
+      "driver": "nvidia-racing-driver-3",
+      "paint": "#0E0F12",
+      "paint2": "#76E01C",
+      "number": {
+        "plate": "#5B1E93",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "nvidia-racing-4",
+      "image": "nvidia-racing-4.png",
+      "team": "nvidia-racing",
+      "driver": "nvidia-racing-driver-4",
+      "paint": "#6E1030",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#0E0F12",
+        "color": "#76E01C"
+      }
+    },
+    {
+      "id": "raven-shadows-1",
+      "image": "raven-shadows-1.png",
+      "team": "raven-shadows",
+      "paint": "#FF2400",
+      "paint2": "#770001",
+      "number": {
+        "plate": "#0D0708",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "raven-shadows-2",
+      "image": "raven-shadows-2.png",
+      "team": "raven-shadows",
+      "driver": "raven-shadows-driver-2",
+      "paint": "#0D0708",
+      "paint2": "#770001",
+      "number": {
+        "plate": "#FF2400",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "raven-shadows-3",
+      "image": "raven-shadows-3.png",
+      "team": "raven-shadows",
+      "driver": "raven-shadows-driver-3",
+      "paint": "#B00E22",
+      "paint2": "#770001",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#770001"
+      }
+    },
+    {
+      "id": "raven-shadows-4",
+      "image": "raven-shadows-4.png",
+      "team": "raven-shadows",
+      "driver": "raven-shadows-driver-4",
+      "paint": "#770001",
+      "paint2": "#770001",
+      "number": {
+        "plate": "#0D0708",
+        "color": "#FF2400"
+      }
+    },
+    {
+      "id": "mobil-1-racing-1",
+      "image": "mobil-1-racing-1.png",
+      "team": "mobil-1-racing",
+      "paint": "#0C1F4F",
+      "paint2": "#0C1F4F",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0C1F4F"
+      }
+    },
+    {
+      "id": "mobil-1-racing-2",
+      "image": "mobil-1-racing-2.png",
+      "team": "mobil-1-racing",
+      "driver": "mobil-1-racing-driver-2",
+      "paint": "#F3F4F5",
+      "paint2": "#F3F4F5",
+      "number": {
+        "plate": "#0C1F4F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mobil-1-racing-3",
+      "image": "mobil-1-racing-3.png",
+      "team": "mobil-1-racing",
+      "driver": "mobil-1-racing-driver-3",
+      "paint": "#0E0F12",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0E0F12"
+      }
+    },
+    {
+      "id": "mobil-1-racing-4",
+      "image": "mobil-1-racing-4.png",
+      "team": "mobil-1-racing",
+      "driver": "mobil-1-racing-driver-4",
+      "paint": "#8FA0B3",
+      "paint2": "#0C1F4F",
+      "number": {
+        "plate": "#0C1F4F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "manthey-racing-1",
+      "image": "manthey-racing-1.png",
+      "team": "manthey-racing",
+      "paint": "#E4F222",
+      "paint2": "#35CF3F",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14171A"
+      }
+    },
+    {
+      "id": "manthey-racing-2",
+      "image": "manthey-racing-2.png",
+      "team": "manthey-racing",
+      "driver": "manthey-racing-driver-2",
+      "paint": "#23B24E",
+      "paint2": "#E4F222",
+      "number": {
+        "plate": "#E4F222",
+        "color": "#14171A"
+      }
+    },
+    {
+      "id": "manthey-racing-3",
+      "image": "manthey-racing-3.png",
+      "team": "manthey-racing",
+      "driver": "manthey-racing-driver-3",
+      "paint": "#14171A",
+      "paint2": "#E4F222",
+      "number": {
+        "plate": "#E4F222",
+        "color": "#14171A"
+      }
+    },
+    {
+      "id": "manthey-racing-4",
+      "image": "manthey-racing-4.png",
+      "team": "manthey-racing",
+      "driver": "manthey-racing-driver-4",
+      "paint": "#F4F7EE",
+      "paint2": "#1FA84A",
+      "number": {
+        "plate": "#1FA84A",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }

@@ -19,7 +19,8 @@ export interface DriverDef {
   nationality: string;
   /** Three-letter code for the timing tower. */
   code: string;
-  number: number;
+  /** The race number as painted on the car. Text when it starts with a 0 ("035"). */
+  number: number | string;
   ratings: DriverRatings;
 }
 
