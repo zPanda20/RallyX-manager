@@ -77,6 +77,10 @@ export interface Shape {
   tailPlan: Table;
   /** Ledges and lips on the nose, top first. */
   noseSide?: Table;
+  /** The ledges fade out between these two distances from the middle, so the corners stay smooth. */
+  ledgeFade?: [number, number];
+  /** From this far out the corners are bent in whole faces, without extra folds. */
+  plainFrom?: number;
   /** Ledges and lips on the tail, top first. */
   tailSide?: Table;
   /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
@@ -461,11 +465,14 @@ export class CarBody {
     const side = s.tailSide ? along(s.tailSide) : () => 0;
     const brow = s.noseSide ? along(s.noseSide) : () => 0;
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const [f0, f1] = s.ledgeFade ?? [9, 10];
+    const ledge = (x: number) => clamp((f1 - Math.abs(x)) / (f1 - f0));
+    const plain = (p: P) => Math.abs(p[0]) >= (s.plainFrom ?? 9);
     const cuts = (t: Table) => t.flatMap(([at]) => (at > 0 ? [at, -at] : [0])).map((at) => ({ axis: 0 as const, at }));
     const levels = (t: Table = []) => t.map(([at]) => ({ axis: 1 as const, at }));
-    this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y)) * clamp((z - 1.76) / 0.18)]);
+    this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y) * ledge(x)) * clamp((z - 1.76) / 0.18)], plain);
     const planes = [...cuts(s.tailPlan), ...levels(s.tailSide)];
-    this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y)) * clamp((-1.8 - z) / 0.12)]);
+    this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y) * ledge(x)) * clamp((-1.8 - z) / 0.12)], plain);
     if (!s.dome) return;
     const [flat, end, h] = s.dome;
     const rise: Table = [[1.8, 0], [1.4, 1], [1.0, 1], [0.78, 0]];

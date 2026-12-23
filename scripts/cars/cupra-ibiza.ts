@@ -34,7 +34,7 @@ const LOGO: Pt[] = [
 export function cupraIbiza(): CarNode {
   const body = new CarBody(
     {
-      shoulderY: [[1.92, 0.7], [1.32, 0.86], [0.72, 0.9], [0, 0.935], [-0.66, 0.96], [-1.23, 0.99], [-1.8, 0.99]],
+      shoulderY: [[1.92, 0.7], [1.32, 0.88], [0.72, 0.9], [0, 0.935], [-0.66, 0.96], [-1.23, 0.99], [-1.8, 0.99]],
       shoulderX: [[1.8, 0.79], [1.32, 0.865], [0.98, 0.86], [0.8, 0.785], [-0.66, 0.785], [-0.9, 0.91], [-1.58, 0.915], [-1.78, 0.84]],
       creaseY: [[1.9, 0.5], [1.0, 0.65], [0.72, 0.69], [-0.66, 0.72], [-1.8, 0.66]],
       creaseX: [[1.8, 0.86], [1.32, 0.945], [1.0, 0.94], [0.78, 0.845], [-0.66, 0.845], [-0.9, 0.96], [-1.58, 0.96], [-1.78, 0.88]],
@@ -71,9 +71,8 @@ export function cupraIbiza(): CarNode {
   front.pocket([[0.46, 0.215], [0.6, 0.215], [0.615, 0.37]], 0.045);
   front.pocket([[-0.38, 0.205], [0.38, 0.205], [0.4, 0.262], [-0.4, 0.262]], 0.05);
   front.pocket([[0.7, 0.235], [0.765, 0.25], [0.765, 0.53], [0.66, 0.5]], 0.05);
-  body.splitter([[0, 2.13], [0.74, 2.1], [0.91, 1.96], [0.955, 1.74], [0.8, 1.7], [0, 1.7]]);
+  body.splitter([[0, 2.13], [0.7, 2.08], [0.86, 1.95], [0.9, 1.76], [0.8, 1.7], [0, 1.7]]);
   b.face('Trim', [[0, 0.14, 2.03], [0.77, 0.14, 2.03], [0.77, 0.18, 2.03], [0, 0.18, 2.03]], { dir: [0, 0, 1] });
-  body.fin([[2.06, 0.13], [1.97, 0.29], [1.76, 0.36], [1.74, 0.13]], 0.92, 0.018, 'Gold');
   // The vent in the middle of the bonnet, with creases running down from it to the nose.
   body.onBonnet('Dark', 0, 0.2, 1.3, 1.16, 0.036);
   body.onBonnet('Paint', 0, 0.22, 1.19, 1.12, 0.058);
@@ -97,31 +96,34 @@ export function cupraIbiza(): CarNode {
   body.flares(arches, 'Paint', 0.022);
   body.doorLines(0.68, -0.46);
   body.mirrors(0.05, -0.005);
-  // The concept's wing: tall plates stand on the tailgate's corners with the blade between them,
-  // slats behind their front edge, and the brake light carried up their back edge.
-  const plate: Pt[] = [[-1.42, 1.375], [-1.62, 1.44], [-2.1, 1.5], [-2.12, 1.43], [-1.985, 0.965], [-1.76, 0.965]];
-  body.fin(plate, 0.76, 0.03, 'Paint');
-  body.fin([[-1.43, 1.372], [-1.62, 1.445], [-1.76, 1.463], [-1.67, 1.3], [-1.565, 1.24]], 0.755, 0.042, 'Gold');
-  for (const k of [0, 1, 2, 3, 4]) {
-    const y = 1.03 + k * 0.05;
-    const z = -1.76 + k * 0.047;
-    body.fin([[z, y], [z - 0.15, y], [z - 0.15, y + 0.022], [z + 0.02, y + 0.022]], 0.752, 0.044, 'Dark');
+  // The concept's wing, kept below the roof: slim plates on the tailgate's corners with the blade
+  // between them, slats behind their front edge, and the brake light carried up their back edge.
+  const plate: Pt[] = [[-1.62, 1.2], [-1.74, 1.275], [-2.02, 1.32], [-2.035, 1.275], [-1.97, 0.97], [-1.82, 0.97]];
+  body.fin(plate, 0.735, 0.024, 'Paint');
+  for (const k of [0, 1, 2]) {
+    const y = 1.035 + k * 0.045;
+    const z = -1.81 + k * 0.045;
+    body.fin([[z, y], [z - 0.1, y], [z - 0.1, y + 0.018], [z + 0.016, y + 0.018]], 0.728, 0.038, 'Dark');
   }
-  const edge = (y: number): number => -2.12 + ((1.43 - y) / 0.465) * 0.135;
-  const glow = (y: number, z: number): P[] => [[0.752, y, z + 0.004], [0.798, y, z + 0.004], [0.798, y, z - 0.008], [0.752, y, z - 0.008]];
-  body.aero.hexa('Taillight', [...glow(0.965, edge(0.965)), ...glow(1.43, edge(1.43))]);
-  body.wing([[-1.72, 1.4, 0.02, 0.765], [-1.84, 1.415, 0.042, 0.765], [-2.08, 1.468, 0.02, 0.765]]);
-  body.wing([[-1.5, 1.375, 0.02, 0.6], [-1.62, 1.385, 0.02, 0.6]]);
+  const edge = (y: number): number => -2.035 + ((1.275 - y) / 0.305) * 0.065;
+  const glow = (y: number, z: number): P[] => [[0.729, y, z + 0.004], [0.765, y, z + 0.004], [0.765, y, z - 0.008], [0.729, y, z - 0.008]];
+  body.aero.hexa('Taillight', [...glow(0.985, edge(0.985)), ...glow(1.275, edge(1.275))]);
+  body.wing([[-1.78, 1.25, 0.016, 0.74], [-1.87, 1.262, 0.032, 0.74], [-2.01, 1.295, 0.016, 0.74]]);
   body.diffuser([0.14, 0.34, 0.54], -2.06, 0.62, 0.32);
   body.valance(0.62, 'Trim', -1.92);
   front.finish();
   tail.finish();
+  // The corners round the wheels are one smooth curve instead of facets.
+  b.soft = { zone: ([x, y, z]) => Math.abs(x) > 0.55 && y > 0.4 && y < 1 && Math.abs(z) > 0.7, angle: 60 };
   const shape: Shape = {
     badges: { nose: [0.632, 0.145, 0.115] },
-    nosePlan: [[0.14, 0], [0.36, 0.035], [0.56, 0.1], [0.78, 0.2]],
+    nosePlan: [[0.14, 0], [0.36, 0.035], [0.56, 0.1], [0.9, 0.26]],
     noseSide: [[0.7, 0], [0.56, -0.01], [0.53, 0.035], [0.385, 0.0], [0.3, 0.03], [0.265, -0.02], [0.17, -0.03]],
-    tailPlan: [[0.3, 0], [0.55, 0.03], [0.82, 0.11]],
-    tailSide: [[0.99, -0.02], [0.955, -0.02], [0.84, 0.035], [0.64, 0.045], [0.58, -0.04], [0.47, -0.05], [0.34, -0.01]],
+    // A lip over the light band, a tailgate that tucks in, and a bumper that stands well out.
+    tailPlan: [[0.25, 0], [0.5, 0.03], [0.68, 0.085], [0.9, 0.21]],
+    tailSide: [[0.99, -0.07], [0.962, -0.075], [0.945, -0.015], [0.845, 0.02], [0.815, -0.01], [0.66, 0.085], [0.6, -0.06], [0.565, -0.085], [0.45, -0.085], [0.34, -0.02]],
+    ledgeFade: [0.68, 0.79],
+    plainFrom: 0.725,
     dome: [0.2, 0.37, 0.036],
   };
   return body.build('CupraIbiza', { kind: 'spokes', count: 6, width: 0.027, size: 0.275, flare: 1.1, mat: 'Rim' }, body.plates(CABIN), shape);
