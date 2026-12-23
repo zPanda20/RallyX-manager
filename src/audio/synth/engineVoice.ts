@@ -5,6 +5,7 @@
  * anti-lag and the rev limiter.
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
+import { Flutter } from './flutter';
 
 interface EngineKind {
   /** When each cylinder fires, as a share of the two turns a cycle takes. */
@@ -64,13 +65,6 @@ export class EngineVoice {
   private rpm = 1500;
   private load = 0;
   private spool = 0;
-  /** The pews after a lift: how many are left, where in this one we are (0..1), and how big and high it is. */
-  private pews = 0;
-  private pewAt = 0;
-  private pewSize = 0;
-  private pewTop = 0;
-  private pewRest = 0;
-  private pewRough = 0.5;
   private subPhase = 0;
   private smooth = 0;
   private whistle = 0;
@@ -85,8 +79,7 @@ export class EngineVoice {
   private readonly bodyF: Svf;
   private readonly raspF: Svf;
   private readonly intakeF: Svf;
-  private readonly pewF: Svf;
-  private readonly pewLowF: Svf;
+  private readonly flutter: Flutter;
   private readonly chestF: Svf;
   private readonly toneF: Svf;
 
@@ -110,8 +103,7 @@ export class EngineVoice {
     this.bodyF = new Svf(sr, this.kind.body * tune, 0.9);
     this.raspF = new Svf(sr, this.kind.rasp * tune, 1.3);
     this.intakeF = new Svf(sr, 900, 1.1);
-    this.pewF = new Svf(sr, 1800, 1.5);
-    this.pewLowF = new Svf(sr, 760, 1.2);
+    this.flutter = new Flutter(sr, this.noise);
     this.chestF = new Svf(sr, 165, 0.8);
     this.toneF = new Svf(sr, 2600, 0.6);
     this.phase = this.noise.unit();
@@ -134,16 +126,8 @@ export class EngineVoice {
     this.rpm += (to.rpm - this.rpm) * (1 - Math.exp(-dt / 0.022));
     const load0 = this.load;
     this.load += (to.load - this.load) * (1 - Math.exp(-dt / 0.03));
-    // Lifting off with the turbo spinning: the air has nowhere to go and barks back through it. Pew pew pew.
-    // Not again straight away: a driver feathering the throttle in a slide would never stop.
-    this.pewRest -= dt;
-    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5 && this.pews === 0 && this.pewRest <= 0) {
-      this.pews = 4 + Math.round(2 * noise.unit());
-      this.pewRest = 2;
-      this.pewAt = 0;
-      this.pewSize = 0.55 + 0.45 * this.spool;
-      this.pewTop = noise.range(1750, 2150);
-    }
+    this.flutter.tick(dt, pitch);
+    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5) this.flutter.lift(this.spool);
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 : 0.5)));
 
     const running = to.ignition > 0.5;
@@ -247,30 +231,7 @@ export class EngineVoice {
         if (this.shaftPhase > 6.2831853) this.shaftPhase -= 6.2831853;
         y += (Math.sin(this.gearPhase) + 0.6 * Math.sin(this.shaftPhase) + 0.35 * Math.sin(2 * this.gearPhase)) * gearAmp;
       }
-      if (this.pews > 0) {
-        // One pew: air chuffing back through the compressor wheel. All breath and no
-        // note, and it only sags a little in pitch: a clean slide sounds like a laser.
-        const u = this.pewAt;
-        if ((i & 15) === 0) {
-          const sag = this.pewTop * (1 - 0.3 * Math.sqrt(u)) * pitch;
-          this.pewF.set(sag, 1.5);
-          this.pewLowF.set(sag * 0.42, 1.2);
-        }
-        // Rough air: the noise itself flutters.
-        this.pewRough += (Math.abs(w) - this.pewRough) * 0.05;
-        const puff = w * (0.5 + this.pewRough);
-        this.pewF.run(puff);
-        this.pewLowF.run(puff);
-        const e = Math.min(1, u * 14) * Math.exp(-3.6 * u) * (1 - u) * this.pewSize;
-        y += (this.pewF.band * 3.4 + this.pewLowF.band * 3 + this.pewF.high * 0.2) * e;
-        this.pewAt += 9 / sr;
-        if (this.pewAt >= 1) {
-          this.pewAt = 0;
-          this.pews--;
-          this.pewSize *= 0.86;
-          this.pewTop *= 0.95;
-        }
-      }
+      if (this.flutter.playing) y += this.flutter.next(w);
       out[i] += y;
     }
   }
