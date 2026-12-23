@@ -83,6 +83,8 @@ export const ENGINES: EngineKind[] = [
   { name: 'rough-four', fires: [0, 0.26, 0.5, 0.74], amps: [1.3, 0.62, 1.05, 0.9], pipe: 10.4, manifold: 3.4, body: 255, rasp: 830, turbo: 0, revs: 0.82, intake: 1.4, pops: 0.15, shut: 0.55, pulse: 3.2 },
   // A race-tuned turbo four: hard, even and high, with its anti-lag rattling off a fast crackle on every lift.
   { name: 'crackle-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.12, 0.94, 1.06, 0.88], pipe: 6.1, manifold: 1.5, body: 575, rasp: 1560, lag: 0.45, revs: 1.18, bright: 350, pops: 0.85, popForce: 0.5 },
+  // A straight six with no turbo: six even pulses run together into one smooth note that climbs to a howl.
+  { name: 'howling-six', fires: [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6], amps: [1, 0.93, 1.02, 0.95, 1, 0.92], pipe: 5.3, manifold: 1.4, body: 660, rasp: 1320, turbo: 0, revs: 1.12, intake: 1.9, bright: 500, pops: 0.05, pulse: 1.9 },
   // Big V8. The two banks take turns unevenly (left right left left right left right right), and one
   // pipe is nearer: that is the burble. The real recording plays on top (recorded.ts). No turbo.
   {

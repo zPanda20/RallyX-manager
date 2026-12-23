@@ -53,9 +53,9 @@ export function dacia1300(): CarNode {
     cowl: [0, 0.91, 0.8],
   });
   // The front half of the boot lid, up to the tail window.
-  const [lid0, lid1] = [body.inner(-1.42), body.inner(-1.66)];
-  const middle = (p: P): P => [0, p[1], p[2]];
-  b.face('Paint', [lid0, lid1, middle(lid1), middle(lid0)], { dir: [0, 1, 0] });
+  const lid0 = body.inner(-1.42);
+  const lid1 = arches[1][arches[1].length - 1][4];
+  b.face('Paint', [lid0, lid1, [0, 0.92, lid1[2]], [0, lid0[1], lid0[2]]], { dir: [0, 1, 0] });
 
   // The black band of the old grille, with a line of light from the arrow lamps to the logo.
   front.pocket([[-0.765, 0.565], [0.765, 0.565], [0.752, 0.72], [-0.752, 0.72]], 0.045);
