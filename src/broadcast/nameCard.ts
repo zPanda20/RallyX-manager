@@ -26,7 +26,7 @@ export class NameCard {
       // Worth knowing only when there was a choice to make.
       const tyres = weather === 'dry' ? '' : ` · ${calls.tyres === 'wet' ? 'Wet' : 'Dry'} tyres`;
       const team = teamOf(driver);
-      el.innerHTML = `<div class="plate" style="background:${teamStripe(teamColours(team))}"><span>${esc(driver.number)}</span></div>${teamLogo(team)}<div class="who"><strong>${esc(driver.name)}</strong><span>${esc(team?.name ?? '')}${tyres}</span></div><div class="place"></div>`;
+      el.innerHTML = `<div class="plate" style="background:${teamStripe(teamColours(team))}"><span>${esc(driver.number)}</span></div>${teamLogo(team)}<div class="who"><strong>${esc(driver.name)}</strong><span>${esc(driver.nationality)} · ${esc(team?.name ?? '')}${tyres}</span></div><div class="place"></div>`;
       el.classList.add('show');
     }
     this.left -= dt;

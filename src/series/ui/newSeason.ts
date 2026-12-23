@@ -33,6 +33,7 @@ function pick(t: TeamDef, driver = 0) {
     h('h2', { class: 'team-name' }, logo(t, 72), t.name),
     h('div', { class: 'driver-tabs' }, driversOf(t).map((d, i) =>
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
+    h('p', { class: 'nationality' }, driversOf(t)[shownDriver].nationality),
     ratingBars(driversOf(t)[shownDriver].ratings),
     free ? button('Start season', begin, 'primary wide-btn')
       : h('p', { class: 'problem' }, 'All save slots are in use. ', h('a', { href: './index.html' }, 'Delete one on the main menu'), ' first.'));

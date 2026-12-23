@@ -15,6 +15,8 @@ export interface DriverDef {
   id: string;
   team: string;
   name: string;
+  /** The country, as shown on screen. */
+  nationality: string;
   /** Three-letter code for the timing tower. */
   code: string;
   number: number;
