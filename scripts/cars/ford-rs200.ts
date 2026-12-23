@@ -94,7 +94,11 @@ export function fordRs200(): CarNode {
   // The RS200's whale tail: a painted wing growing out of both hips.
   body.wing([[-1.72, 1.2, 0.03, 0.8], [-1.86, 1.22, 0.055, 0.8], [-2.06, 1.29, 0.03, 0.8]], 'Paint2');
   body.wing([[-2.055, 1.293, 0.036, 0.802], [-2.085, 1.31, 0.036, 0.802]]);
+  // Its feet take their paint from the very end of the side, clear of what is on the pillar beside them.
+  const fit = body.aero.fit;
+  body.aero.fit = (p) => fit([p[0], p[1], -1.9 + (p[2] + 1.45) * 0.3]);
   body.fin([[-1.45, 0.985], [-1.7, 1.2], [-2.06, 1.29], [-2.06, 1.24], [-1.9, 0.985]], 0.755, 0.045, 'Paint');
+  body.aero.fit = fit;
   body.valance(0, 'Trim', -1.93);
   front.finish();
   tail.finish();

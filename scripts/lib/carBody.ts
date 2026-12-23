@@ -100,6 +100,8 @@ export class CarBody {
   readonly aero = new PartBuilder(true);
   private readonly ends: PartBuilder[] = [];
   private readonly at: Record<keyof Lines, (z: number) => number>;
+  /** The top of the front, and the bonnet corners behind it: outer, inner. Set by `shell`. */
+  private nose?: { edge: P; outer: P; inner: P };
 
   /** @param heights [height on this car, height in the livery], lowest first. Liveries are drawn for rally-car-01. */
   constructor(lines: Lines, heights: Pt[]) {
@@ -193,6 +195,7 @@ export class CarBody {
   /** Everything between a flat front and a flat tail. */
   shell(s: { front: EndPanel; noseCorner: Column; frontArch: Column[]; rearArch: Column[]; tailCorner: Column; tail: EndPanel; cowl: P; doors?: number[]; mat?: (z: number, row: number) => string }) {
     const doors = this.doors(s.doors);
+    this.nose = { edge: s.front.edge[3], outer: s.noseCorner[3], inner: s.noseCorner[4] };
     const column = (e: P[]): Column => [e[0], e[1], e[2], e[3], e[3]];
     this.skin([column(s.front.edge), s.noseCorner, ...s.frontArch, ...doors, ...s.rearArch, s.tailCorner, column(s.tail.edge)], s.mat);
     const across = (p: P, x: number): [P, P, P] => [p, [x, p[1], p[2]], [0, p[1], p[2]]];
@@ -209,6 +212,40 @@ export class CarBody {
     };
     const at = (x: number, z: number, o: number): P => [x, y(x, z) + o, z];
     this.b.hexa(mat, [at(x0, z0, -0.02), at(x1, z0, -0.02), at(x1, z0, out), at(x0, z0, out), at(x0, z1, -0.02), at(x1, z1, -0.02), at(x1, z1, out), at(x0, z1, out)]);
+  }
+
+  /**
+   * A shape laid over the nose like a sticker, `out` from the paint, for lights that wrap into the
+   * bonnet. Corners are [x, up]: up the front, over its top edge and up the slope behind it, then
+   * back along the bonnet. Call after `shell`.
+   */
+  onNose(mat: string, shape: Pt[], out: number) {
+    if (!this.nose) throw new Error('onNose needs the shell first');
+    const { edge, outer, inner } = this.nose;
+    const crest = (outer[1] + inner[1]) / 2;
+    const top = (x: number, z: number) => {
+      const [i, o] = [this.inner(z), this.shoulder(z)];
+      return i[1] + ((o[1] - i[1]) * (x - i[0])) / (o[0] - i[0]);
+    };
+    const part = new PartBuilder(true);
+    part.fit = this.b.fit;
+    part.sheet(mat, shape, [], (x, up) => [x, up, 0], [0, 0, 1]);
+    const back = (up: number) => outer[2] - (up - crest) * 2.4;
+    const planes = [edge[1], crest, crest + (outer[2] - 1.75) / 2.4, crest + 0.08].map((at) => ({ axis: 1 as const, at }));
+    part.bend(() => true, planes, ([side, up]) => {
+      const x = Math.abs(side);
+      const at = (y: number, z: number): P => [side, y, z];
+      if (up <= edge[1]) return at(up, edge[2] + out);
+      const corner = inner[1] + ((outer[1] - inner[1]) * (x - inner[0])) / (outer[0] - inner[0]);
+      if (up <= crest) {
+        const t = (up - edge[1]) / (crest - edge[1]);
+        return at(edge[1] + (corner - edge[1]) * t + out * 0.7, edge[2] + (outer[2] - edge[2]) * t + out * 0.7);
+      }
+      const z = back(up);
+      const t = Math.min(1, (outer[2] - z) / (outer[2] - 1.75));
+      return at(corner + (top(x, Math.min(z, 1.75)) - corner) * t + out, z);
+    });
+    this.b.add(part);
   }
 
   /** A flat piece on the body side above the crease; `t` runs from the crease (0) to the shoulder (1). */
