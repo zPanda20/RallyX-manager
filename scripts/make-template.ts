@@ -1,14 +1,21 @@
 /**
  * npm run template
- * Renders liveries/template/livery-template.png (2048 x 1024): the car's real
- * outline in each of the five panels, labelled, with the number plate areas.
+ * Renders a livery template (2048 x 1024) for every car: its real outline in each
+ * of the five panels, labelled, with the number plate and badge areas.
+ * liveries/template/livery-template.png is Rally Car 01; our own cars are <id>.png.
+ *
+ * Our own cars fetch their paint from a little higher or lower than where it lands,
+ * so that every livery fits every car. Their templates are drawn where the paint is
+ * fetched from: what you paint on a line lands on that line.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
 import * as THREE from 'three';
 import { loadCarNode } from './lib/loadCarNode';
-import { carTriangles, isLiveryMaterial, panelWeights } from './lib/carTriangles';
+import { CARS } from './cars';
+import { carTriangles, isLiveryMaterial, modelTriangles, panelWeights, type CarTri } from './lib/carTriangles';
+import data from '../data/cars.json';
 import {
   DOOR_PLATE,
   PANELS,
@@ -21,7 +28,7 @@ import {
   type Panel,
 } from '../src/livery/layout';
 
-const OUT = resolve(import.meta.dirname, '../liveries/template/livery-template.png');
+const DIR = resolve(import.meta.dirname, '../liveries/template');
 
 const C = {
   page: '#f4f5f7',
@@ -39,13 +46,18 @@ const C = {
   sub: '#5d6670',
 };
 
-const template = await loadCarNode();
-const tris = carTriangles(template);
+type P = [number, number, number];
+/** A runtime plate or badge: its corners on the car, and the panel it shows on. */
+interface Spot {
+  panel: Panel['id'];
+  words: string[];
+  corners: P[];
+}
 
-const canvas = createCanvas(TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
-const ctx = canvas.getContext('2d');
-ctx.fillStyle = C.page;
-ctx.fillRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+/** The car being drawn. */
+let tris: CarTri[] = [];
+let spots: Spot[] = [];
+let ctx: SKRSContext2D;
 
 function faceColour(material: string, n: THREE.Vector3, panel: Panel): string {
   if (material === 'Glass') return C.glass;
@@ -71,7 +83,8 @@ function drawPanel(p: Panel) {
     .map((t) => ({ t, depth: (dot(t.a, p.normal) + dot(t.b, p.normal) + dot(t.c, p.normal)) / 3 }))
     .sort((x, y) => x.depth - y.depth);
 
-  const proj = (pt: [number, number, number]) => carToTemplate(p, pt);
+  const corners = (t: CarTri) => (t.paint ?? [t.a, t.b, t.c]).map((pt) => carToTemplate(p, pt));
+  const proj = (pt: P) => carToTemplate(p, pt);
   const path = (pts: [number, number][]) => {
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
@@ -86,14 +99,14 @@ function drawPanel(p: Panel) {
   ctx.strokeStyle = C.outline;
   ctx.lineWidth = 5;
   for (const { t } of visible) {
-    path([proj(t.a), proj(t.b), proj(t.c)]);
+    path(corners(t));
     ctx.fill();
     ctx.stroke();
   }
 
   // 2. Faces back to front, each followed by its crease lines (hidden-line removal by overdraw).
   for (const { t } of visible) {
-    const pts = [proj(t.a), proj(t.b), proj(t.c)];
+    const pts = corners(t);
     const col = faceColour(t.material, t.normal, p);
     path(pts);
     ctx.fillStyle = col;
@@ -134,11 +147,16 @@ function drawPanel(p: Panel) {
     ctx.setLineDash([]);
   }
 
-  // 4. Number plate safe areas (the runtime plate covers the livery here).
-  for (const quad of plateQuads(p)) {
-    ctx.setLineDash([12, 7]);
+  // 4. Number plates and badges (added at runtime, they cover the livery here).
+  for (const { words, corners } of spots.filter((x) => x.panel === p.id)) {
+    const small = words.length === 1;
+    // A badge moves as one piece; the lights and ledges round it move by different amounts.
+    const middle = corners[0].map((v, i) => (v + corners[2][i]) / 2) as P;
+    const from = paintUnder(middle, p);
+    const quad = corners.map((q) => carToTemplate(p, small ? (q.map((v, i) => v + from[i] - middle[i]) as P) : paintUnder(q, p)));
+    ctx.setLineDash(small ? [5, 3] : [12, 7]);
     ctx.strokeStyle = C.plate;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = small ? 1.5 : 3;
     ctx.fillStyle = 'rgba(224,54,44,0.10)';
     ctx.beginPath();
     quad.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
@@ -151,11 +169,10 @@ function drawPanel(p: Panel) {
     ctx.fillStyle = C.plate;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 14px Arial, sans-serif';
-    ctx.fillText('NUMBER', cx, cy - 16);
-    ctx.fillText('PLATE', cx, cy);
-    ctx.font = '12px Arial, sans-serif';
-    ctx.fillText('added in game', cx, cy + 16);
+    words.forEach((word, i) => {
+      ctx.font = small ? 'bold 9px Arial, sans-serif' : i < 2 ? 'bold 14px Arial, sans-serif' : '12px Arial, sans-serif';
+      ctx.fillText(word, cx, cy + (small ? 0 : (i - 1) * 16));
+    });
   }
   ctx.restore();
 
@@ -174,44 +191,53 @@ function drawPanel(p: Panel) {
   ctx.fillText(p.hint, p.x + labelW + 18, p.y - 10);
 }
 
-function plateQuads(p: Panel): [number, number][][] {
-  const quads: [number, number][][] = [];
-  const corners = (c: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, w: number, h: number) =>
-    [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(([sx, sy]) => {
-      const q = c.clone().addScaledVector(right, (sx * w) / 2).addScaledVector(up, (sy * h) / 2);
-      return carToTemplate(p, [q.x, q.y, q.z]);
-    });
-  if (p.id === 'left' || p.id === 'right') {
-    const b = template.plates.doors.find((x) => x.side === p.id);
-    const sign = p.id === 'left' ? 1 : -1;
-    const c = b ? b.center : new THREE.Vector3(sign * 0.856, DOOR_PLATE.centerY, DOOR_PLATE.centerZ);
-    quads.push(corners(c, new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), DOOR_PLATE.width, DOOR_PLATE.height));
+/** Where in the livery the paint under a point comes from, seen from this panel. */
+function paintUnder(q: P, p: Panel): P {
+  const flat = (pt: P) => [dot(pt, p.uAxis), dot(pt, p.vAxis)];
+  const [x, y] = flat(q);
+  let best: P = q;
+  let gap = Infinity;
+  for (const t of tris) {
+    if (!t.paint || t.normal.dot(new THREE.Vector3(...p.normal)) < 0.3) continue;
+    const [[ax, ay], [bx, by], [cx, cy]] = [t.a, t.b, t.c].map(flat);
+    const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (Math.abs(area) < 1e-9) continue;
+    const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area;
+    const v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
+    if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+    const blend = (a: P, b: P, c: P) => a.map((n, i) => n + u * (b[i] - n) + v * (c[i] - n)) as P;
+    // The surface it lies on, not a wing in front of it.
+    const d = Math.abs(dot(blend(t.a, t.b, t.c), p.normal) - dot(q, p.normal));
+    if (d < gap) [gap, best] = [d, blend(...t.paint)];
   }
-  if (p.id === 'top') {
-    quads.push(
-      corners(new THREE.Vector3(0, ROOF_PLATE.y, ROOF_PLATE.centerZ), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), ROOF_PLATE.width, ROOF_PLATE.height),
-    );
-  }
-  return quads;
+  return best;
+}
+
+const rectangle = (c: P, right: P, up: P, w: number, h: number): P[] =>
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => c.map((v, i) => v + (right[i] * sx * w) / 2 + (up[i] * sy * h) / 2) as P);
+
+function plateSpots(left: P, right: P, roof: P): Spot[] {
+  const words = ['NUMBER', 'PLATE', 'added in game'];
+  const door = (c: P) => rectangle(c, [0, 0, 1], [0, 1, 0], DOOR_PLATE.width, DOOR_PLATE.height);
+  return [
+    { panel: 'left', words, corners: door(left) },
+    { panel: 'right', words, corners: door(right) },
+    { panel: 'top', words, corners: rectangle(roof, [1, 0, 0], [0, 0, 1], ROOF_PLATE.width, ROOF_PLATE.height) },
+  ];
 }
 
 function dot(a: [number, number, number], b: readonly number[]) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-function drawLegend(c: SKRSContext2D) {
+function drawLegend(c: SKRSContext2D, name: string, credit: string) {
   const x = 1035;
   const y = 912;
   c.textAlign = 'left';
   c.textBaseline = 'middle';
   c.fillStyle = C.text;
   c.font = 'bold 18px Arial, sans-serif';
-  c.fillText('RALLY CAR 01 · LIVERY TEMPLATE 2048 × 1024', x, y);
+  c.fillText(`${name.toUpperCase()} · LIVERY TEMPLATE 2048 × 1024`, x, y);
   c.font = '14px Arial, sans-serif';
   c.fillStyle = C.sub;
   c.fillText(`Paint over this, save as liveries/<id>.png. ${PX_PER_M} px = 1 m on every panel. Only the car shape is used.`, x, y + 22);
@@ -238,12 +264,44 @@ function drawLegend(c: SKRSContext2D) {
   c.fillStyle = C.sub;
   c.font = '13px Arial, sans-serif';
   c.fillText('Transparent pixels show the Paint / Paint2 colours from liveries.json. Text reads correctly on the car as drawn here.', x, iy + 30);
-  c.fillText('"Rally Car 01" by vinish.dev, CC BY 4.0', x, iy + 50);
+  c.fillText(credit, x, iy + 50);
 }
 
-for (const p of PANELS) drawPanel(p);
-drawLegend(ctx);
+function draw(name: string, file: string, credit: string) {
+  const canvas = createCanvas(TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+  ctx = canvas.getContext('2d');
+  ctx.fillStyle = C.page;
+  ctx.fillRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+  for (const p of PANELS) drawPanel(p);
+  drawLegend(ctx, name, credit);
+  writeFileSync(resolve(DIR, `${file}.png`), canvas.toBuffer('image/png'));
+  console.log(`wrote liveries/template/${file}.png`);
+}
 
-mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, canvas.toBuffer('image/png'));
-console.log(`wrote ${OUT}`);
+mkdirSync(DIR, { recursive: true });
+
+const old = await loadCarNode();
+tris = carTriangles(old);
+const board = (side: 'left' | 'right'): P => {
+  const c = old.plates.doors.find((d) => d.side === side)?.center;
+  return c ? [c.x, c.y, c.z] : [side === 'left' ? 0.856 : -0.856, DOOR_PLATE.centerY, DOOR_PLATE.centerZ];
+};
+spots = plateSpots(board('left'), board('right'), [0, ROOF_PLATE.y, ROOF_PLATE.centerZ]);
+draw('Rally Car 01', 'livery-template', '"Rally Car 01" by vinish.dev, CC BY 4.0');
+
+interface Extras {
+  plates: { door: { center: P }; roof: { center: P } };
+  badges: { center: P; normal: P; width: number; height: number }[];
+}
+for (const { id, make, name } of data.cars) {
+  if (!CARS[id]) continue;
+  const car = CARS[id]();
+  tris = modelTriangles(car);
+  const { plates, badges } = car.extras as Extras;
+  const [x, y, z] = plates.door.center;
+  spots = [
+    ...plateSpots([x, y, z], [-x, y, z], plates.roof.center),
+    ...badges.map((b): Spot => ({ panel: b.normal[2] > 0 ? 'front' : 'rear', words: ['BADGE'], corners: rectangle(b.center, [1, 0, 0], [0, 1, 0], b.width, b.height) })),
+  ];
+  draw(`${make} ${name}`, id, 'Red boxes are added in the game and cover the paint. The rear pillar is drawn a little behind its window: that is where its paint comes from.');
+}

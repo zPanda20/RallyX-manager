@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { CarTemplate } from '../../src/car/carModel';
+import type { CarNode } from './carBuilder';
 import { PANELS, type Panel } from '../../src/livery/layout';
+
+type P = [number, number, number];
 
 export interface CarTri {
   a: [number, number, number];
@@ -8,6 +11,8 @@ export interface CarTri {
   c: [number, number, number];
   normal: THREE.Vector3;
   material: string;
+  /** Where in the livery the corners take their paint from, when that is not where they are. */
+  paint?: [P, P, P];
   /** Edges (pairs of vertex slots 0..2) that are creases or outlines worth drawing. */
   creases: [number, number][];
 }
@@ -41,6 +46,33 @@ export function carTriangles(template: CarTemplate, creaseDeg = 22): CarTri[] {
     }
   });
 
+  return markCreases(tris, creaseDeg);
+}
+
+/** The triangles of one of our own models, as they are built: they know where their paint comes from. */
+export function modelTriangles(car: CarNode, creaseDeg = 22): CarTri[] {
+  const tris: CarTri[] = [];
+  const body = car.children![0].part!;
+  for (const { part, position = [0, 0, 0], turnY = 0 } of car.children!) {
+    const flip = turnY ? -1 : 1;
+    const place = (p: number[]): P => [flip * p[0] + position[0], p[1] + position[1], flip * p[2] + position[2]];
+    for (const [material, xyz] of part!.tris) {
+      const paint = part!.paint.get(material)!;
+      const looks = part!.lookOf(material);
+      for (let i = 0; i < xyz.length; i += 9) {
+        const at = (from: number[]) => [0, 3, 6].map((k) => place(from.slice(i + k, i + k + 3))) as [P, P, P];
+        const [a, b, c] = at(xyz);
+        const [x, y, z] = looks.slice(i / 3, i / 3 + 3);
+        // The wheels follow the body, so they stay in their arches.
+        const from = part === body ? at(paint) : (([a, b, c].map((p) => body.fit(p))) as [P, P, P]);
+        tris.push({ a, b, c, normal: new THREE.Vector3(flip * x, y, flip * z), material, paint: from, creases: [] });
+      }
+    }
+  }
+  return markCreases(tris, creaseDeg);
+}
+
+function markCreases(tris: CarTri[], creaseDeg: number): CarTri[] {
   // Edge adjacency across all meshes (material boundaries share positions).
   const key = (p: number[]) => p.map((x) => x.toFixed(4)).join(',');
   const edgeKey = (p: number[], q: number[]) => {
