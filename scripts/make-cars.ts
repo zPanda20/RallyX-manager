@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { audiQuattro } from './cars/audi-quattro';
 import { fordRs200 } from './cars/ford-rs200';
 import { lanciaDelta } from './cars/lancia-delta';
+import { mgMetro, wuling } from './cars/mg-wuling';
 import { alpineA290, renault5 } from './cars/renault-alpine';
 import { subaruImpreza } from './cars/subaru-impreza';
 import { toyotaCelica } from './cars/toyota-celica';
@@ -17,6 +18,8 @@ const CARS: Record<string, () => CarNode> = {
   'ford-rs200': fordRs200,
   'toyota-celica': toyotaCelica,
   'subaru-impreza': subaruImpreza,
+  'mg-metro': mgMetro,
+  wuling,
 };
 
 for (const [id, make] of Object.entries(CARS)) {

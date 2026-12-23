@@ -24,7 +24,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Ford | Big turbo four: deep, slow to spool |
   | Toyota | High-revving four with no turbo and loud open throttles |
   | Renault, Alpine | Small raspy turbo four that pops off the throttle |
-  | No car yet | `big-v8`, ready for the MG and the Wuling |
+  | MG, Wuling | The big V8, no turbo |
 
   The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.
 - **The big V8** (`recorded.ts`): a real recording, cut into engine cycles of equal length (`assets/sounds/deep-engine.wav`: 26 at idle, 25 at higher revs) and played at the speed of the crank. The made V8 adds rasp and bangs on top and fills any hole, on lifts above all (`EngineVoice.tape`). It turns slower than the others (`crankRevs`) and has no turbo. Until the file has loaded, the made V8 plays alone.
