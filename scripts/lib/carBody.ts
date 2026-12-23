@@ -75,6 +75,8 @@ export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; 
 export interface Shape {
   nosePlan: Table;
   tailPlan: Table;
+  /** Ledges and lips on the nose, top first. */
+  noseSide?: Table;
   /** Ledges and lips on the tail, top first. */
   tailSide?: Table;
   /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
@@ -367,6 +369,22 @@ export class CarBody {
     }
   }
 
+  /**
+   * A wing and its feet in one bent band, from the foot on the tailgate, round the corner, to the middle.
+   * Each step has the front, middle and back edge of the band's outer face, and which way (and how far) its inner face lies.
+   */
+  band(steps: { edge: [P, P, P]; inner: P }[], mat = 'Paint') {
+    // The band is thin at its back edge.
+    const ring = ({ edge, inner }: (typeof steps)[number], k: number): P[] =>
+      [k, k + 1].flatMap((e) => {
+        const [x, y, z] = edge[e];
+        const thin = [0.7, 1, 0.45][e];
+        const far: P = [Math.max(0, x + inner[0] * thin), y + inner[1] * thin, z + inner[2] * thin];
+        return e === k ? [far, edge[e]] : [edge[e], far];
+      });
+    for (let i = 1; i < steps.length; i++) for (const k of [0, 1]) this.aero.hexa(mat, [...ring(steps[i - 1], k), ...ring(steps[i], k)]);
+  }
+
   /** An upright plate running along the car at `x`; corners [z, y]. */
   fin(shape: Pt[], x: number, thick = 0.018, mat = 'Trim') {
     const part = shape[0][0] < 0 ? this.aero : this.b;
@@ -441,10 +459,12 @@ export class CarBody {
     const table = (t: Table) => along([...t].reverse());
     const [nose, tail] = [table(s.nosePlan), table(s.tailPlan)];
     const side = s.tailSide ? along(s.tailSide) : () => 0;
+    const brow = s.noseSide ? along(s.noseSide) : () => 0;
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
     const cuts = (t: Table) => t.flatMap(([at]) => (at > 0 ? [at, -at] : [0])).map((at) => ({ axis: 0 as const, at }));
-    this.b.bend((p) => p[2] > 1.78, cuts(s.nosePlan), ([x, y, z]) => [x, y, z - nose(Math.abs(x)) * clamp((z - 1.76) / 0.18)]);
-    const planes = [...cuts(s.tailPlan), ...(s.tailSide ?? []).map(([at]) => ({ axis: 1 as const, at }))];
+    const levels = (t: Table = []) => t.map(([at]) => ({ axis: 1 as const, at }));
+    this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y)) * clamp((z - 1.76) / 0.18)]);
+    const planes = [...cuts(s.tailPlan), ...levels(s.tailSide)];
     this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y)) * clamp((-1.8 - z) / 0.12)]);
     if (!s.dome) return;
     const [flat, end, h] = s.dome;

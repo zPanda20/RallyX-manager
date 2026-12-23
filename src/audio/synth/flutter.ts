@@ -45,6 +45,8 @@ export const TURBOS: Record<string, TurboSound> = {
   'big-turbo-four': { air: 1.6, hiss: 0.8, breath: 2.6 },
   // A small, dry turbo: only the barks.
   'raspy-four': { air: 0, hiss: 0, breath: 0 },
+  // The light stoow, then the long breath: a mix of the others.
+  'bang-bang-four': { air: 0.8, hiss: 0.45, breath: 2.6 },
 };
 /** Seconds the "oow" takes to round off. */
 const ROUND = 0.032;

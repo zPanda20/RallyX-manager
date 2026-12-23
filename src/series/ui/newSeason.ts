@@ -30,10 +30,11 @@ function pick(t: TeamDef, driver = 0) {
   team = t;
   shownDriver = driver;
   teams.forEach((x, i) => cards[i].setAttribute('aria-pressed', String(x === t)));
+  const badge = badgeUrl(carOf(t).id);
   const free = listSlots().find((s) => s.status === 'empty');
   detail.replaceChildren(
     h('h2', { class: 'team-name' }, logo(t, 72), t.name),
-    h('p', { class: 'team-car' }, h('img', { src: badgeUrl(carOf(t).id) ?? '', alt: '' }), `Runs the ${carLabel(carOf(t))}`),
+    h('p', { class: 'team-car' }, ...(badge ? [h('img', { src: badge, alt: '' })] : []), `Runs the ${carLabel(carOf(t))}`),
     h('div', { class: 'driver-tabs' }, driversOf(t).map((d, i) =>
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
     h('p', { class: 'nationality' }, driversOf(t)[shownDriver].nationality),

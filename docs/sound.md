@@ -24,6 +24,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Ford | Big turbo four: deep, slow to spool |
   | Toyota | High-revving four with no turbo and loud open throttles |
   | Renault, Alpine | Small raspy turbo four that pops off the throttle |
+  | Peugeot | Turbo four that bangs away off the throttle |
   | MG, Wuling | The big V8, no turbo |
 
   The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.
