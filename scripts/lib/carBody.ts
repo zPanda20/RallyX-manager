@@ -81,8 +81,8 @@ export interface Shape {
   tailSide?: Table;
   /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
   dome?: [number, number, number];
-  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. */
-  badges: { nose: [number, number, number]; tail: [number, number, number] };
+  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. No nose badge if the logo is built into the front. */
+  badges: { nose?: [number, number, number]; tail: [number, number, number] };
 }
 
 const up = { dir: [0, 1, 0] as P };
@@ -488,7 +488,8 @@ export class CarBody {
   build(name: string, wheel: WheelStyle, plates: unknown, shape: Shape): CarNode {
     for (const p of [this.whole, ...this.ends]) this.b.add(p);
     this.shapeBody(shape);
-    const badges = [this.badge(shape.badges.nose, 1), this.badge(shape.badges.tail, -1)];
+    const { nose, tail } = shape.badges;
+    const badges = [...(nose ? [this.badge(nose, 1)] : []), this.badge(tail, -1)];
     this.b.add(this.aero);
     const w = makeWheel(wheel);
     const at = (n: string, x: number, z: number): CarNode => ({ name: n, part: w, position: [x, WHEEL_Y, z], turnY: x < 0 ? Math.PI : 0 });

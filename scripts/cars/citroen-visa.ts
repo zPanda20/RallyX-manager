@@ -51,9 +51,12 @@ export function citroenVisa(): CarNode {
     cowl: [0, 0.91, 0.87],
   });
 
-  // The C3's light strip: two bright lines from the chevrons out to a row of slanted lamps.
+  // The C3's light strip: two bright lines run from lamp to lamp and fold into the chevrons in the middle.
   front.pocket([[-0.755, 0.645], [0.755, 0.645], [0.748, 0.728], [-0.748, 0.728]], 0.04);
-  for (const y of [0.659, 0.699]) front.shape('Steel', rect(0.11, y, 0.425, y + 0.014), 0.006, 0.04);
+  for (const y of [0.653, 0.693]) {
+    const fold: Pt[] = [[-0.425, y], [-0.088, y], [0, y + 0.041], [0.088, y], [0.425, y], [0.425, y + 0.013], [0.096, y + 0.013], [0, y + 0.06], [-0.096, y + 0.013], [-0.425, y + 0.013]];
+    front.shape('Rim', fold, y > 0.67 ? 0.012 : 0.024, 0.035);
+  }
   front.outline('Headlight', [[0.435, 0.655], [0.745, 0.655], [0.738, 0.722], [0.455, 0.712]], 0.009, 0.01, 0.045);
   for (const x of [0.47, 0.535, 0.6, 0.665]) front.shape('Headlight', [[x, 0.672], [x + 0.042, 0.672], [x + 0.052, 0.704], [x + 0.01, 0.7]], 0.0, 0.03);
   // Under it a thin slot, then lamps in a dark corner that runs down into an intake.
@@ -120,7 +123,7 @@ export function citroenVisa(): CarNode {
   front.finish();
   tail.finish();
   const shape: Shape = {
-    badges: { nose: [0.692, 0.108, 0.131], tail: [0.885, 0.115, 0.14] },
+    badges: { tail: [0.885, 0.115, 0.14] },
     nosePlan: [[0.2, 0], [0.45, 0.03], [0.62, 0.075], [0.8, 0.15]],
     noseSide: [[0.74, 0.01], [0.64, 0.005], [0.6, 0.035], [0.5, 0.025], [0.3, -0.03], [0.17, -0.035]],
     tailPlan: [[0.3, 0], [0.55, 0.03], [0.82, 0.11]],
