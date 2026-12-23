@@ -161,6 +161,11 @@ export interface TrackDef {
    * changes heights.
    */
   tiltGrip?: { path: PathId; from: number; to: number; grip: number }[];
+  /**
+   * A gap jump: the lap flies over a hole in the ground, and the joker runs through the bottom of it. `main` is the
+   * stretch from the take-off to where the ground is whole again, `joker` the stretch that passes underneath.
+   */
+  gap?: { main: [number, number]; joker: [number, number] };
   /** Cameras placed by hand for the broadcast (usually empty: the broadcast generates them). */
   cameras: CameraDef[];
   /** Scenery tags. */

@@ -35,6 +35,8 @@
  *                                                                     a dry, sandy creek bed cut into the plain (outback.ts)
  *   { "type": "monolith", "outline": [[x, z], ...], "height": 38, "colour"?: "..", "far"?: true }
  *                                                                     a giant bare rock; "far" ones on the horizon are plainer (outback.ts)
+ *   { "type": "shelf", "path": "joker", "from": .., "to": .., "level": 27, "foot": 2, "wall": 6, "reach": 40, "fade": 50, "under"?: true }
+ *                                                                     land beside a stretch of road at a height of its own: canyon walls, or a drop beside a raised road (usa.ts)
  *   { "type": "glacier", "edge": [[x, z], ...], "foot": 8, "height": 60 }
  *                                                                     ice over everything north of the edge, which runs west to east (iceland.ts)
  *   { "type": "pool", "x": .., "z": .., "rx": 24, "rz": 18, "level": 4, "colour": "..", "shore"?: "..", "bergs"?: 6 }
@@ -457,6 +459,29 @@ export const THEMES: Record<string, Theme> = {
     hills: 0.3,
     farHillHeight: 0.4,
   },
+  // The American West in late summer: red sandstone, straw-coloured grass, dark
+  // junipers and a deep blue sky (track 17).
+  usa: {
+    sky: '#74b4e8',
+    bounce: '#b07a50',
+    dirt: '#a85f3a',
+    dirtLine: '#93502f',
+    verge: '#c08a5c',
+    runoff: '#ba8052',
+    grassA: '#c4a566',
+    grassB: '#b99a5c',
+    heather: '#c29a5e',
+    heatherDark: '#a8885a',
+    paddock: '#b3a08a',
+    trees: ['#4f6b45', '#5b7750', '#46603f', '#68804f'],
+    roundTrees: 0.7,
+    treeDensity: 0.35,
+    scrub: ['#8f9a62', '#a39f66', '#7d8a58', '#b5a970'],
+    farHills: ['#b47a5e', '#a97158', '#bf8767'],
+    hills: 0.25,
+    farHillHeight: 0.3,
+    rock: ['#a9512f', '#b9623a', '#9a4529', '#c4744a', '#a64d2e', '#d08a5c'],
+  },
   // Brazil at night: red-orange earth, dense jungle in deep greens, dark wet
   // rock at the falls, and a warm city glow under a violet sky (track 18).
   brazil: {
@@ -535,7 +560,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -546,7 +571,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall) and geysers: where they stand. Carnival floats, painted houses and jungle trees (`length` m tall): where they stand. Fort walls (`length` m tall), painted steps (`length` m wide) and stone bridges (`length` m between the walls): their course. */
+  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall), geysers, buttes and US flags (`length` m tall): where they stand. School buses: the deck's height at each end. Carnival floats, painted houses and jungle trees (`length` m tall): where they stand. Fort walls (`length` m tall), painted steps (`length` m wide) and stone bridges (`length` m between the walls): their course. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -639,6 +664,22 @@ export interface MonolithTag {
   colour?: string;
   /** On the horizon: far fewer triangles. */
   far?: boolean;
+}
+
+/** Land beside a stretch of road that has a height of its own (usa.ts). Render only. */
+export interface ShelfTag {
+  path: PathId | string;
+  from: number;
+  to: number;
+  /** Height of that land. */
+  level: number;
+  /** Metres from the road's edge to the foot of the wall, across the wall, over the top, and back down to the ordinary land. */
+  foot: number;
+  wall: number;
+  reach: number;
+  fade: number;
+  /** Take the ground away from under the road too: something else holds it up. */
+  under?: boolean;
 }
 
 /** A glacier: ice over everything north of its edge (iceland.ts). */
@@ -760,6 +801,7 @@ export interface Scenery {
   pit: PitTag | null;
   creek: CreekTag | null;
   monoliths: MonolithTag[];
+  shelves: ShelfTag[];
   glacier: GlacierTag | null;
   pools: PoolTag[];
   rivers: RiverTag[];
@@ -807,6 +849,7 @@ export function readScenery(def: TrackDef): Scenery {
     pit: all<PitTag>('pit')[0] ?? null,
     creek: all<CreekTag>('creek')[0] ?? null,
     monoliths: all<MonolithTag>('monolith'),
+    shelves: all<ShelfTag>('shelf'),
     glacier: all<GlacierTag>('glacier')[0] ?? null,
     pools: all<PoolTag>('pool'),
     rivers: all<RiverTag>('river'),

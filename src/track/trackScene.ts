@@ -20,6 +20,7 @@ import { buildGroundPaint } from './groundPaint';
 import { buildLandmarks } from './landmarks';
 import { buildNightSky, FloodField, Glows } from './night';
 import { buildGlacierFront, buildIceCut, buildSteam, buildWaters, readGlacier, readWaters } from './iceland';
+import { readShelf } from './usa';
 import { buildMonoliths, readCreek, readMonolith } from './outback';
 import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
@@ -124,6 +125,13 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   const glacier = scenery.glacier && readGlacier(scenery.glacier);
   const falls = scenery.falls && readFalls(scenery.falls);
   const waters = scenery.pools.length || scenery.rivers.length ? readWaters(scenery.pools, scenery.rivers) : null;
+  const gapAt = (x: number, z: number) => {
+    const gap = track.def.gap?.main;
+    if (!gap) return false;
+    const p = main.project(x, z);
+    return p.dist < main.width / 2 && p.s > gap[0] && p.s < gap[1];
+  };
+  const shelves = scenery.shelves.map((t) => readShelf(t, track.paths));
   /** The ground without the giant rocks that stand on it. */
   const landAt = (x: number, z: number) => {
     const rd = roadDist(x, z);
@@ -132,7 +140,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const cz = Math.max(bz0 - PLANE_REACH, Math.min(bz1 + PLANE_REACH, z));
     const base = cx === x && cz === z ? track.heightAt(x, z) : track.heightAt(cx, cz);
     const level = creek ? smooth(20, 90, creek.dist(x, z)) : 1; // the plain stays level along a creek
-    const land = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad * level;
+    const plain = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad * level;
+    const land = shelves.reduce((h, shelf) => shelf(x, z, h), plain);
     if (creek) return creek.terrain(x, z, land, rd);
     if (glacier || falls || waters) {
       const raised = glacier ? glacier.terrain(x, z, land, rd) : falls ? falls.terrain(x, z, land, rd) : land;
@@ -190,7 +199,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const z = Z[j];
         const rd = roadDist(x, z);
         let h = landAt(x, z);
-        if (rd < 0.5) h -= 0.45; // tuck the ground under the road
+        if (rd < 0.5) h -= gapAt(x, z) ? 1.2 : 0.45; // tuck the ground under the road (further where a gap's sides are steep)
         else if (rd > 7 && !theme.bare && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
         if (harbour) h = harbour.terrain(x, z, h);
         if (scenery.pit && inRect(scenery.pit, x, z, -1)) h = scenery.pit.level;
@@ -264,10 +273,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const step = 2;
     const n = Math.ceil(path.length / step);
     const lift = ROAD_LIFT[id];
+    /** Down in a gap the lap jumps over: bare rock, just below the joker's road. */
+    const inGap = (s: number) => id === 'main' && track.def.gap !== undefined && s > track.def.gap.main[0] + 1 && s < track.def.gap.main[1] - 1;
     const row = (s: number) =>
       lats.map((l) => {
         const [x, z] = path.pointAt(s, l);
-        return [x, track.heightOn(id, s, x, z) + lift, z] as [number, number, number];
+        return [x, track.heightOn(id, s, x, z) + (inGap(s) ? 0.02 : lift), z] as [number, number, number];
       });
     let prev = row(0);
     for (let k = 1; k <= n; k++) {
@@ -279,7 +290,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const centre = c === 1 || c === 2;
         const jitter = (hash2(k, c) - 0.5) * (surf === 'dirt' ? (theme.dirtGrain ?? 0.05) : 0.022);
         const base = surf === 'ice' ? (centre ? COL.iceLine : COL.ice) : surf === 'dirt' ? (centre ? theme.dirtLine : theme.dirt) : centre ? asphalt.line : asphalt.road;
-        const colour = new THREE.Color(base).offsetHSL(0, 0, jitter);
+        const colour = new THREE.Color(inGap(sMid) && theme.rock ? theme.rock[Math.abs(Math.floor(cur[c][1] / 1.6)) % theme.rock.length] : base).offsetHSL(0, 0, jitter);
         fb.quad(prev[c], cur[c], cur[c + 1], prev[c + 1], colour);
         if (weather !== 'dry') for (const l of [lats[c], lats[c], lats[c + 1], lats[c], lats[c + 1], lats[c + 1]]) soak.push(SHINE[surf], Math.abs(l) / hw);
       }
