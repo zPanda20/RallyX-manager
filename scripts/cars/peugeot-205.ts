@@ -94,10 +94,18 @@ export function peugeot205(): CarNode {
   body.flares(arches, 'Paint', 0.026);
   body.doorLines(0.66, -0.56);
   body.mirrors(-0.01, 0.0);
-  // The 206 WRC's wing: two painted horns that sweep up off the roof, with a curved blade between them.
-  body.fin([[-1.3, 1.36], [-1.52, 1.41], [-1.74, 1.51], [-2.0, 1.67], [-2.1, 1.7], [-2.03, 1.55], [-1.86, 1.38], [-1.66, 1.27], [-1.5, 1.24]], 0.6, 0.045, 'Paint');
-  body.wing([[-1.68, 1.4, 0.02, 0.6], [-1.82, 1.445, 0.035, 0.6], [-1.96, 1.54, 0.03, 0.6], [-2.07, 1.66, 0.018, 0.6]], 'Paint2');
-  body.wing([[-2.06, 1.655, 0.02, 0.6], [-2.085, 1.69, 0.02, 0.6]]);
+  // The 206 WRC's wing: two broad arms stand on the tailgate's pillars, clear of the roof,
+  // sweep up and back, and roll over at the top into a blade that kicks up behind.
+  body.band([
+    { edge: [[0.655, 1.215, -1.54], [0.655, 1.14, -1.64], [0.655, 1.06, -1.745]], inner: [-0.06, 0, 0] },
+    { edge: [[0.675, 1.315, -1.665], [0.675, 1.235, -1.775], [0.675, 1.17, -1.885]], inner: [-0.055, 0, 0] },
+    { edge: [[0.675, 1.41, -1.785], [0.675, 1.35, -1.905], [0.675, 1.335, -2.03]], inner: [-0.05, -0.012, 0] },
+    { edge: [[0.635, 1.465, -1.845], [0.635, 1.43, -1.965], [0.635, 1.455, -2.105]], inner: [-0.035, -0.04, 0] },
+    { edge: [[0.54, 1.49, -1.87], [0.54, 1.46, -1.99], [0.54, 1.51, -2.14]], inner: [0, -0.05, 0] },
+    { edge: [[0, 1.495, -1.88], [0, 1.465, -2.0], [0, 1.515, -2.15]], inner: [0, -0.05, 0] },
+  ]);
+  // The small lip the roof ends in.
+  body.wing([[-1.33, 1.392, 0.015, 0.6], [-1.45, 1.372, 0.02, 0.58]], 'Paint');
   body.diffuser([0.16, 0.42], -2.05, 0.44, 0.32);
   body.valance(0.44, 'Paint', -1.94);
   front.finish();

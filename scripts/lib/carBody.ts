@@ -369,6 +369,22 @@ export class CarBody {
     }
   }
 
+  /**
+   * A wing and its feet in one bent band, from the foot on the tailgate, round the corner, to the middle.
+   * Each step has the front, middle and back edge of the band's outer face, and which way (and how far) its inner face lies.
+   */
+  band(steps: { edge: [P, P, P]; inner: P }[], mat = 'Paint') {
+    // The band is thin at its back edge.
+    const ring = ({ edge, inner }: (typeof steps)[number], k: number): P[] =>
+      [k, k + 1].flatMap((e) => {
+        const [x, y, z] = edge[e];
+        const thin = [0.7, 1, 0.45][e];
+        const far: P = [Math.max(0, x + inner[0] * thin), y + inner[1] * thin, z + inner[2] * thin];
+        return e === k ? [far, edge[e]] : [edge[e], far];
+      });
+    for (let i = 1; i < steps.length; i++) for (const k of [0, 1]) this.aero.hexa(mat, [...ring(steps[i - 1], k), ...ring(steps[i], k)]);
+  }
+
   /** An upright plate running along the car at `x`; corners [z, y]. */
   fin(shape: Pt[], x: number, thick = 0.018, mat = 'Trim') {
     const part = shape[0][0] < 0 ? this.aero : this.b;
