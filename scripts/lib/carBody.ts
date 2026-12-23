@@ -66,7 +66,7 @@ export interface CabinSpec {
   crown?: number;
 }
 
-export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; /** How much wider a spoke is at the rim than at the hub. */ flare?: number; mat: string };
+export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; /** How much wider a spoke is at the rim than at the hub. */ flare?: number; /** How far the rim reaches (metres); bigger leaves less tyre. */ size?: number; /** A red ring on the tyre. */ stripe?: boolean; mat: string };
 
 /**
  * How the straight-built body is shaped at the end. Points are [distance from the middle, metres]
@@ -77,12 +77,16 @@ export interface Shape {
   tailPlan: Table;
   /** Ledges and lips on the nose, top first. */
   noseSide?: Table;
+  /** The ledges fade out between these two distances from the middle, so the corners stay smooth. */
+  ledgeFade?: [number, number];
+  /** From this far out the corners are bent in whole faces, without extra folds. */
+  plainFrom?: number;
   /** Ledges and lips on the tail, top first. */
   tailSide?: Table;
   /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
   dome?: [number, number, number];
-  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. No nose badge if the logo is built into the front. */
-  badges: { nose?: [number, number, number]; tail: [number, number, number] };
+  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. Leave one out where the logo is part of the body. */
+  badges: { nose?: [number, number, number]; tail?: [number, number, number] };
 }
 
 const up = { dir: [0, 1, 0] as P };
@@ -461,11 +465,14 @@ export class CarBody {
     const side = s.tailSide ? along(s.tailSide) : () => 0;
     const brow = s.noseSide ? along(s.noseSide) : () => 0;
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const [f0, f1] = s.ledgeFade ?? [9, 10];
+    const ledge = (x: number) => clamp((f1 - Math.abs(x)) / (f1 - f0));
+    const plain = (p: P) => Math.abs(p[0]) >= (s.plainFrom ?? 9);
     const cuts = (t: Table) => t.flatMap(([at]) => (at > 0 ? [at, -at] : [0])).map((at) => ({ axis: 0 as const, at }));
     const levels = (t: Table = []) => t.map(([at]) => ({ axis: 1 as const, at }));
-    this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y)) * clamp((z - 1.76) / 0.18)]);
+    this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y) * ledge(x)) * clamp((z - 1.76) / 0.18)], plain);
     const planes = [...cuts(s.tailPlan), ...levels(s.tailSide)];
-    this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y)) * clamp((-1.8 - z) / 0.12)]);
+    this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y) * ledge(x)) * clamp((-1.8 - z) / 0.12)], plain);
     if (!s.dome) return;
     const [flat, end, h] = s.dome;
     const rise: Table = [[1.8, 0], [1.4, 1], [1.0, 1], [0.78, 0]];
@@ -489,7 +496,7 @@ export class CarBody {
     for (const p of [this.whole, ...this.ends]) this.b.add(p);
     this.shapeBody(shape);
     const { nose, tail } = shape.badges;
-    const badges = [...(nose ? [this.badge(nose, 1)] : []), this.badge(tail, -1)];
+    const badges = [...(nose ? [this.badge(nose, 1)] : []), ...(tail ? [this.badge(tail, -1)] : [])];
     this.b.add(this.aero);
     const w = makeWheel(wheel);
     const at = (n: string, x: number, z: number): CarNode => ({ name: n, part: w, position: [x, WHEEL_Y, z], turnY: x < 0 ? Math.PI : 0 });
@@ -643,13 +650,15 @@ function makeWheel(style: WheelStyle): PartBuilder {
   const outside: P = [1, 0, 0];
   const circle = (x: number, r: number, k: number): P => [x, r * Math.cos((2 * Math.PI * k) / n), r * Math.sin((2 * Math.PI * k) / n)];
   const tyre: [number, number, string][] = [[-0.13, 0.22, 'Tyre'], [-0.14, R - 0.03, 'Tyre'], [-0.115, R, 'Tyre'], [0.115, R, 'Tyre']];
+  const size = (style.kind === 'spokes' && style.size) || 0.25;
+  const stripe: typeof tyre = style.kind === 'spokes' && style.stripe ? [[0.1385, R - 0.042, 'Accent'], [0.1365, R - 0.053, 'Tyre']] : [];
   /** Rings from the inside of the tyre round the tread to the hub: [x, radius, material up to the next]. */
   const profile: [number, number, string][] =
     style.kind === 'covered'
       ? // A white tyre ring round a dark disc.
         [...tyre, [0.14, R - 0.03, 'Rim'], [0.143, R - 0.055, 'Tyre'], [0.135, 0.262, 'Rim'], [0.128, 0.246, 'Trim'], [0.142, 0.1, 'Trim'], [0.142, 0.055, 'Trim']]
       : // An open rim: the lip, its barrel and a dark back.
-        [...tyre, [0.14, R - 0.035, 'Tyre'], [0.132, 0.25, style.mat], [0.126, 0.228, style.mat], [0.03, 0.215, 'Trim'], [0.03, 0.03, 'Trim']];
+        [...tyre, [0.14, R - 0.035, 'Tyre'], ...stripe, [0.132, size, style.mat], [0.126, size - 0.022, style.mat], [0.03, size - 0.035, 'Trim'], [0.03, 0.03, 'Trim']];
   for (let i = 1; i < profile.length; i++) {
     const [x0, r0, mat] = profile[i - 1];
     const [x1, r1] = profile[i];
@@ -675,7 +684,7 @@ function makeWheel(style: WheelStyle): PartBuilder {
     p.ring(style.mat, [0.118, 0, 0], y, z, 0, 0.065, 8, outside, [-0.03, 0, 0]);
     p.ring('Trim', [0.124, 0, 0], y, z, 0, 0.026, 6, outside);
     for (let k = 0; k < style.count; k++)
-      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, 0.234, style.width, style.width * (style.flare ?? 0.8), (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
+      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, size - 0.016, style.width, style.width * (style.flare ?? 0.8), (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
   }
   return p;
 }

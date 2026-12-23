@@ -56,6 +56,9 @@ export class PartBuilder {
   /** Where in the livery a point of this car takes its paint from. */
   fit: (p: P) => P = (p) => p;
 
+  /** Paint inside `zone` is shaded as one curved surface wherever its faces meet at less than `angle` degrees. */
+  soft?: { zone: (p: P) => boolean; angle: number };
+
   /** @param mirrored add every face again on the other side of the car */
   constructor(private readonly mirrored = false) {}
 
@@ -140,8 +143,9 @@ export class PartBuilder {
   /**
    * Bend the part: cut every triangle near `zone` along the given planes, then move the corners.
    * The planes are where the bend has its folds, so each piece stays flat. Paint stays where it was.
+   * Triangles that lie wholly in `uncut`, on one side of the car, are moved in one piece.
    */
-  bend(zone: (p: P) => boolean, planes: { axis: 0 | 1; at: number }[], move: (p: P) => P) {
+  bend(zone: (p: P) => boolean, planes: { axis: 0 | 1; at: number }[], move: (p: P) => P, uncut: (p: P) => boolean = () => false) {
     for (const [mat, xyz] of this.tris) {
       const paint = this.paint.get(mat)!;
       const looks = this.lookOf(mat);
@@ -154,7 +158,7 @@ export class PartBuilder {
         const look = looks.slice(i / 3, i / 3 + 3);
         type V = [P, P];
         let pieces: V[][] = [[a, b, c].map((p, k): V => [p, corner(paint, k * 3)])];
-        if (pieces[0].some(([p]) => zone(p)))
+        if (pieces[0].some(([p]) => zone(p)) && !pieces[0].every(([p]) => uncut(p) && p[0] * a[0] > 0))
           for (const { axis, at } of planes)
             pieces = pieces.flatMap((poly) => {
               const side = poly.map(([p]) => p[axis] - at);
@@ -246,6 +250,25 @@ export class PartBuilder {
     }
   }
 
+  /** The normal of each corner of a material, in `tris` order: the face's own, or the blend of its neighbours in a `soft` zone. */
+  normals(mat: string): P[] {
+    const xyz = this.tris.get(mat) ?? [];
+    const corners = Array.from({ length: xyz.length / 3 }, (_, i): P => [xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]]);
+    // As long as the face is big, so slivers hardly count.
+    const faces = Array.from({ length: corners.length / 3 }, (_, i) => cross(sub(corners[i * 3 + 1], corners[i * 3]), sub(corners[i * 3 + 2], corners[i * 3])));
+    const { soft } = this;
+    if (!soft || !PAINTED.has(mat)) return corners.map((_, i) => unit(faces[Math.floor(i / 3)]));
+    const key = (p: P) => p.map((v) => Math.round(v * 500)).join();
+    const meet = new Map<string, P[]>();
+    corners.forEach((p, i) => meet.set(key(p), [...(meet.get(key(p)) ?? []), faces[Math.floor(i / 3)]]));
+    const near = Math.cos((soft.angle * Math.PI) / 180);
+    return corners.map((p, i) => {
+      const own = unit(faces[Math.floor(i / 3)]);
+      if (!soft.zone(p)) return own;
+      return unit(meet.get(key(p))!.filter((f) => dot(unit(f), own) > near).reduce<P>((s, f) => [s[0] + f[0], s[1] + f[1], s[2] + f[2]], [0, 0, 0]));
+    });
+  }
+
   get count() {
     return [...this.tris.values()].reduce((s, t) => s + t.length / 9, 0);
   }
@@ -290,7 +313,7 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
 
   const mesh = (part: PartBuilder, name: string) => {
     const primitives = [...part.tris].map(([mat, xyz]) => {
-      // Split corners with face normals: flat shading, whatever loads the file.
+      // Split corners with face normals: flat shading, whatever loads the file, apart from soft zones.
       const seen = new Map<string, number>();
       const pos: number[] = [];
       const nor: number[] = [];
@@ -298,22 +321,22 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
       const look: number[] = [];
       const paint = part.paint.get(mat)!;
       const looks = part.lookOf(mat);
+      const normals = part.normals(mat);
       const index: number[] = [];
       for (let i = 0; i < xyz.length; i += 9) {
         const [a, b, c] = [0, 3, 6].map((k): P => [xyz[i + k], xyz[i + k + 1], xyz[i + k + 2]]);
-        const n = cross(sub(b, a), sub(c, a));
-        const flat = unit(n).map((v) => +v.toFixed(4));
         // Signed bytes, padded to four.
         const from = [...looks.slice(i / 3, i / 3 + 3).map((v) => Math.round(v * 127)), 0];
         for (const [k, p] of [a, b, c].entries()) {
           const q = p.map((v) => +v.toFixed(4));
+          const n = normals[i / 3 + k].map((v) => +v.toFixed(4));
           const l = paint.slice(i + k * 3, i + k * 3 + 3).map((v) => +v.toFixed(4));
-          const key = `${q}|${flat}|${l}|${from}`;
+          const key = `${q}|${n}|${l}|${from}`;
           let at = seen.get(key);
           if (at === undefined) {
             seen.set(key, (at = pos.length / 3));
             pos.push(...q);
-            nor.push(...flat);
+            nor.push(...n);
             liv.push(...l);
             look.push(...from);
           }

@@ -1,10 +1,10 @@
 # Liveries
 
-Every car uses the same model. A livery is a 2048 × 1024 PNG painted on the template; the game projects it onto the car, so the model needs no UVs.
+A livery is a 2048 × 1024 PNG painted on the template; the game projects it onto the car, so the model needs no UVs.
 
 ## Painting one
 
-1. Open `liveries/template/livery-template.png` (rebuild it with `npm run template`).
+1. Open `liveries/template/livery-template.png` for Rally Car 01, or the car's own `liveries/template/<car id>.png`. `npm run template` builds one for every car; only the first is kept in the repository.
 2. Paint over it on a new layer. Each of the five panels is an outside view of the car, drawn the way you'd see it standing on that side:
    - **LEFT SIDE** is the driver's left (front of the car on the left of the panel).
    - **RIGHT SIDE** is the driver's right (front on the right).
@@ -20,6 +20,8 @@ Every car uses the same model. A livery is a 2048 × 1024 PNG painted on the tem
 5. The red dashed boxes are where the runtime number plates go (both doors and the roof). Anything painted there is covered.
 6. Transparent pixels show the livery's `paint` / `paint2` colours.
 7. Save it as `liveries/<liveryId>.png` (keep 2048 × 1024) and add an entry to `liveries/liveries.json`.
+
+Any livery fits any car. Our own cars fetch their paint from slightly different heights so that logos land well, and their templates are drawn to match: what you paint on a line lands on that line. The rear pillar is drawn a little behind its window for the same reason.
 
 Drop the PNG on the livery preview page (`npm run dev`, then `/livery-preview.html`) to check it on a turntable before adding it.
 

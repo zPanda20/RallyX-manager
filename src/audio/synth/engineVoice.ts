@@ -35,6 +35,8 @@ interface EngineKind {
   bright?: number;
   /** Chance of a pop from each cylinder off the throttle. */
   pops?: number;
+  /** How big those pops are: 1 is a bang, less is a crackle. */
+  popForce?: number;
   /** A deep ring for a big engine (Hz), and how strong it is. */
   boom?: [freq: number, amp: number];
   /** How strong it stays with the throttle shut (0..1). */
@@ -77,6 +79,28 @@ export const ENGINES: EngineKind[] = [
   { name: 'bang-bang-four', fires: [0, 0.235, 0.5, 0.735], amps: [1.2, 0.95, 0.6, 0.85], pipe: 8, manifold: 2.9, body: 375, rasp: 1060, lag: 0.6, revs: 0.95, pops: 0.42 },
   // A turbo four with one good and one rough pair of cylinders: a low, coarse snarl with a loud gulp of air.
   { name: 'gritty-four', fires: [0, 0.225, 0.5, 0.725], amps: [1.25, 0.8, 0.5, 1.05], pipe: 8.9, manifold: 1.6, body: 300, rasp: 1650, lag: 1.3, revs: 0.88, intake: 1.8, bright: 350, pops: 0.06, pulse: 2.9 },
+  // The simplest engine of all: an old pushrod four with no turbo and a long pipe. Low, lumpy and honest.
+  { name: 'rough-four', fires: [0, 0.26, 0.5, 0.74], amps: [1.3, 0.62, 1.05, 0.9], pipe: 10.4, manifold: 3.4, body: 255, rasp: 830, turbo: 0, revs: 0.82, intake: 1.4, pops: 0.15, shut: 0.55, pulse: 3.2 },
+  // A race-tuned turbo four: hard, even and high, with its anti-lag rattling off a fast crackle on every lift.
+  { name: 'crackle-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.12, 0.94, 1.06, 0.88], pipe: 5.6, manifold: 1.4, body: 620, rasp: 1640, lag: 0.45, revs: 1.36, bright: 450, pops: 0.85, popForce: 0.5 },
+  // A big straight six with no turbo: a deep, hard-edged note with real weight under it, that climbs to a howl.
+  {
+    name: 'howling-six',
+    fires: [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6],
+    amps: [1.25, 0.86, 1.12, 0.92, 1.2, 0.84],
+    pipe: 7.4,
+    manifold: 1.8,
+    body: 440,
+    rasp: 1250,
+    turbo: 0,
+    intake: 2.4,
+    bright: 450,
+    pops: 0.08,
+    boom: [150, 0.8],
+    shut: 0.52,
+    pulse: 2.3,
+    level: 1.05,
+  },
   // Big V8. The two banks take turns unevenly (left right left left right left right right), and one
   // pipe is nearer: that is the burble. The real recording plays on top (recorded.ts). No turbo.
   {
@@ -337,7 +361,7 @@ export class EngineVoice {
             if (this.bangNext) {
               // ...and goes off with a bang.
               this.bangNext = false;
-              const force = 0.35 + 0.65 * noise.unit() ** 1.5;
+              const force = (0.35 + 0.65 * noise.unit() ** 1.5) * (kind.popForce ?? 1);
               this.bang += force;
               this.crack += force;
               a *= 1.5;

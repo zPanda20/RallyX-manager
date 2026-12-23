@@ -3,3 +3,7 @@ dist/
 *.log
 .DS_Store
 /sounds/
+
+# Built by npm run template, one per car
+liveries/template/*
+!liveries/template/livery-template.png
