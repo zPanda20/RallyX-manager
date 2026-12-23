@@ -1,0 +1,259 @@
+import * as THREE from 'three';
+
+/**
+ * A small flat-shaded mesh builder for the game's own car models, and a .glb
+ * writer for them. Cars are built as their left half (+X) and mirrored.
+ * Car space: metres, +Y up, front +Z, origin on the ground under the car.
+ */
+
+export type P = readonly [number, number, number];
+
+export interface CarMaterial {
+  color: string;
+  roughness: number;
+  metalness?: number;
+  emissive?: string;
+}
+
+/** The same names and looks as rally-car-01.glb, so the game treats every car alike. */
+export const CAR_MATERIALS: Record<string, CarMaterial> = {
+  Paint: { color: '#1d4fb8', roughness: 0.42, metalness: 0.1 },
+  Paint2: { color: '#ff8a1f', roughness: 0.45, metalness: 0.05 },
+  Stripe: { color: '#f3f1ea', roughness: 0.5 },
+  Glass: { color: '#1d2a36', roughness: 0.12, metalness: 0.2 },
+  Trim: { color: '#1f2023', roughness: 0.7 },
+  /** Holes and grilles: darker than the trim around them. */
+  Dark: { color: '#0b0c0e', roughness: 0.9 },
+  Tyre: { color: '#18181a', roughness: 0.92 },
+  Rim: { color: '#f2f2f2', roughness: 0.3, metalness: 0.6 },
+  Steel: { color: '#a9adb3', roughness: 0.35, metalness: 0.7 },
+  Accent: { color: '#d3161c', roughness: 0.45 },
+  Headlight: { color: '#fff7df', roughness: 0.2, emissive: '#c4b796' },
+  Taillight: { color: '#ff2b2b', roughness: 0.3, emissive: '#f31e1e' },
+};
+
+const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: P, b: P) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const mix = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mirror = (p: P): P => [-p[0], p[1], p[2]];
+
+/** Which way a face looks: away from a point, or roughly along a direction. */
+export type Facing = { from: P } | { dir: P };
+
+export class PartBuilder {
+  /** Triangle corners by material, nine numbers per triangle. */
+  readonly tris = new Map<string, number[]>();
+
+  /** @param mirrored add every face again on the other side of the car */
+  constructor(private readonly mirrored = false) {}
+
+  tri(mat: string, a: P, b: P, c: P, facing: Facing) {
+    let n = cross(sub(b, a), sub(c, a));
+    if (dot(n, n) < 1e-14) return;
+    const mid: P = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+    if (dot(n, 'dir' in facing ? facing.dir : sub(mid, facing.from)) < 0) [b, c] = [c, b];
+    if (!CAR_MATERIALS[mat]) throw new Error(`no car material ${mat}`);
+    if (!this.tris.has(mat)) this.tris.set(mat, []);
+    const out = this.tris.get(mat)!;
+    out.push(...a, ...b, ...c);
+    if (this.mirrored) out.push(...mirror(a), ...mirror(c), ...mirror(b));
+  }
+
+  /** A convex face with any number of corners, in order. */
+  face(mat: string, pts: P[], facing: Facing) {
+    for (let i = 2; i < pts.length; i++) this.tri(mat, pts[0], pts[i - 1], pts[i], facing);
+  }
+
+  /** Eight corners: the four of one end, then the matching four of the other end. */
+  hexa(mat: string, c: P[]) {
+    const from = c.reduce<P>((s, p) => [s[0] + p[0] / 8, s[1] + p[1] / 8, s[2] + p[2] / 8], [0, 0, 0]);
+    for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) this.face(mat, f.map((i) => c[i]), { from });
+  }
+
+  box(mat: string, min: P, max: P) {
+    const [x0, y0, z0] = min;
+    const [x1, y1, z1] = max;
+    this.hexa(mat, [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]);
+  }
+
+  /**
+   * A four-cornered panel with a hole sunk into it. Corners a-b-c-d in order;
+   * `inset` is the frame left on each edge (ab, bc, cd, da) as a share of the panel.
+   * `open` lists edges (0 = ab ... 3 = da) without a wall, where two holes run on into each other.
+   */
+  recess(frame: string, wall: string, floor: string, [a, b, c, d]: P[], inset: [number, number, number, number], into: P, dir: P, open: number[] = []) {
+    const at = (u: number, v: number) => mix(mix(a, b, u), mix(d, c, u), v);
+    const [ab, bc, cd, da] = inset;
+    const hole = [at(da, ab), at(1 - bc, ab), at(1 - bc, 1 - cd), at(da, 1 - cd)];
+    const outer = [a, b, c, d];
+    const deep = hole.map((p): P => [p[0] + into[0], p[1] + into[1], p[2] + into[2]]);
+    const mid = mix(deep[0], hole[2], 0.5);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      this.face(frame, [outer[i], outer[j], hole[j], hole[i]], { dir });
+      if (open.includes(i)) continue;
+      // The walls of the hole look inwards.
+      const q = [hole[i], hole[j], deep[j], deep[i]];
+      const m = mix(hole[i], deep[j], 0.5);
+      this.face(wall, q, { dir: sub(mid, m) });
+    }
+    this.face(floor, deep, { dir });
+    return deep;
+  }
+
+  /** A flat ring or disc (inner 0) around an axis through `c`; `u` and `v` span its plane. */
+  ring(mat: string, c: P, u: P, v: P, inner: number, outer: number, n: number, dir: P, depth: P = [0, 0, 0]) {
+    const at = (r: number, k: number, d = 0): P => {
+      const a = (2 * Math.PI * k) / n;
+      const cu = r * Math.cos(a);
+      const cv = r * Math.sin(a);
+      return [c[0] + u[0] * cu + v[0] * cv + depth[0] * d, c[1] + u[1] * cu + v[1] * cv + depth[1] * d, c[2] + u[2] * cu + v[2] * cv + depth[2] * d];
+    };
+    const solid = dot(depth, depth) > 0;
+    for (let k = 0; k < n; k++) {
+      if (inner > 0) this.face(mat, [at(inner, k), at(outer, k), at(outer, k + 1), at(inner, k + 1)], { dir });
+      else this.tri(mat, c, at(outer, k), at(outer, k + 1), { dir });
+      if (solid) this.face(mat, [at(outer, k), at(outer, k + 1), at(outer, k + 1, 1), at(outer, k, 1)], { from: mix(c, [c[0] + depth[0], c[1] + depth[1], c[2] + depth[2]], 0.5) });
+    }
+  }
+
+  /** A flat shape with holes. `to3d` puts its 2D points in the car. */
+  sheet(mat: string, contour: [number, number][], holes: [number, number][][], to3d: (u: number, v: number) => P, dir: P) {
+    const v2 = (l: [number, number][]) => l.map(([x, y]) => new THREE.Vector2(x, y));
+    const c = v2(contour);
+    const h = holes.map(v2);
+    if (THREE.ShapeUtils.isClockWise(c)) c.reverse();
+    for (const l of h) if (!THREE.ShapeUtils.isClockWise(l)) l.reverse();
+    const all = [c, ...h].flat();
+    for (const t of THREE.ShapeUtils.triangulateShape(c, h)) {
+      const [p, q, r] = t.map((i) => to3d(all[i].x, all[i].y));
+      this.tri(mat, p, q, r, { dir });
+    }
+  }
+
+  get count() {
+    return [...this.tris.values()].reduce((s, t) => s + t.length / 9, 0);
+  }
+}
+
+export interface CarNode {
+  name: string;
+  part?: PartBuilder;
+  position?: P;
+  /** Turn about Y, radians. */
+  turnY?: number;
+  extras?: unknown;
+  children?: CarNode[];
+}
+
+const linear = (hex: string) => {
+  const c = new THREE.Color(hex);
+  return [c.r, c.g, c.b];
+};
+
+/** Write a node tree as a .glb: one mesh per part, one primitive per material. */
+export function writeGlb(root: CarNode, generator: string): Buffer {
+  const names = Object.keys(CAR_MATERIALS);
+  const chunks: Buffer[] = [];
+  let length = 0;
+  const bufferViews: object[] = [];
+  const accessors: object[] = [];
+  const meshes: object[] = [];
+  const nodes: object[] = [];
+
+  const push = (data: Float32Array | Uint16Array, target: number) => {
+    const b = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+    const pad = Buffer.alloc((4 - (b.length % 4)) % 4);
+    bufferViews.push({ buffer: 0, byteOffset: length, byteLength: b.length, target });
+    chunks.push(b, pad);
+    length += b.length + pad.length;
+    return bufferViews.length - 1;
+  };
+
+  const mesh = (part: PartBuilder, name: string) => {
+    const primitives = [...part.tris].map(([mat, xyz]) => {
+      // Split corners with face normals: flat shading, whatever loads the file.
+      const seen = new Map<string, number>();
+      const pos: number[] = [];
+      const nor: number[] = [];
+      const index: number[] = [];
+      for (let i = 0; i < xyz.length; i += 9) {
+        const [a, b, c] = [0, 3, 6].map((k): P => [xyz[i + k], xyz[i + k + 1], xyz[i + k + 2]]);
+        const n = cross(sub(b, a), sub(c, a));
+        const l = Math.sqrt(dot(n, n));
+        const unit = n.map((v) => +(v / l).toFixed(4));
+        for (const p of [a, b, c]) {
+          const q = p.map((v) => +v.toFixed(4));
+          const key = `${q}|${unit}`;
+          let at = seen.get(key);
+          if (at === undefined) {
+            seen.set(key, (at = pos.length / 3));
+            pos.push(...q);
+            nor.push(...unit);
+          }
+          index.push(at);
+        }
+      }
+      const axis = (k: number) => pos.filter((_, i) => i % 3 === k);
+      const count = pos.length / 3;
+      const lo = [0, 1, 2].map((k) => Math.fround(Math.min(...axis(k))));
+      const hi = [0, 1, 2].map((k) => Math.fround(Math.max(...axis(k))));
+      accessors.push({ bufferView: push(new Float32Array(pos), 34962), componentType: 5126, count, type: 'VEC3', min: lo, max: hi });
+      accessors.push({ bufferView: push(new Float32Array(nor), 34962), componentType: 5126, count, type: 'VEC3' });
+      accessors.push({ bufferView: push(new Uint16Array(index), 34963), componentType: 5123, count: index.length, type: 'SCALAR' });
+      const at = accessors.length;
+      return { attributes: { POSITION: at - 3, NORMAL: at - 2 }, indices: at - 1, material: names.indexOf(mat) };
+    });
+    meshes.push({ name, primitives });
+    return meshes.length - 1;
+  };
+
+  const add = (n: CarNode): number => {
+    const at = nodes.push({}) - 1;
+    const half = (n.turnY ?? 0) / 2;
+    nodes[at] = {
+      name: n.name,
+      ...(n.part && { mesh: mesh(n.part, n.name) }),
+      ...(n.position && { translation: [...n.position] }),
+      ...(n.turnY && { rotation: [0, Math.sin(half), 0, Math.cos(half)] }),
+      ...(n.extras !== undefined && { extras: n.extras }),
+      ...(n.children && { children: n.children.map(add) }),
+    };
+    return at;
+  };
+  add(root);
+
+  const json = {
+    asset: { version: '2.0', generator },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes,
+    meshes,
+    materials: names.map((name) => {
+      const m = CAR_MATERIALS[name];
+      return {
+        name,
+        pbrMetallicRoughness: { baseColorFactor: [...linear(m.color), 1], metallicFactor: m.metalness ?? 0, roughnessFactor: m.roughness },
+        ...(m.emissive && { emissiveFactor: linear(m.emissive) }),
+      };
+    }),
+    accessors,
+    bufferViews,
+    buffers: [{ byteLength: length }],
+  };
+  const text = Buffer.from(JSON.stringify(json));
+  const jsonChunk = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 0x20)]);
+  const bin = Buffer.concat(chunks);
+  const head = (n: number, type: number) => {
+    const b = Buffer.alloc(8);
+    b.writeUInt32LE(n, 0);
+    b.writeUInt32LE(type, 4);
+    return b;
+  };
+  const top = Buffer.alloc(12);
+  top.writeUInt32LE(0x46546c67, 0);
+  top.writeUInt32LE(2, 4);
+  top.writeUInt32LE(12 + 8 + jsonChunk.length + 8 + bin.length, 8);
+  return Buffer.concat([top, head(jsonChunk.length, 0x4e4f534a), jsonChunk, head(bin.length, 0x004e4942), bin]);
+}

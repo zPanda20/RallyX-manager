@@ -187,7 +187,7 @@ function plateQuads(p: Panel): [number, number][][] {
       return carToTemplate(p, [q.x, q.y, q.z]);
     });
   if (p.id === 'left' || p.id === 'right') {
-    const b = template.baked.boards.find((x) => x.side === p.id);
+    const b = template.plates.doors.find((x) => x.side === p.id);
     const sign = p.id === 'left' ? 1 : -1;
     const c = b ? b.center : new THREE.Vector3(sign * 0.856, DOOR_PLATE.centerY, DOOR_PLATE.centerZ);
     quads.push(corners(c, new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), DOOR_PLATE.width, DOOR_PLATE.height));

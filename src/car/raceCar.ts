@@ -33,7 +33,7 @@ export class RaceCar {
     this.materials = {} as Record<LiveryMaterialName, THREE.MeshStandardMaterial>;
     for (const name of LIVERY_MATERIALS) this.materials[name] = createLiveryMaterial(originals[name]);
     this.car = cloneCar(template, this.materials);
-    this.plates = new NumberPlates(template.baked.boards);
+    this.plates = new NumberPlates(template.plates);
     this.car.root.add(this.plates.group);
   }
 

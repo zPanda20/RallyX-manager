@@ -26,3 +26,12 @@ The digits are found by island bounds, not by triangle index, so the code doesn'
 - **Steering pivots:** `cloneCar()` wraps `Wheel_FL` and `Wheel_FR` in `Steer_FL` / `Steer_FR` groups at the wheel positions. Rotate a pivot on Y to steer; rotate a wheel on its local X to roll (the right wheels are already turned 180° about Y, so the same spin direction rolls forward on both sides).
 - **Livery materials:** each car gets its own copies of `Paint`, `Paint2` and `Stripe` with the projection shader. `Glass`, `Trim`, `Tyre`, `Rim`, `Headlight` and `Taillight` are shared and unchanged.
 - **Sharing:** the car is loaded once. Every car is a clone that shares all geometry.
+
+## Our own car models
+
+`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`. The first is the modern retro **Lancia Delta** (`scripts/cars/lancia-delta.ts`), about 3,500 triangles. It isn't in races yet: see it with `livery-preview.html?car=lancia-delta`.
+
+Each model keeps rally-car-01's size, wheel positions, node names and material names, and carries two extras in its root node:
+
+- `plates`: where the runtime number plates sit on the doors and the roof.
+- `liveryY`: pairs of heights, `[on this car, in the livery]`. Liveries are drawn for rally-car-01, so this lines the sill, window line and roof up with a car of another height. `fitLiveries()` in `src/car/carModel.ts` applies it at load time.

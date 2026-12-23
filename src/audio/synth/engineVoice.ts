@@ -17,14 +17,18 @@ interface EngineKind {
   /** Where the body of the sound and its rasp sit (Hz). */
   body: number;
   rasp: number;
+  /** A supercharger that pulls at low revs until the turbo takes over: how loud it whines. */
+  charger?: number;
 }
 
-/** Two characters. Most teams run the first. */
+/** The characters. Teams run the first two (see raceSound.ts); the Lancia's comes with its car. */
 export const ENGINES: EngineKind[] = [
   // Straight five: the old Group B warble. Uneven cylinders put a growl under the note.
   { fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
   // Flat four with uneven pipes: an off-beat burble.
   { fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
+  // Lancia: a twincharged straight four. Even and hard, with the supercharger's whine under the turbo.
+  { fires: [0, 0.25, 0.5, 0.75], amps: [1.1, 0.82, 1, 0.76], pipe: 7, manifold: 1.9, body: 455, rasp: 1220, charger: 0.26 },
 ];
 
 /** Values the voice glides towards. */
@@ -76,6 +80,7 @@ export class EngineVoice {
   private whistle = 0;
   private gearPhase = 0;
   private shaftPhase = 0;
+  private chargerPhase = 0;
   private limitPhase = 0;
   /** Seconds left of the ignition cut of an upshift. */
   private cut = 0;
@@ -158,6 +163,9 @@ export class EngineVoice {
     const gearInc = ((to.speed / (2 * Math.PI * 0.33)) * 41 * pitch * 2 * Math.PI) / sr;
     const shaftInc = ((this.rpm / 60) * 19 * pitch * 2 * Math.PI) / sr;
     const gearAmp = 0.005 * clamp(to.speed / 25, 0, 1) * (0.35 + 0.65 * this.load);
+    // Off the engine's own notes, or it would hide behind them. The turbo bypasses it on the way up, so it is back after every upshift.
+    const chargerInc = ((this.rpm / 60) * 11.3 * pitch * 2 * Math.PI) / sr;
+    const chargerAmp = (kind.charger ?? 0) * to.ignition * clamp(this.rpm / 3500, 0, 1) * (0.12 + 0.88 * this.load) * (1 - 0.75 * clamp((this.rpm - 5200) / 1400, 0, 1)) * (1.25 - 0.5 * rear);
     this.intakeF.set(280 + this.rpm * 0.05, 1.1);
     // Opening the throttle opens the sound; it never gets shrill.
     this.toneF.set(1700 + 1500 * this.load, 0.6);
@@ -246,6 +254,12 @@ export class EngineVoice {
         this.shaftPhase += shaftInc;
         if (this.shaftPhase > 6.2831853) this.shaftPhase -= 6.2831853;
         y += (Math.sin(this.gearPhase) + 0.6 * Math.sin(this.shaftPhase) + 0.35 * Math.sin(2 * this.gearPhase)) * gearAmp;
+      }
+      if (chargerAmp > 0.0005) {
+        this.chargerPhase += chargerInc;
+        if (this.chargerPhase > 6.2831853) this.chargerPhase -= 6.2831853;
+        // A little noise in it: lobes chopping air, not a flute.
+        y += (Math.sin(this.chargerPhase) + 0.45 * Math.sin(2 * this.chargerPhase) + 0.18 * Math.sin(3 * this.chargerPhase)) * chargerAmp * (0.8 + 0.5 * w);
       }
       if (this.pews > 0) {
         // One pew: air chuffing back through the compressor wheel. All breath and no

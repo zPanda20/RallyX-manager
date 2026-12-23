@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import carUrl from '../../assets/cars/rally-car-01.glb?url';
 import { loadCarTemplate } from '../car/carModel';
+import { CAR_MODEL_URLS } from '../car/carModels';
 import { RaceCar } from '../car/raceCar';
 import { LIVERIES, liveryById, fallbackLiveryTexture, type ResolvedLivery } from '../livery/liveries';
 import { configureLiveryTexture } from '../livery/liveryMaterial';
@@ -10,7 +10,7 @@ import type { PlateStyle } from '../livery/numberPlates';
 
 /**
  * Livery preview: turntable, preset views, drag-and-drop PNG.
- * URL params for repeatable checks: ?livery=<id>&view=<left|right|front|rear|top|three-quarter>&number=7&spin=0
+ * URL params for repeatable checks: ?livery=<id>&view=<left|right|front|rear|top|three-quarter>&number=7&spin=0&car=lancia-delta
  */
 
 const templateUrls = import.meta.glob('../../liveries/template/livery-template.png', {
@@ -110,7 +110,7 @@ function resize() {
 window.addEventListener('resize', resize);
 
 // --- Car -------------------------------------------------------------------
-const template = await loadCarTemplate(carUrl);
+const template = await loadCarTemplate(CAR_MODEL_URLS[params.get('car') ?? ''] ?? CAR_MODEL_URLS['rally-car-01']);
 const car = new RaceCar(template);
 car.object.traverse((o) => {
   if ((o as THREE.Mesh).isMesh) {
