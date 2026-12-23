@@ -35,6 +35,8 @@ interface EngineKind {
   bright?: number;
   /** Chance of a pop from each cylinder off the throttle. */
   pops?: number;
+  /** How unevenly it idles (0..1): some of its puffs come out weak, in a limping pattern. */
+  limp?: number;
   /** How big those pops are: 1 is a bang, less is a crackle. */
   popForce?: number;
   /** Real anti-lag: off the throttle it fires volleys of separate, heavy bangs, and the turbo keeps spinning. */
@@ -174,7 +176,33 @@ export const ENGINES: EngineKind[] = [
     boom: [132, 0.7],
     shut: 0.3,
   },
+  // A rotary: no valves and no pistons, just quick, even puffs straight into a short open pipe. It buzzes and
+  // screams higher than anything else, idles in uneven lumps, and spits a run of dry pops on a lift.
+  {
+    name: 'screaming-rotary',
+    fires: [0, 0.245, 0.5, 0.745],
+    amps: [1.24, 0.86, 1.1, 0.8],
+    pipe: 4.4,
+    manifold: 1.15,
+    body: 860,
+    rasp: 2300,
+    turbo: 0,
+    revs: 1.62,
+    intake: 1.3,
+    top: [2700, 3700],
+    pops: 0.34,
+    popForce: 0.55,
+    boom: [230, 0.3],
+    shut: 0.4,
+    under: 0.7,
+    pulse: 1.45,
+    level: 1.12,
+    limp: 0.85,
+  },
 ];
+
+/** The limp of an engine that idles badly: how much each puff in a row loses. Bra-ap, bra-ap. */
+const LIMP = [0, 0, 1, 0.9, 0, 1, 1];
 
 /** The place of an engine in ENGINES. */
 export function engineIndex(name: string): number {
@@ -248,6 +276,8 @@ export class EngineVoice {
   /** Seconds left of the ignition cut of an upshift. */
   private cut = 0;
   private bangNext = false;
+  /** Puffs since the start, for the limp at idle. */
+  private puffs = 0;
   /** Bangs left in this volley, and seconds until the next one. */
   private volleyLeft = 0;
   private volleyIn = 0;
@@ -397,6 +427,7 @@ export class EngineVoice {
       this.volleyLeft = 0;
       this.volleyIn = 0.05;
     }
+    const limp = (kind.limp ?? 0) * clamp((3000 - this.rpm) / 900, 0, 1) * (1 - this.load);
     const drive = 1.3 + 2.4 * this.load;
     const shut = kind.shut ?? 0.42;
     const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1) * (kind.cams ? 0.78 + 0.34 * cam : 1);
@@ -448,6 +479,8 @@ export class EngineVoice {
           } else {
             this.firing = 1;
             let a = kind.amps[cyl] * (shut + (1 - shut) * load) * (1 + 0.07 * noise.next());
+            this.puffs = (this.puffs + 1) % LIMP.length;
+            a *= 1 - limp * LIMP[this.puffs];
             if (off && noise.unit() < pops) this.bangNext = true;
             const shot = kind.volley && off && this.volleyIn <= 0 ? this.fireVolley(kind.volley) : 0;
             if (this.bangNext || shot) {

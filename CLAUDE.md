@@ -6,7 +6,7 @@ Read this first. It records the decisions already made. Ask before changing anyt
 
 ## The game in one paragraph
 
-A browser rallycross series sim with huge fields (60–75-car events from 59 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Teams run cars from multiple manufacturers, in liveries that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
+A browser rallycross series sim with huge fields (60–75-car events from 61 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Teams run cars from multiple manufacturers, in liveries that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
 
 ## Decided
 
@@ -19,7 +19,7 @@ A browser rallycross series sim with huge fields (60–75-car events from 59 fou
 | Simulation | **Hybrid:** scripted racing lines and pace, plus a light physics layer for contact, spins, slides and jumps. |
 | Pre-race calls | **Joker lap timing, driver aggression, car setup/tyres, start strategy.** |
 | Management depth | **Light:** pick a team, make race calls, watch, score points. Seasons only. No budget, upgrades or contracts in v1. |
-| Field | **59 teams × 4 cars = 236 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Another 25 are heritage teams from Luke's sheets, mostly real brands, with only one factory team per car make. Their race numbers start with a 0 (035), so a number can be text. 60–75 of them enter each event. |
+| Field | **61 teams × 4 cars = 244 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Another 27 are heritage teams from Luke's sheets, mostly real brands, with only one factory team per car make. Their race numbers start with a 0 (035), so a number can be text. 60–75 of them enter each event. |
 | Cars | **Multiple manufacturers** (`data/cars.json`; each team's car is `car` in `data/teams.json`). All cars drive the same, so the racing is close. Teams will be able to swap manufacturers in the off-season (not built yet). |
 | Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. |
 | Tracks | **3–4 hand-designed** fictional circuits, defined as data. |
@@ -158,7 +158,7 @@ Full details: `docs/series.md` (the Series lane owns the format). In short, for 
 
 ## Management mode (light)
 
-- New season: pick one of the 59 teams. You manage all four of its cars.
+- New season: pick one of the 61 teams. You manage all four of its cars.
 - Before each of your drivers' races, set:
   - **Joker plan:** early / mid / late / reactive (take it when it gains clear air or covers a rival).
   - **Aggression:** clean / balanced / elbows-out.
@@ -202,7 +202,7 @@ Pick a track (or a full event), pick the weather, and watch. You can also pick "
 2. **First track + core sim.** Track data format and one track. Scripted racing lines, 10 AI cars, laps, joker, timeline output and a simple chase cam for playback.
 3. **Physics and drama.** Rapier contact, spins, jumps, slides, failures, starts and effects. Build the `npm run drama` harness and tune to the targets.
 4. **Broadcast.** AI director, camera set, replays, overlays, playback speeds.
-5. **The series.** Event format (60–75-car events), 59 four-car teams with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
+5. **The series.** Event format (60–75-car events), 61 four-car teams with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
 6. **Content and polish.** Tracks 2–4, weather, scenery, sound (engine drone, crowd, impacts), the credits screen.
 
 After each milestone, commit and push. Post screenshots or a short clip of the race view where you can.

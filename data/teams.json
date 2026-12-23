@@ -59,7 +59,9 @@
     { "id": "cobra-jet", "name": "Cobra Jet", "short": "CJT", "car": "ford-rs200", "colours": ["#7C96A3", "#C4202E"] },
     { "id": "sugar-rush", "name": "Sugar Rush Racing", "short": "SUG", "car": "nissan-z", "colours": ["#E20074", "#9A6AD6"] },
     { "id": "mugen", "name": "Team Mugen", "short": "MUG", "car": "honda-civic", "colours": ["#0C0D0F", "#D62027"] },
-    { "id": "ralliart", "name": "Ralliart", "short": "RAL", "car": "mitsubishi-lancer", "colours": ["#D9101E", "#F6F6F4"] }
+    { "id": "ralliart", "name": "Ralliart", "short": "RAL", "car": "mitsubishi-lancer", "colours": ["#D9101E", "#F6F6F4"] },
+    { "id": "mazda-motorsports", "name": "Mazda Motorsports", "short": "MAZ", "car": "mazda-3", "colours": ["#F26522", "#0B8A4B"] },
+    { "id": "kodak", "name": "Kodak Racing", "short": "KOD", "car": "mitsubishi-lancer", "colours": ["#FFC20E", "#E1141D"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -533,6 +535,22 @@
     { "id": "ralliart-driver-3", "team": "ralliart", "name": "Bronte Gallagher", "nationality": "Australia", "code": "GAL", "number": "00",
       "ratings": { "pace": 85, "racecraft": 79, "aggression": 82, "consistency": 73, "starts": 88, "gravel": 86, "tarmac": 80, "jumps": 90 } },
     { "id": "ralliart-driver-4", "team": "ralliart", "name": "Mateus Figueira", "nationality": "Portugal", "code": "FIG", "number": "095",
-      "ratings": { "pace": 81, "racecraft": 81, "aggression": 76, "consistency": 79, "starts": 77, "gravel": 88, "tarmac": 78, "jumps": 84 } }
+      "ratings": { "pace": 81, "racecraft": 81, "aggression": 76, "consistency": 79, "starts": 77, "gravel": 88, "tarmac": 78, "jumps": 84 } },
+    { "id": "mazda-motorsports-driver-1", "team": "mazda-motorsports", "name": "Ayumi Kasahara", "nationality": "Japan", "code": "KSH", "number": "0055",
+      "ratings": { "pace": 88, "racecraft": 84, "aggression": 66, "consistency": 83, "starts": 86, "gravel": 82, "tarmac": 90, "jumps": 80 } },
+    { "id": "mazda-motorsports-driver-2", "team": "mazda-motorsports", "name": "Declan Rourke", "nationality": "Ireland", "code": "ROU", "number": "0787",
+      "ratings": { "pace": 84, "racecraft": 80, "aggression": 84, "consistency": 74, "starts": 83, "gravel": 88, "tarmac": 81, "jumps": 87 } },
+    { "id": "mazda-motorsports-driver-3", "team": "mazda-motorsports", "name": "Renske Hoekstra", "nationality": "Netherlands", "code": "HOE", "number": "0077",
+      "ratings": { "pace": 85, "racecraft": 87, "aggression": 61, "consistency": 88, "starts": 78, "gravel": 80, "tarmac": 87, "jumps": 78 } },
+    { "id": "mazda-motorsports-driver-4", "team": "mazda-motorsports", "name": "Joaquín Ibarra", "nationality": "Mexico", "code": "IBA", "number": "0078",
+      "ratings": { "pace": 81, "racecraft": 78, "aggression": 79, "consistency": 77, "starts": 90, "gravel": 85, "tarmac": 79, "jumps": 89 } },
+    { "id": "kodak-driver-1", "team": "kodak", "name": "Wesley Eastlake", "nationality": "USA", "code": "EAS", "number": "007",
+      "ratings": { "pace": 87, "racecraft": 84, "aggression": 75, "consistency": 79, "starts": 86, "gravel": 82, "tarmac": 85, "jumps": 83 } },
+    { "id": "kodak-driver-2", "team": "kodak", "name": "Paulina Ferreyra", "nationality": "Uruguay", "code": "FEY", "number": "006",
+      "ratings": { "pace": 84, "racecraft": 80, "aggression": 81, "consistency": 77, "starts": 89, "gravel": 87, "tarmac": 79, "jumps": 86 } },
+    { "id": "kodak-driver-3", "team": "kodak", "name": "Dieudonné Mbala", "nationality": "DR Congo", "code": "MBL", "number": "008",
+      "ratings": { "pace": 82, "racecraft": 85, "aggression": 69, "consistency": 86, "starts": 78, "gravel": 90, "tarmac": 76, "jumps": 81 } },
+    { "id": "kodak-driver-4", "team": "kodak", "name": "Aino Väänänen", "nationality": "Finland", "code": "VAA", "number": "009",
+      "ratings": { "pace": 80, "racecraft": 79, "aggression": 63, "consistency": 89, "starts": 82, "gravel": 91, "tarmac": 75, "jumps": 89 } }
   ]
 }
