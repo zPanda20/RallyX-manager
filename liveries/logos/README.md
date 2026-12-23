@@ -21,4 +21,6 @@ The logos are traced from marks about 60 to 100 px wide on the livery PNGs. They
 
 Some logos only existed in a colour that wouldn't show on one of the backgrounds. Those versions are recoloured with the team's own colours: Nulltrace, Tideglass, Vantor, Monarch and Imperial on light; Paxon, Halcyon, Duneforge and Sakura on dark.
 
+The 21 heritage teams' SVGs hold a 256 px picture cut from Luke's logo files, so they also stop at about 150 px. Danseker and Shadow had no logo of their own and use a letter.
+
 The sponsor teams' logos are sharp at any size. Monster is traced from an official logo picture. The North Face and the Red Bull bulls are real logo artwork, with the Red Bull name set in a similar font. Scalextric, BackPocket, JF Design and Muc-Off are close redraws, not official files. These brands belong to their owners.
