@@ -3082,6 +3082,100 @@
         "plate": "#17181B",
         "color": "#FFC20E"
       }
+    },
+    {
+      "id": "oakspeed-1",
+      "image": "oakspeed-1.png",
+      "team": "oakspeed",
+      "paint": "#4A3630",
+      "paint2": "#F2B744",
+      "number": {
+        "plate": "#F2B744",
+        "color": "#4A3630"
+      }
+    },
+    {
+      "id": "oakspeed-2",
+      "image": "oakspeed-2.png",
+      "team": "oakspeed",
+      "driver": "oakspeed-driver-2",
+      "paint": "#F2B744",
+      "paint2": "#4A3630",
+      "number": {
+        "plate": "#4A3630",
+        "color": "#F2B744"
+      }
+    },
+    {
+      "id": "oakspeed-3",
+      "image": "oakspeed-3.png",
+      "team": "oakspeed",
+      "driver": "oakspeed-driver-3",
+      "paint": "#F4E8CF",
+      "paint2": "#F2B744",
+      "number": {
+        "plate": "#F2B744",
+        "color": "#4A3630"
+      }
+    },
+    {
+      "id": "oakspeed-4",
+      "image": "oakspeed-4.png",
+      "team": "oakspeed",
+      "driver": "oakspeed-driver-4",
+      "paint": "#B3151F",
+      "paint2": "#F4E8CF",
+      "number": {
+        "plate": "#4A3630",
+        "color": "#F4E8CF"
+      }
+    },
+    {
+      "id": "silver-bullet-1",
+      "image": "silver-bullet-1.png",
+      "team": "silver-bullet",
+      "paint": "#B4BCC1",
+      "paint2": "#D0202E",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D0202E"
+      }
+    },
+    {
+      "id": "silver-bullet-2",
+      "image": "silver-bullet-2.png",
+      "team": "silver-bullet",
+      "driver": "silver-bullet-driver-2",
+      "paint": "#D0202E",
+      "paint2": "#8F969C",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D0202E"
+      }
+    },
+    {
+      "id": "silver-bullet-3",
+      "image": "silver-bullet-3.png",
+      "team": "silver-bullet",
+      "driver": "silver-bullet-driver-3",
+      "paint": "#121316",
+      "paint2": "#D0202E",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D0202E"
+      }
+    },
+    {
+      "id": "silver-bullet-4",
+      "image": "silver-bullet-4.png",
+      "team": "silver-bullet",
+      "driver": "silver-bullet-driver-4",
+      "paint": "#1D4E89",
+      "paint2": "#B4BCC1",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D0202E"
+      }
     }
   ]
 }

@@ -61,7 +61,9 @@
     { "id": "mugen", "name": "Team Mugen", "short": "MUG", "car": "honda-civic", "colours": ["#0C0D0F", "#D62027"] },
     { "id": "ralliart", "name": "Ralliart", "short": "RAL", "car": "mitsubishi-lancer", "colours": ["#D9101E", "#F6F6F4"] },
     { "id": "mazda-motorsports", "name": "Mazda Motorsports", "short": "MAZ", "car": "mazda-3", "colours": ["#F26522", "#0B8A4B"] },
-    { "id": "kodak", "name": "Kodak Racing", "short": "KOD", "car": "mitsubishi-lancer", "colours": ["#FFC20E", "#E1141D"] }
+    { "id": "kodak", "name": "Kodak Racing", "short": "KOD", "car": "mitsubishi-lancer", "colours": ["#FFC20E", "#E1141D"] },
+    { "id": "oakspeed", "name": "Oakspeed", "short": "OAK", "car": "mazda-3", "colours": ["#4A3630", "#F2B744"] },
+    { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "ford-rs200", "colours": ["#B4BCC1", "#D0202E"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -551,6 +553,22 @@
     { "id": "kodak-driver-3", "team": "kodak", "name": "Dieudonné Mbala", "nationality": "DR Congo", "code": "MBL", "number": "008",
       "ratings": { "pace": 82, "racecraft": 85, "aggression": 69, "consistency": 86, "starts": 78, "gravel": 90, "tarmac": 76, "jumps": 81 } },
     { "id": "kodak-driver-4", "team": "kodak", "name": "Aino Väänänen", "nationality": "Finland", "code": "VAA", "number": "009",
-      "ratings": { "pace": 80, "racecraft": 79, "aggression": 63, "consistency": 89, "starts": 82, "gravel": 91, "tarmac": 75, "jumps": 89 } }
+      "ratings": { "pace": 80, "racecraft": 79, "aggression": 63, "consistency": 89, "starts": 82, "gravel": 91, "tarmac": 75, "jumps": 89 } },
+    { "id": "oakspeed-driver-1", "team": "oakspeed", "name": "Graham Tilbrook", "nationality": "United Kingdom", "code": "TIL", "number": "005",
+      "ratings": { "pace": 86, "racecraft": 87, "aggression": 66, "consistency": 84, "starts": 80, "gravel": 79, "tarmac": 88, "jumps": 78 } },
+    { "id": "oakspeed-driver-2", "team": "oakspeed", "name": "Thandeka Mokoena", "nationality": "South Africa", "code": "MOK", "number": "0005",
+      "ratings": { "pace": 85, "racecraft": 82, "aggression": 74, "consistency": 81, "starts": 86, "gravel": 88, "tarmac": 79, "jumps": 85 } },
+    { "id": "oakspeed-driver-3", "team": "oakspeed", "name": "Luca Ferrandini", "nationality": "Italy", "code": "FRD", "number": "0105",
+      "ratings": { "pace": 83, "racecraft": 80, "aggression": 86, "consistency": 70, "starts": 90, "gravel": 77, "tarmac": 87, "jumps": 80 } },
+    { "id": "oakspeed-driver-4", "team": "oakspeed", "name": "Ebba Lindqvist", "nationality": "Sweden", "code": "LQV", "number": "0205",
+      "ratings": { "pace": 81, "racecraft": 84, "aggression": 60, "consistency": 90, "starts": 77, "gravel": 89, "tarmac": 78, "jumps": 87 } },
+    { "id": "silver-bullet-driver-1", "team": "silver-bullet", "name": "Colton Hargrove", "nationality": "United States", "code": "HGV", "number": "0041",
+      "ratings": { "pace": 88, "racecraft": 81, "aggression": 87, "consistency": 74, "starts": 85, "gravel": 84, "tarmac": 82, "jumps": 90 } },
+    { "id": "silver-bullet-driver-2", "team": "silver-bullet", "name": "Marisol Villagrán", "nationality": "Mexico", "code": "VLG", "number": "0141",
+      "ratings": { "pace": 84, "racecraft": 88, "aggression": 79, "consistency": 80, "starts": 82, "gravel": 86, "tarmac": 81, "jumps": 84 } },
+    { "id": "silver-bullet-driver-3", "team": "silver-bullet", "name": "Wyatt Lindeman", "nationality": "United States", "code": "LDM", "number": "0241",
+      "ratings": { "pace": 82, "racecraft": 77, "aggression": 83, "consistency": 78, "starts": 91, "gravel": 80, "tarmac": 85, "jumps": 86 } },
+    { "id": "silver-bullet-driver-4", "team": "silver-bullet", "name": "Noor van Daalen", "nationality": "Netherlands", "code": "DAA", "number": "0341",
+      "ratings": { "pace": 83, "racecraft": 85, "aggression": 65, "consistency": 88, "starts": 79, "gravel": 82, "tarmac": 86, "jumps": 77 } }
   ]
 }
