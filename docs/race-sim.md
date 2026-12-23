@@ -8,7 +8,7 @@ The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSi
 
 ## The field
 
-`data/teams.json` (owned by the Liveries lane) holds 63 teams of four cars, 252 drivers, each car with its own livery. The drivers are Luke's own list (all fictional), and seat 1 to 4 in it is car 1 to 4 of the team:
+`data/teams.json` (owned by the Liveries lane) holds 66 teams of four cars, 264 drivers, each car with its own livery. The drivers are Luke's own list (all fictional), and seat 1 to 4 in it is car 1 to 4 of the team:
 - each has a nationality, a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
 - cars 3 and 4 of a team use the number of car 1 or 2 plus 100
 - `pickField(drivers, n, seed)` picks a seeded field of `n` cars, for the test scripts and the quick race; in the game the Series lane's event format picks who races
@@ -79,6 +79,26 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 ### Where the lap crosses over itself
 
 On a track with a bridge (`elevation.bridge`, track 16), a car's height comes from its place on the lap as well as its position: `Track.heightOn(path, s, x, z)`. Cars on the bridge and cars under it don't touch, don't see each other as traffic, and have their own collision groups in Rapier. On tracks without a bridge nothing changes: tracks 1 to 15 race exactly as before (same events, results and frames).
+
+### Jumping over a gap
+
+A track can have a `gap` (track 17): the lap flies over a canyon, and the joker drives along the bottom of it. The road's own heights go down into the canyon, so there is one height per spot and no bridge.
+
+- **In the air:** a car flying over the gap doesn't touch a joker car underneath, and neither sees the other as traffic.
+- **Falling short:** a car that comes down inside the gap loses 30 to 40% of its speed, wobbles and climbs out on its wheels. It can touch the joker cars down there. About 1 flight in 12 ends this way, mostly with little speed at the lip.
+- Tracks without a `gap` race exactly as before.
+
+### Tilted bends
+
+A bank (`elevation.banks`) only changes heights. A track can also list bends in `tiltGrip`, where the tilt changes the grip: `{path, from, to, grip}`, with `grip` as a share of the usual.
+
+- **Off camber** (below 1): slower through the bend, a wider slide (`OFF_CAMBER_SLIDE`) and more mistakes (`OFF_CAMBER_MISTAKES`). Track 18 uses it.
+- **On a steep bank** (above 1): faster through the bend, with no fewer mistakes. Track 17's corner 5 uses it.
+- The racing line takes it into account. Tracks without the list race exactly as before.
+
+### A grid on its own road
+
+The start road may join the lap before the start line (as on most tracks) or well after it (20 m to half a lap). In that case the first lap starts where it joins.
 
 ## Weather
 

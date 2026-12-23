@@ -155,6 +155,17 @@ export interface TrackDef {
   jumps: { path: PathId; s: number; note?: string }[];
   /** Where a route runs through shallow water: cars throw up spray there. */
   fords?: { path: PathId; from: number; to: number }[];
+  /**
+   * Bends where the road's tilt changes the grip, as a share of the usual: below 1 where it is off camber (falls away
+   * towards the outside), above 1 on a steep bank. Opt-in: the tilt itself is an `elevation.banks` entry, which only
+   * changes heights.
+   */
+  tiltGrip?: { path: PathId; from: number; to: number; grip: number }[];
+  /**
+   * A gap jump: the lap flies over a hole in the ground, and the joker runs through the bottom of it. `main` is the
+   * stretch from the take-off to where the ground is whole again, `joker` the stretch that passes underneath.
+   */
+  gap?: { main: [number, number]; joker: [number, number] };
   /** Cameras placed by hand for the broadcast (usually empty: the broadcast generates them). */
   cameras: CameraDef[];
   /** Scenery tags. */
