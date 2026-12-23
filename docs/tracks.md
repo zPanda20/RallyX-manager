@@ -356,6 +356,25 @@ A custom stadium circuit where the lap crosses over itself. Luke picked the conc
 - **Lap times:** about 50 s in the race sim.
 - **Race numbers** (60 races, 10 cars): 5.7 overtakes, a lead change in 53% of races, half won by under 1.5 s. With 15 cars: 13.6 overtakes (24 races).
 
+## Track 17: USA
+
+A custom hillside circuit with two huge jumps. Luke combined the concepts "The Canyon" and "The State Fair", moved the grid to a straight of its own below corner 1, and made corner 5 a raised bank like a dirt oval's. `tracks/source/track-17-layout.png` is the drawing Luke approved. `scripts/make-track-17.ts` builds it with the shared helpers. The big jumps are inspired by Nitro Rallycross; nothing is copied from it.
+
+- **Size:** the lap is 1396 m, the road 16 m wide. The grid road joins 138 m past the line, so lap 1 starts there.
+- **The lap:** out of the grid uphill through corners 2 to 4, over the canyon, round the 24 degree bank of corner 5, back past the canyon to corner 6 (a gentler bank), down the hill over three jumps, and round corners 7 and 8 to the jump over 14 school buses and the line.
+- **Joker:** it leaves before the canyon, drops into it, and passes under the jumping cars. It is 367 m long and costs about 4 s.
+- **Surfaces:** 79% dirt, 21% asphalt.
+- **Elevation:** 26 m. The jumps are part of the road heights (`elevation.profiles`), with a sharp lip.
+  - **The canyon:** about 58 m through the air at 130 km/h, 1.8 s.
+  - **Three jumps down the hill:** 0.75 to 1.1 s each.
+  - **The buses:** about 43 m, 1.5 s. A car that falls short lands on the deck over them.
+- **Banks:** corner 5 has 1.4 times the usual grip (`tiltGrip`). Corner 6 only looks banked.
+- **Scenery:** the `usa` theme (red sandstone, straw-coloured grass, junipers, deep blue sky). The pieces are in `src/track/usa.ts`.
+  - **The canyon walls** and the drop beside the buses are `shelf` tags: land beside a stretch of road at a height of its own. Render only.
+  - Sandstone `buttes`, the `school-buses`, and the fair inside the lap: a `coaster`, a `circus-tent`, a `carousel`, `fair-stalls` and the Ferris wheel from track 9. `usa-flags` fly over it all.
+- **Lap times:** about 53 s in the race sim.
+- **Race numbers** (40 races, 10 cars): 7.4 overtakes, a lead change in 73% of races, 55% won by under 1.5 s. With 15 cars: 20 overtakes (24 races).
+
 ## Night racing
 
 A theme with a `night` entry is raced under floodlights (`src/track/night.ts`). It is made to cost about the same as daylight:

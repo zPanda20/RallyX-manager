@@ -80,6 +80,26 @@ The scripted layer still decides where each car wants to be and how fast. The ph
 
 On a track with a bridge (`elevation.bridge`, track 16), a car's height comes from its place on the lap as well as its position: `Track.heightOn(path, s, x, z)`. Cars on the bridge and cars under it don't touch, don't see each other as traffic, and have their own collision groups in Rapier. On tracks without a bridge nothing changes: tracks 1 to 15 race exactly as before (same events, results and frames).
 
+### Jumping over a gap
+
+A track can have a `gap` (track 17): the lap flies over a canyon, and the joker drives along the bottom of it. The road's own heights go down into the canyon, so there is one height per spot and no bridge.
+
+- **In the air:** a car flying over the gap doesn't touch a joker car underneath, and neither sees the other as traffic.
+- **Falling short:** a car that comes down inside the gap loses 30 to 40% of its speed, wobbles and climbs out on its wheels. It can touch the joker cars down there. About 1 flight in 12 ends this way, mostly with little speed at the lip.
+- Tracks without a `gap` race exactly as before.
+
+### Tilted bends
+
+A bank (`elevation.banks`) only changes heights. A track can also list bends in `tiltGrip`, where the tilt changes the grip: `{path, from, to, grip}`, with `grip` as a share of the usual.
+
+- **Off camber** (below 1): slower through the bend, a wider slide (`OFF_CAMBER_SLIDE`) and more mistakes (`OFF_CAMBER_MISTAKES`). Track 18 uses it.
+- **On a steep bank** (above 1): faster through the bend, with no fewer mistakes. Track 17's corner 5 uses it.
+- The racing line takes it into account. Tracks without the list race exactly as before.
+
+### A grid on its own road
+
+The start road may join the lap before the start line (as on most tracks) or well after it (20 m to half a lap). In that case the first lap starts where it joins.
+
 ## Weather
 
 A race is dry, damp or wet from start to finish (`src/sim/weather.ts`, numbers under `weather` in `config/drama.json`). It all follows from one table: the share of the dry grip each tyre finds on each surface.

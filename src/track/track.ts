@@ -187,6 +187,12 @@ export class Track {
     return last;
   }
 
+  /** Share of the usual grip at distance s along a route: 1, or as the track's `tiltGrip` says. */
+  tiltGrip(path: PathId, s: number): number {
+    for (const o of this.def.tiltGrip ?? []) if (o.path === path && s >= o.from && s <= o.to) return o.grip;
+    return 1;
+  }
+
   /** Grid boxes, pole first. Rows of `perRow` back from the start line, staggered. */
   gridSlots(): GridSlot[] {
     const g = this.def.grid;
