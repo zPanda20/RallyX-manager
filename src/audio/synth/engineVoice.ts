@@ -6,7 +6,7 @@
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
 import { Flutter, TURBOS } from './flutter';
-import { MotorVoice } from './motorVoice';
+import { type MotorStyle, MotorVoice } from './motorVoice';
 import { CyclePlayer, type Recording } from './recorded';
 
 interface EngineKind {
@@ -53,8 +53,14 @@ interface EngineKind {
   recorded?: boolean;
   /** Level next to the others. */
   level?: number;
+  /** Above these revs (rpm) a second, wilder set of cams takes over: louder and brighter at once. */
+  cams?: number;
+  /** A second engine of this kind at the back of the car, never quite in step with the first. */
+  second?: string;
+  /** Seconds the throttle takes to follow the pedal. */
+  pedal?: number;
   /** No engine at all: motorVoice.ts plays instead, and the rest here is not used. */
-  electric?: boolean;
+  electric?: boolean | MotorStyle;
 }
 
 /** What the drive trace calls idle and the shift point (rpm). */
@@ -120,8 +126,21 @@ export const ENGINES: EngineKind[] = [
     recorded: true,
     turbo: 0,
   },
+  // Two turbo fours, one at each end of the car. They drift in and out of step, so the note throbs, and
+  // the back one answers every lift a moment later.
+  { name: 'twin-fours', fires: [0, 0.25, 0.5, 0.75], amps: [1.2, 0.74, 1.08, 0.7], pipe: 7.8, manifold: 2.2, body: 400, rasp: 1180, lag: 0.9, revs: 1.02, bright: 150, pops: 0.18, boom: [140, 0.6], level: 0.72, second: 'twin-fours-back' },
+  // The one at the back: a longer pipe, so it sits lower. No car has it alone.
+  { name: 'twin-fours-back', fires: [0, 0.25, 0.5, 0.75], amps: [1.1, 0.85, 0.72, 1.05], pipe: 9.4, manifold: 2.7, body: 325, rasp: 940, lag: 1.4, revs: 1.02, pops: 0.26, boom: [120, 0.6], level: 0.68, pedal: 0.13 },
+  // A small four with no turbo that revs highest of all. It is polite until the second set of cams takes over, then it screams.
+  { name: 'cam-switch-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.06, 0.94, 1.02, 0.9], pipe: 5.3, manifold: 1.5, body: 560, rasp: 1520, turbo: 0, revs: 1.5, intake: 1.6, bright: 250, pops: 0.05, boom: [185, 0.6], shut: 0.4, pulse: 2.1, cams: 5900 },
+  // A turbo three: one beat short of a four, so it thrums and growls instead of singing.
+  { name: 'thrum-three', fires: [0, 0.32, 0.66], amps: [1.35, 0.78, 1.1], pipe: 8.4, manifold: 2.3, body: 345, rasp: 1290, lag: 0.8, revs: 1.12, intake: 1.5, bright: 200, pops: 0.2, popForce: 0.7, boom: [125, 0.7], pulse: 2.8, level: 1.02 },
+  // A big, soft turbo four that never hurries: low and smooth, all whistle and whoosh.
+  { name: 'lazy-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.15, 0.9, 1.05, 0.95], pipe: 10.2, manifold: 3, body: 285, rasp: 720, turbo: 2.4, lag: 3, revs: 0.86, intake: 2, pops: 0.03, boom: [118, 0.9], shut: 0.5, pulse: 3.4, level: 1 },
   // An electric motor: one long sweep, no gears.
   { name: 'electric', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: true },
+  // A bigger, calmer motor: lower and rounder, with hardly any of the metro-train steps.
+  { name: 'electric-low', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: { gear: 0.56, tones: [[2, 0.85, 0.42], [4, 0.36, 0.2], [6, 0.1, 0.22], [8.06, 0.12, 0.06], [13.2, 0.05, 0.04]], steps: 0.3, rough: 0.55, top: 1300 } },
 ];
 
 /** The place of an engine in ENGINES. */
@@ -198,6 +217,10 @@ export class EngineVoice {
   private bangNext = false;
   private dc = 0;
 
+  /** 0 on the mild cams, 1 on the wild ones. */
+  private cam = 0;
+  private readonly other?: EngineVoice;
+  private drift = 0;
   private readonly motor?: MotorVoice;
   private readonly bodyF: Svf;
   private readonly raspF: Svf;
@@ -235,7 +258,8 @@ export class EngineVoice {
     this.madeF = new Svf(sr, 280, 0.7);
     this.nowK = 1 / (0.009 * sr);
     this.usualK = 1 / (0.3 * sr);
-    if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune);
+    if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune, this.kind.electric === true ? undefined : this.kind.electric);
+    if (this.kind.second) this.other = new EngineVoice(sr, engineIndex(this.kind.second), seed + 1, tune);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
     if (this.next < 0) this.next = 0;
@@ -294,27 +318,38 @@ export class EngineVoice {
     if (this.motor) return this.motor.render(out, n, to, pitch);
     const { sr, noise, kind, pipe, mask } = this;
     const dt = n / sr;
+    if (this.other) {
+      // Nothing but the road ties the two together: the back one runs up to 2.5% faster or slower.
+      this.drift += dt;
+      const slip = 0.014 * Math.sin(this.drift * 1.7) + 0.011 * Math.sin(this.drift * 0.63 + 1);
+      this.other.render(out, n, { ...to, rpm: to.rpm * (1 + slip) }, pitch);
+    }
     // Revs and throttle glide, so 60 updates a second don't step.
     const rpm0 = this.rpm;
     this.rpm += (to.rpm - this.rpm) * (1 - Math.exp(-dt / 0.022));
     const load0 = this.load;
-    this.load += (to.load - this.load) * (1 - Math.exp(-dt / 0.03));
+    this.load += (to.load - this.load) * (1 - Math.exp(-dt / (kind.pedal ?? 0.03)));
     this.flutter.tick(dt, pitch);
     if (to.load < 0.25 && this.load > 0.25 && this.spool * (kind.turbo ?? 1) > 0.5) this.flutter.lift(this.spool);
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (kind.lag ?? 1) : 0.5)));
 
     const running = to.ignition > 0.5;
+    if (kind.cams) {
+      const wild = this.rpm > kind.cams - (this.cam > 0.5 ? 300 : 0) && this.load > 0.3 ? 1 : 0;
+      this.cam += (wild - this.cam) * (1 - Math.exp(-dt / 0.025));
+    }
+    const { cam } = this;
     const off = this.load < 0.2 && this.rpm > 3800;
     const pops = kind.pops ?? 0.1;
     const drive = 1.3 + 2.4 * this.load;
     const shut = kind.shut ?? 0.42;
-    const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1);
+    const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1) * (kind.cams ? 0.78 + 0.34 * cam : 1);
     const [topOff, topMore] = kind.top ?? [1700, 1500];
     const boom = kind.boom?.[1] ?? 0;
     // The boom takes over from the chest, which would drag the sound down to a flutter at idle.
     const chest = boom ? 0 : 0.45;
     const rear = 0.5 + 0.5 * to.behind;
-    const raspMix = (0.25 + 0.6 * this.load) * (0.7 + 0.6 * rear);
+    const raspMix = (0.25 + 0.6 * this.load) * (0.7 + 0.6 * rear) * (1 + 0.9 * cam);
     const cycle = (kind.revs ?? 1) / (120 * sr);
     const whistleInc = ((3100 + 5600 * this.spool) * pitch * 2 * Math.PI) / sr;
     const whistleAmp = 0.009 * (kind.turbo ?? 1) * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
@@ -326,7 +361,7 @@ export class EngineVoice {
     const chargerAmp = (kind.charger ?? 0) * to.ignition * clamp(this.rpm / 3500, 0, 1) * (0.12 + 0.88 * this.load) * (1.25 - 0.5 * rear);
     this.intakeF.set(280 + this.rpm * 0.05, 1.1);
     // Opening the throttle opens the sound; it never gets shrill.
-    this.toneF.set(topOff + (kind.bright ?? 0) + topMore * this.load, 0.6);
+    this.toneF.set(topOff + (kind.bright ?? 0) + topMore * this.load + 1000 * cam, 0.6);
 
     for (let i = 0; i < n; i++) {
       const u = i / n;
@@ -407,7 +442,7 @@ export class EngineVoice {
 
       // Air going in, the turbo and the gears.
       this.intakeF.run(w * this.slow);
-      y += this.intakeF.band * 0.3 * (kind.intake ?? 1) * load * (1.2 - 0.6 * rear);
+      y += this.intakeF.band * 0.3 * (kind.intake ?? 1) * (1 + 1.2 * cam) * load * (1.2 - 0.6 * rear);
       this.whistle += whistleInc;
       if (this.whistle > 6.2831853) this.whistle -= 6.2831853;
       y += Math.sin(this.whistle) * whistleAmp * (1 + 0.5 * w);

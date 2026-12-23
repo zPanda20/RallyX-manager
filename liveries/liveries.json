@@ -2806,6 +2806,53 @@
         "plate": "#1FA84A",
         "color": "#FFFFFF"
       }
+    },
+    {
+      "id": "mugen-1",
+      "image": "mugen-1.png",
+      "team": "mugen",
+      "paint": "#F6F6F4",
+      "paint2": "#0C0D0F",
+      "number": {
+        "plate": "#0C0D0F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mugen-2",
+      "image": "mugen-2.png",
+      "team": "mugen",
+      "driver": "mugen-driver-2",
+      "paint": "#F6F6F4",
+      "paint2": "#0C0D0F",
+      "number": {
+        "plate": "#D62027",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mugen-3",
+      "image": "mugen-3.png",
+      "team": "mugen",
+      "driver": "mugen-driver-3",
+      "paint": "#D62027",
+      "paint2": "#0C0D0F",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0C0D0F"
+      }
+    },
+    {
+      "id": "mugen-4",
+      "image": "mugen-4.png",
+      "team": "mugen",
+      "driver": "mugen-driver-4",
+      "paint": "#3A3D42",
+      "paint2": "#0C0D0F",
+      "number": {
+        "plate": "#D62027",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }
