@@ -123,6 +123,12 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   const creek = scenery.creek && readCreek(scenery.creek);
   const glacier = scenery.glacier && readGlacier(scenery.glacier);
   const waters = scenery.pools.length || scenery.rivers.length ? readWaters(scenery.pools, scenery.rivers) : null;
+  const gapAt = (x: number, z: number) => {
+    const gap = track.def.gap?.main;
+    if (!gap) return false;
+    const p = main.project(x, z);
+    return p.dist < main.width / 2 && p.s > gap[0] && p.s < gap[1];
+  };
   const shelves = scenery.shelves.map((t) => readShelf(t, track.paths));
   /** The ground without the giant rocks that stand on it. */
   const landAt = (x: number, z: number) => {
@@ -191,7 +197,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const z = Z[j];
         const rd = roadDist(x, z);
         let h = landAt(x, z);
-        if (rd < 0.5) h -= 0.45; // tuck the ground under the road
+        if (rd < 0.5) h -= gapAt(x, z) ? 1.2 : 0.45; // tuck the ground under the road (further where a gap's sides are steep)
         else if (rd > 7 && !theme.bare && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
         if (harbour) h = harbour.terrain(x, z, h);
         if (scenery.pit && inRect(scenery.pit, x, z, -1)) h = scenery.pit.level;
