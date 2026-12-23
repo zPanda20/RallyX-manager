@@ -27,6 +27,7 @@ const THEME_LOOSE: Record<string, Loose> = {
   rajasthan: 'sand',
   iceland: 'gravel',
   mexico: 'dirt',
+  brazil: 'dirt',
 };
 
 /** Angola runs from red earth down onto the beach: below this height (m) it is sand. */

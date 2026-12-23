@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
+import { brazilLandmarks } from './brazil';
 import { cableCar, church, cows, swissChalet, swissFlags } from './alps';
 import { argentinaFlags, markerPosts } from './argentina';
 import { FlatBuilder } from './flatBuilder';
@@ -51,6 +52,9 @@ const DARK = '#25272b';
 const WHITE = '#efefeb';
 const CONCRETE = '#bdbab2';
 const CONCRETE_TOP = '#d8d5cd';
+
+/** Landmarks that TV cameras must keep clear of and can't see through (see broadcast/sightlines.ts). */
+const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop']);
 
 /** A place to build in: plan position, direction along the front, and which way is back. */
 export class Site {
@@ -120,9 +124,10 @@ export function buildLandmarks(
   const istanbul = (rng: () => number) => ({ group, ctx, crowd, rng });
   const outback = outbackLandmarks(group, ctx, crowd);
   const mexico = mexicoLandmarks(group, ctx, crowd);
+  const brazil = brazilLandmarks(group, ctx, crowd);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
-    const site = new Site(l, l.style === 'stand' || l.style === 'estadio' ? stands : fb);
+    const site = new Site(l, SOLID.has(l.style) ? stands : fb);
     const depth = l.depth ?? 10;
     // The lowest and highest ground under a stretch of the footprint.
     const ground = (u0: number, u1: number, v0 = 0, v1 = depth) => {
@@ -133,10 +138,12 @@ export function buildLandmarks(
       const [x, z] = site.at(u, depth / 2);
       clear.push({ x, z, r: depth / 2 + 7 });
     }
+    if (l.style === 'painted-houses' || l.style === 'painted-steps' || l.style === 'carnival-floats' || l.style === 'jungle') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 9 });
     if (l.style === 'turkiye-hill') for (let u = 0; u <= l.length; u += 10) clear.push({ x: site.at(u, -12)[0], z: site.at(u, -12)[1], r: 20 });
     if (outback(l, site, depth, ground, rng)) return;
     if (icelandLandmark(l, site, depth, ground, ctx)) return;
     if (mexico(l, site, depth, ground, rng)) return;
+    if (brazil(l, site, depth, ground, rng)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);

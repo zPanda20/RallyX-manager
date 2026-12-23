@@ -23,7 +23,8 @@ which has no three.js in it.
 | `elevation` | `plane` (tilt), `bumps` (Gaussian hills and hollows), `ridges` (jumps) and `banks` (banked corners). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
 | `elevation.profiles` | Optional: road heights (m) along each route, evenly spaced from start to end. The ground on and beside the roads follows them, level from side to side, and runs smoothly from one road to the next where they are stacked on a slope (`src/track/roadProfile.ts`). Ridges and banks are added on top. |
 | `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
-| `elevation.banks` | A banked corner: around the centre `x, z` the ground rises `slope` m per metre outwards from the circle of radius `r` (the corner's centreline), so the centreline keeps its height and the outside edge is higher. Full slope within `halfWidth` of that circle, fading out over `edge`; only between the angles `a0` and `a1` (radians, `atan2(z − cz, x − cx)`, going from `a0` towards increasing angle), easing in and out over `fade` radians. Height only: the sim's pace doesn't change, but the cars roll with the banking. |
+| `elevation.banks` | A banked corner: around the centre `x, z` the ground rises `slope` m per metre outwards from the circle of radius `r` (the corner's centreline), so the centreline keeps its height and the outside edge is higher. Full slope within `halfWidth` of that circle, fading out over `edge`; only between the angles `a0` and `a1` (radians, `atan2(z − cz, x − cx)`, going from `a0` towards increasing angle), easing in and out over `fade` radians. Height only: the sim's pace doesn't change, but the cars roll with the banking. A negative `slope` makes the bend off camber. |
+| `tiltGrip` | Optional: bends where the tilt changes the grip, `{path, from, to, grip}` with `grip` as a share of the usual: below 1 off camber, above 1 on a steep bank. See "Tilted bends" in [race-sim.md](race-sim.md). |
 | `elevation.bridge` | Optional, one per track: where the lap crosses over itself. The centre `x, z`, the direction of the road on top `dirX, dirZ`, a ramp `up` metres long, a `flat` deck and a ramp `down`, all from height `base` to height `top`. The land, and so the road underneath, stays as it would be without the bridge. Leave about 5.5 m between the two roads. `src/track/bridge.ts` draws the walls and the opening |
 | `jumps` | `{path, s, note}` for each jump: where it is along a route. The sim only checks for take-off near these, and the TV director will use them in milestone 4. |
 | `fords` | Optional `{path, from, to}` stretches where a route runs through shallow water. Cars throw up spray there (drawn with the tyre smoke's white puffs); their pace doesn't change. |
@@ -355,6 +356,27 @@ A custom stadium circuit where the lap crosses over itself. Luke picked the conc
   - A giant flag (`mexico-flag`), a painted sugar skull inside the loop (`calavera`), marigolds, agaves, cardón cactuses and a smoking volcano on the horizon (`volcano`).
 - **Lap times:** about 50 s in the race sim.
 - **Race numbers** (60 races, 10 cars): 5.7 overtakes, a lead change in 53% of races, half won by under 1.5 s. With 15 cars: 13.6 overtakes (24 races).
+
+## Track 18: Brazil
+
+A custom night circuit. Luke asked for the key features of all three concepts (The Hill, The Falls and The Avenue) in one lap, then put the grid on its own road behind turn 11 and made turns 9 and 10 off camber. `tracks/source/track-18-layout.png` is the drawing Luke approved. `scripts/make-track-18.ts` builds it with the helpers in `scripts/lib/trackDesign.ts`.
+
+- **Size:** the lap is 1383 m, the road 15 m wide.
+- **The lap:** down the carnival avenue, left at the arch, through the float workshop, up through the painted town and under the white arches, over the top (turn 5), straight down over two jumps to turn 6, across the bridge below the falls, and back through the jungle bends to the avenue.
+- **Grid:** the avenue carries on behind turn 11, and only the grid uses that part. The front row is 160 m from the line.
+- **Joker:** it swings out behind the water, on dirt. It is 151 m long and costs about 4 s.
+- **Surfaces:** 45% dirt, 55% asphalt.
+- **Elevation:** 29 m from the bridge to the top of the town.
+  - **The jumps:** the road drops away after each, so a 0.6 m lip is enough. Cars fly for about 1.2 s.
+  - **Off camber:** turns 9 and 10 fall 13% to the outside and have 85% of the usual grip (`tiltGrip`). That costs about 0.6 s a lap, and cars make about a sixth more mistakes over the race.
+- **Scenery:** the `brazil` theme (night, red-orange earth, deep green jungle, violet sky), all in `src/track/brazil.ts`.
+  - **The falls** (`falls` tag): a plateau that ends in a cliff, a ledge of rock over the joker with a river running over it, and a moving curtain of water you can see the cars through. The pool reaches under the bridge (`stone-bridge`; the pools' `bank` lets the water come up to its walls).
+  - **The avenue:** carnival stands (`samba-stand`), the tall double arch (`avenue-arch`), strings of lights (`light-string`) and floats in a yard (`carnival-floats`).
+  - **The workshop** (`float-workshop`): an open shed the lap drives through, with floats being finished on both sides.
+  - **The town:** 215 painted houses with lit windows (`painted-houses`), tiled steps beside the descent (`painted-steps`) and an aqueduct with a wide arch over the road (`white-arches`).
+  - Jungle trees and plants (`jungle`), palms and flags (`brazil-flags`).
+- **Lap times:** about 61 s in the race sim.
+- **Race numbers** (200 races, 10 cars): 9.6 overtakes, a lead change in 78% of races, 51% won by under 1.5 s. With 15 cars: 28 overtakes (100 races).
 
 ## Night racing
 
