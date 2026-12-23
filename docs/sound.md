@@ -18,6 +18,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
 
   | Car | Engine |
   |---|---|
+  | Hyundai | Electric motor: one long sweep, no gears (`motorVoice.ts`) |
   | Audi | Straight five, uneven warble |
   | Subaru | Flat four, off-beat burble |
   | Lancia | Supercharged four: a whine that follows the revs, no turbo sounds |

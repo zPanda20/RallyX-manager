@@ -6,6 +6,7 @@
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
 import { Flutter, TURBOS } from './flutter';
+import { MotorVoice } from './motorVoice';
 import { CyclePlayer, type Recording } from './recorded';
 
 interface EngineKind {
@@ -50,6 +51,8 @@ interface EngineKind {
   recorded?: boolean;
   /** Level next to the others. */
   level?: number;
+  /** No engine at all: motorVoice.ts plays instead, and the rest here is not used. */
+  electric?: boolean;
 }
 
 /** What the drive trace calls idle and the shift point (rpm). */
@@ -91,6 +94,8 @@ export const ENGINES: EngineKind[] = [
     recorded: true,
     turbo: 0,
   },
+  // An electric motor: one long sweep, no gears.
+  { name: 'electric', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: true },
 ];
 
 /** The place of an engine in ENGINES. */
@@ -167,6 +172,7 @@ export class EngineVoice {
   private bangNext = false;
   private dc = 0;
 
+  private readonly motor?: MotorVoice;
   private readonly bodyF: Svf;
   private readonly raspF: Svf;
   private readonly intakeF: Svf;
@@ -203,6 +209,7 @@ export class EngineVoice {
     this.madeF = new Svf(sr, 280, 0.7);
     this.nowK = 1 / (0.009 * sr);
     this.usualK = 1 / (0.3 * sr);
+    if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
     if (this.next < 0) this.next = 0;
@@ -258,6 +265,7 @@ export class EngineVoice {
 
   /** Add `n` samples into `out`. */
   render(out: Float32Array, n: number, to: EngineTarget, pitch: number) {
+    if (this.motor) return this.motor.render(out, n, to, pitch);
     const { sr, noise, kind, pipe, mask } = this;
     const dt = n / sr;
     // Revs and throttle glide, so 60 updates a second don't step.
