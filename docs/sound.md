@@ -37,6 +37,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Citroën | Turbo four with a rough pair of cylinders: a low, coarse snarl and a loud gulp of air |
   | Peugeot | Turbo four that bangs away off the throttle |
   | Mitsubishi | Hard, eager turbo four with rally anti-lag: volleys of separate, gunshot-like bangs off the throttle |
+  | Mazda | Rotary: limps at idle, buzzes and screams higher than any other, dry pops on a lift |
   | MG, Wuling | The big V8, no turbo |
 
   The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.

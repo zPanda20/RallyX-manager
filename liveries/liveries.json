@@ -2988,6 +2988,53 @@
         "plate": "#101114",
         "color": "#FFFFFF"
       }
+    },
+    {
+      "id": "mazda-motorsports-1",
+      "image": "mazda-motorsports-1.png",
+      "team": "mazda-motorsports",
+      "paint": "#0B8A4B",
+      "paint2": "#F26522",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14161A"
+      }
+    },
+    {
+      "id": "mazda-motorsports-2",
+      "image": "mazda-motorsports-2.png",
+      "team": "mazda-motorsports",
+      "driver": "mazda-motorsports-driver-2",
+      "paint": "#F26522",
+      "paint2": "#0B8A4B",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14161A"
+      }
+    },
+    {
+      "id": "mazda-motorsports-3",
+      "image": "mazda-motorsports-3.png",
+      "team": "mazda-motorsports",
+      "driver": "mazda-motorsports-driver-3",
+      "paint": "#C8102E",
+      "paint2": "#F6F6F4",
+      "number": {
+        "plate": "#14161A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mazda-motorsports-4",
+      "image": "mazda-motorsports-4.png",
+      "team": "mazda-motorsports",
+      "driver": "mazda-motorsports-driver-4",
+      "paint": "#F6F6F4",
+      "paint2": "#C8102E",
+      "number": {
+        "plate": "#14161A",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }
