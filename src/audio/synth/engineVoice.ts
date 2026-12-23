@@ -6,7 +6,7 @@
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
 import { Flutter, TURBOS } from './flutter';
-import { MotorVoice } from './motorVoice';
+import { type MotorStyle, MotorVoice } from './motorVoice';
 import { CyclePlayer, type Recording } from './recorded';
 
 interface EngineKind {
@@ -60,7 +60,7 @@ interface EngineKind {
   /** Seconds the throttle takes to follow the pedal. */
   pedal?: number;
   /** No engine at all: motorVoice.ts plays instead, and the rest here is not used. */
-  electric?: boolean;
+  electric?: boolean | MotorStyle;
 }
 
 /** What the drive trace calls idle and the shift point (rpm). */
@@ -133,8 +133,14 @@ export const ENGINES: EngineKind[] = [
   { name: 'twin-fours-back', fires: [0, 0.25, 0.5, 0.75], amps: [1.1, 0.85, 0.72, 1.05], pipe: 9.4, manifold: 2.7, body: 325, rasp: 940, lag: 1.4, revs: 1.02, pops: 0.26, boom: [120, 0.6], level: 0.68, pedal: 0.13 },
   // A small four with no turbo that revs highest of all. It is polite until the second set of cams takes over, then it screams.
   { name: 'cam-switch-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.06, 0.94, 1.02, 0.9], pipe: 5.3, manifold: 1.5, body: 560, rasp: 1520, turbo: 0, revs: 1.5, intake: 1.6, bright: 250, pops: 0.05, boom: [185, 0.6], shut: 0.4, pulse: 2.1, cams: 5900 },
+  // A turbo three: one beat short of a four, so it thrums and growls instead of singing.
+  { name: 'thrum-three', fires: [0, 0.32, 0.66], amps: [1.35, 0.78, 1.1], pipe: 8.4, manifold: 2.3, body: 345, rasp: 1290, lag: 0.8, revs: 1.12, intake: 1.5, bright: 200, pops: 0.2, popForce: 0.7, boom: [125, 0.7], pulse: 2.8, level: 1.02 },
+  // A big, soft turbo four that never hurries: low and smooth, all whistle and whoosh.
+  { name: 'lazy-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.15, 0.9, 1.05, 0.95], pipe: 10.2, manifold: 3, body: 285, rasp: 720, turbo: 2.4, lag: 3, revs: 0.86, intake: 2, pops: 0.03, boom: [118, 0.9], shut: 0.5, pulse: 3.4, level: 1 },
   // An electric motor: one long sweep, no gears.
   { name: 'electric', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: true },
+  // A bigger, calmer motor: lower and rounder, with hardly any of the metro-train steps.
+  { name: 'electric-low', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: { gear: 0.56, tones: [[2, 0.85, 0.42], [4, 0.36, 0.2], [6, 0.1, 0.22], [8.06, 0.12, 0.06], [13.2, 0.05, 0.04]], steps: 0.3, rough: 0.55, top: 1300 } },
 ];
 
 /** The place of an engine in ENGINES. */
@@ -252,7 +258,7 @@ export class EngineVoice {
     this.madeF = new Svf(sr, 280, 0.7);
     this.nowK = 1 / (0.009 * sr);
     this.usualK = 1 / (0.3 * sr);
-    if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune);
+    if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune, this.kind.electric === true ? undefined : this.kind.electric);
     if (this.kind.second) this.other = new EngineVoice(sr, engineIndex(this.kind.second), seed + 1, tune);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);

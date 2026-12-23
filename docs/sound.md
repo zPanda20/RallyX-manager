@@ -26,6 +26,9 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Toyota | High-revving four with no turbo and loud open throttles |
   | Renault, Alpine | Small raspy turbo four that pops off the throttle |
   | BMW | Big straight six with no turbo: strong and deep, and it climbs to a howl |
+  | Lynk & Co | Turbo three: an off-beat thrum and a growl |
+  | Volvo | Big, lazy turbo four: low and smooth, with the longest whoosh of all on a lift |
+  | Polestar | Electric as well, but lower, rounder and calmer than the Hyundai |
   | Volkswagen | Two turbo fours, one at each end, drifting in and out of step; the back one answers each lift a moment later |
   | Honda | Small four with no turbo that revs highest of all, with a second set of cams that kicks in near the top |
   | Cupra | Hard turbo four that revs very high, with a fast crackle off the throttle |

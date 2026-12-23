@@ -12,6 +12,7 @@ import { peugeot205 } from './peugeot-205';
 import { alpineA290, renault5 } from './renault-alpine';
 import { subaruImpreza } from './subaru-impreza';
 import { toyotaCelica } from './toyota-celica';
+import { lynkCo, polestar, volvo480 } from './volvo-480';
 import { vwGolf } from './vw-golf';
 import type { CarNode } from '../lib/carBuilder';
 
@@ -34,4 +35,7 @@ export const CARS: Record<string, () => CarNode> = {
   'bmw-m3': bmwM3,
   'vw-golf': vwGolf,
   'honda-civic': hondaCivic,
+  'lynk-co': lynkCo,
+  'volvo-480': volvo480,
+  polestar,
 };
