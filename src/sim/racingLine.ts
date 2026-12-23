@@ -28,6 +28,8 @@ interface Road {
   /** 1 on dirt, and on ice too: both are loose. */
   dirt: Uint8Array;
   ice: Uint8Array;
+  /** Grip from the road's tilt, as a share of the surface's usual grip (1 on most roads). */
+  tilt: Float64Array;
   /** How far left and right of the centreline the line may go, per sample. */
   lo: Float64Array;
   hi: Float64Array;
@@ -175,12 +177,14 @@ function roadOf(track: Track, pathId: PathId): Road {
   const hw = path.width / 2 - EDGE_MARGIN;
   const dirt = new Uint8Array(count);
   const ice = new Uint8Array(count);
+  const tilt = new Float64Array(count);
   for (let i = 0; i < count; i++) {
     const surface = track.surfaceAt(pathId, path.ss[i]);
     dirt[i] = surface === 'asphalt' ? 0 : 1;
     ice[i] = surface === 'ice' ? 1 : 0;
+    tilt[i] = track.tiltGrip(pathId, path.ss[i]);
   }
-  return { closed, count, xs, zs, txs, tzs, dirt, ice, lo: new Float64Array(count).fill(-hw), hi: new Float64Array(count).fill(hw) };
+  return { closed, count, xs, zs, txs, tzs, dirt, ice, tilt, lo: new Float64Array(count).fill(-hw), hi: new Float64Array(count).fill(hw) };
 }
 
 /** The racing line for a route on its own. */
@@ -224,6 +228,7 @@ function jokerRoad(track: Track, a: Road, b: Road): { road: Road; on: number[] }
     tzs: join(a.tzs, b.tzs),
     dirt: Uint8Array.from([...a.dirt, ...on.map((i) => b.dirt[i])]),
     ice: Uint8Array.from([...a.ice, ...on.map((i) => b.ice[i])]),
+    tilt: join(a.tilt, b.tilt),
     lo: join(a.lo, b.lo),
     hi: join(a.hi, b.hi),
   };
@@ -308,7 +313,7 @@ function speeds(path: Road, d: Float64Array, grip = DRY_GRIP, endSpeed = V_MAX):
   // Speed cap: cornering limit, then a backward braking pass.
   const vCap = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const mu = GRIP[surface(i)] * grip[surface(i)];
+    const mu = GRIP[surface(i)] * grip[surface(i)] * path.tilt[i];
     const kk = Math.abs(k[i]);
     vCap[i] = Math.min(V_MAX, kk > 1e-4 ? Math.sqrt((mu * 9.81) / kk) : V_MAX);
   }
@@ -321,9 +326,9 @@ function speeds(path: Road, d: Float64Array, grip = DRY_GRIP, endSpeed = V_MAX):
       if (!closed && i === n - 1) continue;
       const ds = D.hypot(px[next] - px[i], pz[next] - pz[i]);
       // Trail braking: grip spent on turning isn't there for slowing down.
-      const mu = GRIP[surface(i)] * grip[surface(i)];
+      const mu = GRIP[surface(i)] * grip[surface(i)] * path.tilt[i];
       const turning = Math.min(1, (D.sqr(vCap[next]) * Math.abs(k[i])) / (mu * 9.81));
-      const brake = BRAKE[surface(i)] * grip[surface(i)] * Math.max(0.3, Math.sqrt(1 - turning * turning));
+      const brake = BRAKE[surface(i)] * grip[surface(i)] * path.tilt[i] * Math.max(0.3, Math.sqrt(1 - turning * turning));
       vCap[i] = Math.min(vCap[i], Math.sqrt(D.sqr(vCap[next]) + 2 * brake * ds));
     }
   }

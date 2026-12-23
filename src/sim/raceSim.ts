@@ -53,6 +53,9 @@ const SNAP_OUT = 0.9;
 const SNAP_BACK = 0.6;
 /** The biggest angle (rad) a car slides at without spinning. */
 const MAX_DRIFT = 0.95;
+/** Off-camber bends: how much more the tail slides, and how many more mistakes there are, per share of grip lost (as in weather.ts, slip()). */
+const OFF_CAMBER_SLIDE = 6;
+const OFF_CAMBER_MISTAKES = 4;
 
 type CarState = 'drive' | 'spin' | 'recover' | 'retired';
 
@@ -838,7 +841,7 @@ export class RaceSim {
     const surface = this.surface(c);
     const dirt = surface !== 'asphalt';
     const ice = surface === 'ice';
-    const grip = c.grip[surface];
+    const grip = c.grip[surface] * this.ctx.track.tiltGrip(c.path, c.s);
     const { vT, dT } = c;
 
     // Longitudinal (no drive or brakes in the air).
@@ -899,10 +902,11 @@ export class RaceSim {
     const ak = Math.abs(k);
     const surface = this.surface(c, i);
     const dirt = surface !== 'asphalt';
-    const grip = c.grip[surface];
+    const tilt = this.ctx.track.tiltGrip(c.path, line.path.ss[i]);
+    const grip = c.grip[surface] * tilt;
     const load = clamp((c.v * c.v * ak) / (GRIP[surface] * grip * G * 0.8), 0, 1);
     const tight = clamp((ak - 1 / 30) / (1 / 14 - 1 / 30), 0, 1);
-    const fast = (dirt ? this.k.dirtSlide : 0.08) * slip(this.slip.drift[surface], grip);
+    const fast = (dirt ? this.k.dirtSlide : 0.08) * slip(this.slip.drift[surface], c.grip[surface]) * slip(OFF_CAMBER_SLIDE, Math.min(1, tilt));
     const full = Math.max(fast, this.k.hairpinDrift * (dirt ? 1.1 : 1) * (0.85 + (c.aggr / 100) * 0.3));
     // Right of travel is a smaller yaw, so a right-hander (k > 0) drifts to the negative side.
     return -Math.sign(k) * load * load * (fast + (full - fast) * tight) * (c.boxed ? 0.6 : 1);
@@ -996,6 +1000,7 @@ export class RaceSim {
       path = this.pathOf(c);
       proj = path.project(c.x, c.z, track.startJoin.mainS, 20);
       c.s = proj.s;
+      if (this.joinsPastLine) this.crossLine(c);
     } else if (c.path === 'joker' && proj.s >= path.length - 0.3) {
       c.path = 'main';
       path = this.pathOf(c);
@@ -1033,7 +1038,7 @@ export class RaceSim {
         const main = this.ctx.lines.main;
         for (const nc of main.corners) {
           if (prev < nc.entry && prev + ds >= nc.entry) {
-            this.maybeMistake(c, nc.dir, this.surface(c, track.paths.main.indexAt(nc.entry)));
+            this.maybeMistake(c, nc.dir, this.surface(c, track.paths.main.indexAt(nc.entry)), track.tiltGrip('main', nc.apex));
             break;
           }
         }
@@ -1261,12 +1266,12 @@ export class RaceSim {
     }
   }
 
-  private maybeMistake(c: Car, dir: number, surface: SurfaceType) {
+  private maybeMistake(c: Car, dir: number, surface: SurfaceType, tilt: number) {
     if (c.finished || c.lap < 1) return;
     const dirt = surface !== 'asphalt';
     const grip = c.grip[surface];
     const r = c.entry.driver.ratings;
-    const p = this.k.mistakeRate * (1.5 - r.consistency / 100) * (dirt ? 1.3 : 1) * (0.7 + (c.aggr / 100) * 0.6) * (c.passSide !== 0 ? 1.5 : 1) * slip(this.slip.mistakes, grip);
+    const p = this.k.mistakeRate * (1.5 - r.consistency / 100) * (dirt ? 1.3 : 1) * (0.7 + (c.aggr / 100) * 0.6) * (c.passSide !== 0 ? 1.5 : 1) * slip(this.slip.mistakes, grip) * slip(OFF_CAMBER_MISTAKES, Math.min(1, tilt));
     if (this.rng() < p) {
       // On the dirt or a slippery road a mistake can become a spin.
       if ((dirt || grip < SLIPPERY) && this.rng() < this.k.mistakeSpinShare * (0.6 + c.aggr / 100) * slip(this.slip.spins, grip)) {
@@ -1429,11 +1434,17 @@ export class RaceSim {
 
   // --- Bookkeeping -----------------------------------------------------------------
 
+  /** The grid's own road joins the lap well after the line, so the first lap starts where it joins. */
+  private get joinsPastLine(): boolean {
+    const s = this.ctx.track.startJoin.mainS;
+    return s > 20 && s < this.lapLen / 2;
+  }
+
   private updateProgress(c: Car) {
     const track = this.ctx.track;
     const path = this.pathOf(c);
     let along: number;
-    if (c.path === 'start') along = c.s - path.length - (this.lapLen - track.startJoin.mainS);
+    if (c.path === 'start') along = this.joinsPastLine ? c.s - path.length + track.startJoin.mainS : c.s - path.length - (this.lapLen - track.startJoin.mainS);
     else if (c.path === 'joker') along = track.jokerOut.mainS + (c.s / path.length) * track.jokerBypassedLength;
     else along = c.lap === 0 ? c.s - this.lapLen : c.s;
     c.progress = c.lap === 0 ? along : (c.lap - 1) * this.lapLen + along;
