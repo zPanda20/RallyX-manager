@@ -52,7 +52,7 @@
     { "id": "peak-racing", "name": "PEAK Racing", "short": "PEK", "car": "peugeot-205", "colours": ["#BDE7F3", "#F4F5F2"] },
     { "id": "shell-racing", "name": "Shell Racing", "short": "SHL", "car": "bmw-m3", "colours": ["#14171A", "#F3C830"] },
     { "id": "escuderia-grifo", "name": "Escudería Grifo", "short": "GRI", "car": "ford-rs200", "colours": ["#182D61", "#EAB849"] },
-    { "id": "nvidia-racing", "name": "NVIDIA Racing", "short": "NVI", "car": "toyota-celica", "colours": ["#67258B", "#14171A"] },
+    { "id": "nvidia-racing", "name": "NVIDIA Racing", "short": "NVI", "car": "nissan-z", "colours": ["#67258B", "#14171A"] },
     { "id": "raven-shadows", "name": "Raven Shadows", "short": "RAV", "car": "audi-quattro", "colours": ["#CC1823", "#770001"] },
     { "id": "mobil-1-racing", "name": "Mobil 1 Racing", "short": "MOB", "car": "ford-rs200", "colours": ["#182D54", "#E40010"] },
     { "id": "manthey-racing", "name": "Manthey Racing", "short": "MAN", "car": "toyota-celica", "colours": ["#D9EF2B", "#229E4A"] },

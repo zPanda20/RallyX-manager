@@ -53,6 +53,8 @@ export const TURBOS: Record<string, TurboSound> = {
   'thrum-three': { air: 1, hiss: 0.35, breath: 0.6 },
   // The longest whoosh of all.
   'lazy-four': { air: 1.9, hiss: 0.5, breath: 3.4 },
+  // Two small ones together: quick, bright, then a breath.
+  'twin-turbo-six': { air: 1.3, hiss: 0.9, breath: 1.6 },
   // Two of them, one answering the other: a full one in front, a duller one behind.
   'twin-fours': { air: 1.1, hiss: 0.6, breath: 0 },
   'twin-fours-back': { air: 0.9, hiss: 0.2, breath: 1.2 },

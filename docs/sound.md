@@ -29,6 +29,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Lynk & Co | Turbo three: an off-beat thrum and a growl |
   | Volvo | Big, lazy turbo four: low and smooth, with the longest whoosh of all on a lift |
   | Polestar | Electric as well, but lower, rounder and calmer than the Hyundai |
+  | Nissan | Straight six with two turbos: the BMW's note with a growl an octave under it, whistles, and a full whoosh on a lift |
   | Volkswagen | Two turbo fours, one at each end, drifting in and out of step; the back one answers each lift a moment later |
   | Honda | Small four with no turbo that revs highest of all, with a second set of cams that kicks in near the top |
   | Cupra | Hard turbo four that revs very high, with a fast crackle off the throttle |

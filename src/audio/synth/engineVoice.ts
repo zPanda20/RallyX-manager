@@ -137,6 +137,9 @@ export const ENGINES: EngineKind[] = [
   { name: 'thrum-three', fires: [0, 0.32, 0.66], amps: [1.35, 0.78, 1.1], pipe: 8.4, manifold: 2.3, body: 345, rasp: 1290, lag: 0.8, revs: 1.12, intake: 1.5, bright: 200, pops: 0.2, popForce: 0.7, boom: [125, 0.7], pulse: 2.8, level: 1.02 },
   // A big, soft turbo four that never hurries: low and smooth, all whistle and whoosh.
   { name: 'lazy-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.15, 0.9, 1.05, 0.95], pipe: 10.2, manifold: 3, body: 285, rasp: 720, turbo: 2.4, lag: 3, revs: 0.86, intake: 2, pops: 0.03, boom: [118, 0.9], shut: 0.5, pulse: 3.4, level: 1 },
+  // A straight six with two turbos. Each turbo is fed by three cylinders, and the two groups take turns:
+  // that puts a growl an octave under the usual six's note, with both whistles over it.
+  { name: 'twin-turbo-six', fires: [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6], amps: [1.42, 0.62, 1.32, 0.66, 1.38, 0.6], pipe: 9.6, manifold: 2.9, body: 310, rasp: 900, turbo: 2.4, lag: 1.3, revs: 1.06, intake: 2, pops: 0.1, popForce: 0.8, boom: [130, 0.7], shut: 0.45, pulse: 2.6, level: 0.93 },
   // An electric motor: one long sweep, no gears.
   { name: 'electric', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: true },
   // A bigger, calmer motor: lower and rounder, with hardly any of the metro-train steps.

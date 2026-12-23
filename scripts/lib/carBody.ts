@@ -191,8 +191,8 @@ export class CarBody {
   }
 
   /** Everything between a flat front and a flat tail. */
-  shell(s: { front: EndPanel; noseCorner: Column; frontArch: Column[]; rearArch: Column[]; tailCorner: Column; tail: EndPanel; cowl: P; mat?: (z: number, row: number) => string }) {
-    const doors = this.doors();
+  shell(s: { front: EndPanel; noseCorner: Column; frontArch: Column[]; rearArch: Column[]; tailCorner: Column; tail: EndPanel; cowl: P; doors?: number[]; mat?: (z: number, row: number) => string }) {
+    const doors = this.doors(s.doors);
     const column = (e: P[]): Column => [e[0], e[1], e[2], e[3], e[3]];
     this.skin([column(s.front.edge), s.noseCorner, ...s.frontArch, ...doors, ...s.rearArch, s.tailCorner, column(s.tail.edge)], s.mat);
     const across = (p: P, x: number): [P, P, P] => [p, [x, p[1], p[2]], [0, p[1], p[2]]];
