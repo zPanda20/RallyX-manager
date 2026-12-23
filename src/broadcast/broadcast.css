@@ -46,7 +46,7 @@ body.race [hidden] { display: none !important; }
 
 #tower { position: relative; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
 #tower li { position: absolute; left: 0; right: 0; top: 0; height: 27px; cursor: pointer; background: var(--panel);
-  display: grid; grid-template-columns: 28px 34px 34px 1fr 30px 22px 60px; align-items: center; transition: transform 0.45s ease; }
+  display: grid; grid-template-columns: 28px 34px 40px 1fr 30px 22px 60px; align-items: center; transition: transform 0.45s ease; }
 #tower.still li { transition: none; }
 #tower .pos { text-align: center; font-weight: 700; }
 #tower .num { text-align: center; color: var(--dim); font-size: 0.78rem; }
