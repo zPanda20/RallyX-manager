@@ -1,4 +1,4 @@
-import { CarBody, FRONT_Z, REAR_Z, rect, type CabinSpec, type Pt } from '../lib/carBody';
+import { CarBody, FRONT_Z, REAR_Z, rect, type CabinSpec, type Shape, type Pt } from '../lib/carBody';
 import type { CarNode } from '../lib/carBuilder';
 
 /**
@@ -36,16 +36,17 @@ export function subaruImpreza(): CarNode {
     },
     [[0.2, 0.28], [0.495, 0.505], [0.99, 1.045], [1.49, 1.57]],
   );
-  const { b, whole } = body;
+  const { b } = body;
   const front = body.end([[0.76, 0.17, 2.02], [0.77, 0.28, 2.01], [0.76, 0.5, 1.98], [0.72, 0.72, 1.94]], [[0, 3]], 1);
   const tail = body.end([[0.8, 0.32, -1.97], [0.81, 0.42, -1.98], [0.81, 0.62, -1.97], [0.76, 1.02, -1.92]], [[0, 3]], -1);
+  const arches = [body.arch(FRONT_Z, 0.4, 0.94), body.arch(REAR_Z, 0.41, 0.955)];
   body.shell({
     front,
     tail,
     noseCorner: [[0.86, 0.17, 1.84], [0.875, 0.28, 1.84], [0.87, 0.51, 1.84], [0.8, 0.75, 1.79], body.inner(1.75)],
     tailCorner: [[0.87, 0.32, -1.83], [0.885, 0.42, -1.84], [0.88, 0.64, -1.84], [0.825, 1.02, -1.82], [0.68, 1.02, -1.78]],
-    frontArch: body.arch(FRONT_Z, 0.4, 0.94),
-    rearArch: body.arch(REAR_Z, 0.41, 0.955),
+    frontArch: arches[0],
+    rearArch: arches[1],
     cowl: [0, 0.942, 0.95],
     // The WRX's black lips round the wheels.
     mat: (z, row) => (row === 0 && Math.abs(z) > 0.8 && z < 1.77 && z > -1.68 ? 'Trim' : 'Paint'),
@@ -56,7 +57,6 @@ export function subaruImpreza(): CarNode {
   front.pocket(grille, 0.055);
   front.outline('Steel', grille, 0.016, 0.01, 0.025);
   front.shape('Steel', [[-0.35, 0.55], [0.35, 0.55], [0.335, 0.58], [-0.335, 0.58]], -0.005, 0.03);
-  whole.ring('Steel', [0, 0.565, front.z(0.565) + 0.014], [1, 0, 0], [0, 0.6, 0], 0, 0.065, 12, [0, 0, 1], [0, 0, -0.03]);
   for (const y of [0.485, 0.615]) front.shape('Trim', rect(-0.25, y, 0.25, y + 0.016), -0.015, 0.03);
   // Lights with a hook of light at the outer end.
   front.pocket([[0.43, 0.575], [0.73, 0.555], [0.715, 0.69], [0.46, 0.655]], 0.045);
@@ -77,22 +77,28 @@ export function subaruImpreza(): CarNode {
   tail.pocket(lamp, 0.03);
   tail.shape('Taillight', [[0.53, 0.803], [0.742, 0.768], [0.73, 0.945], [0.58, 0.937], [0.572, 0.905], [0.692, 0.91], [0.7, 0.815], [0.55, 0.838]], 0.006, 0.035);
   tail.shape('Taillight', rect(0.6, 0.86, 0.665, 0.88), -0.004, 0.02);
-  tail.pocket(rect(-0.34, 0.38, 0.34, 0.5), 0.04);
-  for (const x of [0.46, 0.58]) body.pipe(b, x, 0.4, 0.045, -2.08);
+  // A tall black vent at each corner, and two pairs of pipes.
+  const vent: Pt[] = [[0.67, 0.36], [0.785, 0.36], [0.785, 0.61], [0.735, 0.61]];
+  tail.pocket(vent, 0.05);
+  for (const x of [0.4, 0.53]) body.pipe(b, x, 0.43, 0.055, -2.1);
 
   body.splitter([[0, 2.12], [0.74, 2.1], [0.9, 1.95], [0.95, 1.74], [0.8, 1.7], [0, 1.7]]);
   b.face('Trim', [[0, 0.14, 2.02], [0.76, 0.14, 2.02], [0.76, 0.18, 2.02], [0, 0.18, 2.02]], { dir: [0, 0, 1] });
   body.skirts(1.98);
   body.cabin(CABIN);
   body.roofScoop(-0.06, 1.462, 0.14);
+  body.flares(arches, 'Trim');
+  body.doorLines(0.68, -0.34);
   body.mirrors(0.08, 0.03);
   // Two decks joined by upright vanes.
   body.wing([[-1.4, 1.43, 0.03, 0.56], [-1.74, 1.45, 0.035, 0.7], [-2.02, 1.48, 0.02, 0.7]]);
   body.wing([[-1.76, 1.6, 0.02, 0.7], [-1.88, 1.61, 0.035, 0.7], [-2.08, 1.65, 0.02, 0.7]]);
   body.fin([[-1.66, 1.42], [-1.74, 1.62], [-2.1, 1.68], [-2.1, 1.38]], 0.7);
   for (const x of [0.22, 0.46]) body.fin([[-1.72, 1.44], [-1.82, 1.59], [-2.04, 1.63], [-2.0, 1.46]], x, 0.014);
-  body.diffuser([0.14, 0.34, 0.56, 0.766], -2.07);
+  body.diffuser([0.0, 0.13, 0.26], -2.12, 0.28, 0.42);
+  body.valance(0.28);
   front.finish();
   tail.finish();
-  return body.build('SubaruImpreza', { kind: 'spokes', count: 10, width: 0.011, mat: 'Gold' }, body.plates(CABIN));
+  const shape: Shape = { badges: { nose: [0.565, 0.17, 0.1], tail: [0.955, 0.16, 0.094] }, nosePlan: [[0.3, 0], [0.55, 0.05], [0.8, 0.13]], tailPlan: [[0.4, 0], [0.8, 0.09]], tailSide: [[1.02, -0.03], [0.985, 0.015], [0.74, 0.03], [0.64, -0.035], [0.5, -0.02], [0.35, 0]], dome: [0.28, 0.37, 0.028] };
+  return body.build('SubaruImpreza', { kind: 'spokes', count: 10, width: 0.011, mat: 'Gold' }, body.plates(CABIN), shape);
 }

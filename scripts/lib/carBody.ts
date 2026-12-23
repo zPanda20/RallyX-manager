@@ -10,6 +10,8 @@ export const WHEEL_X = 0.79;
 export const FRONT_Z = 1.32;
 export const REAR_Z = -1.23;
 export const SILL = 0.2;
+/** How deep the windows sit in their frames. */
+const GLASS_DEPTH = 0.022;
 
 export type Pt = [number, number];
 /** [z, value] points from front to rear, joined by straight lines. */
@@ -66,6 +68,21 @@ export interface CabinSpec {
 
 export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; mat: string };
 
+/**
+ * How the straight-built body is shaped at the end. Points are [distance from the middle, metres]
+ * for the plan view and [height, metres] for the side view; metres count towards the car's middle.
+ */
+export interface Shape {
+  nosePlan: Table;
+  tailPlan: Table;
+  /** Ledges and lips on the tail, top first. */
+  tailSide?: Table;
+  /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
+  dome?: [number, number, number];
+  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. */
+  badges: { nose: [number, number, number]; tail: [number, number, number] };
+}
+
 const up = { dir: [0, 1, 0] as P };
 
 export class CarBody {
@@ -73,6 +90,8 @@ export class CarBody {
   readonly b = new PartBuilder(true);
   /** Parts across the middle. */
   readonly whole = new PartBuilder(false);
+  /** Wings and stays: not bent with the body. */
+  readonly aero = new PartBuilder(true);
   private readonly ends: PartBuilder[] = [];
   private readonly at: Record<keyof Lines, (z: number) => number>;
 
@@ -82,6 +101,7 @@ export class CarBody {
     const fit = (p: P): P => [p[0], liveryHeight(heights, p[1]), p[2]];
     this.b.fit = fit;
     this.whole.fit = fit;
+    this.aero.fit = fit;
   }
 
   inner(z: number): P {
@@ -222,7 +242,19 @@ export class CarBody {
     const [pillarTop, pillarFoot] = s.pillar;
     const [backTop, backFoot] = s.surround ?? [s.roofEnd, s.hatchFoot];
     b.sheet('Paint', [s.screenFoot, s.screenTop, s.roofTop, pillarTop, pillarFoot], s.windows, onSide, left);
-    for (const w of s.windows) b.sheet('Glass', w, [], onSide, left);
+    const deep = (p: Pt): P => {
+      const q = onSide(...p);
+      return [q[0] - GLASS_DEPTH, q[1], q[2]];
+    };
+    for (const w of s.windows) {
+      b.sheet('Glass', w, [], (z, y) => deep([z, y]), left);
+      const mid = mix(deep(w[0]), deep(w[Math.floor(w.length / 2)]), 0.5);
+      w.forEach((p, i) => {
+        const q = w[(i + 1) % w.length];
+        const m = mix(onSide(...p), onSide(...q), 0.5);
+        b.face('Trim', [onSide(...p), onSide(...q), deep(q), deep(p)], { dir: [0, mid[1] - m[1], mid[2] - m[2]] });
+      });
+    }
     if (s.surround) b.sheet('Trim', [backTop, s.roofEnd, s.hatchFoot, backFoot], [], onSide, left);
 
     // The pillar behind the windows. Its logos sit further back on rally-car-01, so its paint is
@@ -243,7 +275,25 @@ export class CarBody {
       for (let i = 1; i < us.length; i++)
         for (let j = 1; j < vs.length; j++) {
           const at = (u: number, v: number) => mix(lo(u), hi(u), v);
-          b.face(mat(i, j), [at(us[i - 1], vs[j - 1]), at(us[i], vs[j - 1]), at(us[i], vs[j]), at(us[i - 1], vs[j])], facing);
+          const quad = [at(us[i - 1], vs[j - 1]), at(us[i], vs[j - 1]), at(us[i], vs[j]), at(us[i - 1], vs[j])];
+          if (mat(i, j) !== 'Glass') {
+            b.face(mat(i, j), quad, facing);
+            continue;
+          }
+          // Glass sits a little deeper than its frame.
+          const d = 'dir' in facing ? facing.dir : up.dir;
+          const l = Math.hypot(...d) / GLASS_DEPTH;
+          const sunk = quad.map((p): P => [p[0], p[1] - d[1] / l, p[2] - d[2] / l]);
+          b.face('Glass', sunk, facing);
+          const mid = mix(sunk[0], sunk[2], 0.5);
+          const beside: [number, number][] = [[i, j - 1], [i + 1, j], [i, j + 1], [i - 1, j]];
+          beside.forEach(([u, v], k) => {
+            const inside = u === 0 || (u < us.length && v > 0 && v < vs.length && mat(u, v) === 'Glass');
+            if (inside) return;
+            const n = (k + 1) % 4;
+            const m = mix(quad[k], quad[n], 0.5);
+            b.face('Trim', [quad[k], quad[n], sunk[n], sunk[k]], { dir: [mid[0] - m[0], mid[1] - m[1], mid[2] - m[2]] });
+          });
         }
     };
     const screenTop = edge(s.screenTop, crown, 0.05);
@@ -295,17 +345,37 @@ export class CarBody {
   /** A wing across the car. `blade` runs front to rear: [z, top y, thickness, half width]. */
   wing(blade: [number, number, number, number][], mat = 'Trim') {
     const at = ([z, y, t, x]: [number, number, number, number]): P[] => [[0, y - t, z], [x, y - t, z], [x, y, z], [0, y, z]];
-    for (let i = 1; i < blade.length; i++) this.b.hexa(mat, [...at(blade[i - 1]), ...at(blade[i])]);
+    for (let i = 1; i < blade.length; i++) this.aero.hexa(mat, [...at(blade[i - 1]), ...at(blade[i])]);
+  }
+
+  /** A wing bent into a hoop: corners [x, y] from the middle out and down, between `front` and `rear`. */
+  hoop(line: Pt[], front: number, rear: number, mat = 'Paint2') {
+    const mid: P = [0, line[0][1] - 0.1, (front + rear) / 2];
+    // Seen from the side: a rounded front, thicker in the middle, kicked up at the back.
+    const at = ([x, y]: Pt, thin: number): P[] => {
+      const [ix, iy] = [x * (1 - thin), y - thin];
+      return [[ix, iy, front - 0.02], [x, y, front - 0.05], [x, y + 0.045, rear], [ix, iy + 0.05, rear]];
+    };
+    for (let i = 1; i < line.length; i++) {
+      const [p, q] = [at(line[i - 1], 0.045), at(line[i], 0.045)];
+      for (let k = 0; k < 4; k++) {
+        const n = (k + 1) % 4;
+        const quad = [p[k], q[k], q[n], p[n]];
+        const m = mix(mix(p[0], q[2], 0.5), mix(p[2], q[0], 0.5), 0.5);
+        this.aero.face(k === 2 ? 'Trim' : mat, quad, { from: k === 3 ? m : k === 1 ? mid : m });
+      }
+    }
   }
 
   /** An upright plate running along the car at `x`; corners [z, y]. */
   fin(shape: Pt[], x: number, thick = 0.018, mat = 'Trim') {
-    for (const [px, dx] of [[x, -1], [x + thick, 1]]) this.b.sheet(mat, shape, [], (z, y) => [px, y, z], [dx, 0, 0]);
+    const part = shape[0][0] < 0 ? this.aero : this.b;
+    for (const [px, dx] of [[x, -1], [x + thick, 1]]) part.sheet(mat, shape, [], (z, y) => [px, y, z], [dx, 0, 0]);
     const n = shape.length;
     const mid: P = [x + thick / 2, shape.reduce((s, p) => s + p[1], 0) / n, shape.reduce((s, p) => s + p[0], 0) / n];
     shape.forEach((p, i) => {
       const q = shape[(i + 1) % n];
-      this.b.face(mat, [[x, p[1], p[0]], [x + thick, p[1], p[0]], [x + thick, q[1], q[0]], [x, q[1], q[0]]], { from: mid });
+      part.face(mat, [[x, p[1], p[0]], [x + thick, p[1], p[0]], [x + thick, q[1], q[0]], [x, q[1], q[0]]], { from: mid });
     });
   }
 
@@ -326,13 +396,85 @@ export class CarBody {
     part.ring('Dark', [x, y, z + 0.015], [1, 0, 0], [0, 1, 0], 0, r * 0.76, 8, behind);
   }
 
-  build(name: string, wheel: WheelStyle, plates: unknown): CarNode {
+  /** Raised lips round the wheel arches. */
+  flares(arches: Column[][], mat = 'Paint', out = 0.018) {
+    for (const cols of arches)
+      for (let i = 1; i < cols.length; i++) {
+        const [p, q] = [cols[i - 1], cols[i]];
+        const raise = (v: P): P => [v[0] + out, v[1], v[2]];
+        const from: P = [0, WHEEL_Y, (cols[0][0][2] + cols[cols.length - 1][0][2]) / 2];
+        this.b.face(mat, [raise(p[0]), raise(q[0]), raise(q[1]), raise(p[1])], { dir: [1, 0, 0] });
+        this.b.face(mat, [raise(p[1]), raise(q[1]), q[1], p[1]], { from });
+        const m = mix(p[0], q[0], 0.5);
+        this.b.face(mat, [p[0], q[0], raise(q[0]), raise(p[0])], { dir: [0, from[1] - m[1], from[2] - m[2]] });
+      }
+  }
+
+  /** The gaps round a door between `front` and `rear`, and its handle. */
+  doorLines(front: number, rear: number) {
+    const { b } = this;
+    const at = (z: number, out: number): P[] => {
+      const low: P = [0.835, 0.29, z];
+      return [low, [this.at.creaseX(z), this.at.creaseY(z), z], this.shoulder(z)].map((p): P => [p[0] + out, p[1], z]);
+    };
+    for (const z of [front, rear]) {
+      const [p, q] = [at(z + 0.007, 0.004), at(z - 0.007, 0.004)];
+      for (const i of [1, 2]) b.face('Dark', [p[i - 1], q[i - 1], q[i], p[i]], { dir: [1, 0, 0] });
+    }
+    const [p, q] = [at(front, 0.004)[0], at(rear, 0.004)[0]];
+    b.face('Dark', [p, q, [q[0], q[1] + 0.012, q[2]], [p[0], p[1] + 0.012, p[2]]], { dir: [1, 0, 0] });
+    this.onSide('Trim', rear + 0.17, rear + 0.05, 0.5, 0.68, 0.018);
+  }
+
+  /** Hanging rubber behind the rear wheels. */
+  mudFlaps(mat = 'Trim') {
+    this.b.hexa(mat, [[0.62, 0.06, -1.76], [0.92, 0.06, -1.76], [0.92, 0.34, -1.7], [0.62, 0.34, -1.7], [0.62, 0.06, -1.772], [0.92, 0.06, -1.772], [0.92, 0.34, -1.712], [0.62, 0.34, -1.712]]);
+  }
+
+  /** The closed bottom corner of the tail beside a narrow diffuser, from `x0` out to the wheel. */
+  valance(x0: number, mat = 'Trim', z = -1.95, y0 = 0.19) {
+    this.b.hexa(mat, [[x0, y0 + 0.03, -1.72], [0.84, y0 + 0.03, -1.72], [0.87, 0.32, -1.72], [x0, 0.32, -1.72], [x0, y0, z], [0.8, y0, z + 0.02], [0.82, 0.325, z], [x0, 0.325, z]]);
+  }
+
+  /** Bend everything but the wings: swept corners, tail ledges, bonnet dome. */
+  private shapeBody(s: Shape) {
+    const table = (t: Table) => along([...t].reverse());
+    const [nose, tail] = [table(s.nosePlan), table(s.tailPlan)];
+    const side = s.tailSide ? along(s.tailSide) : () => 0;
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const cuts = (t: Table) => t.flatMap(([at]) => (at > 0 ? [at, -at] : [0])).map((at) => ({ axis: 0 as const, at }));
+    this.b.bend((p) => p[2] > 1.78, cuts(s.nosePlan), ([x, y, z]) => [x, y, z - nose(Math.abs(x)) * clamp((z - 1.76) / 0.18)]);
+    const planes = [...cuts(s.tailPlan), ...(s.tailSide ?? []).map(([at]) => ({ axis: 1 as const, at }))];
+    this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y)) * clamp((-1.8 - z) / 0.12)]);
+    if (!s.dome) return;
+    const [flat, end, h] = s.dome;
+    const rise: Table = [[1.8, 0], [1.4, 1], [1.0, 1], [0.78, 0]];
+    const onTop = (p: P) => p[2] < 1.8 && p[2] > 0.78 && Math.abs(p[0]) < 0.62 && p[1] > this.at.innerY(p[2]) - 0.03;
+    this.b.bend(onTop, cuts([[flat, 0], [end, 0]]), (p) => {
+      if (!onTop(p)) return p;
+      return [p[0], p[1] + h * along(rise)(p[2]) * clamp((end - Math.abs(p[0])) / (end - flat)), p[2]];
+    });
+  }
+
+  /** Lay a badge flat on the nose or tail, clear of whatever is behind it. */
+  private badge([y, width, height]: [number, number, number], facing: 1 | -1) {
+    const z = (x: number, up: number) => this.b.reach(x, y + up, facing);
+    const slope = (z(0, height / 2) - z(0, -height / 2)) / height;
+    const out = Math.max(...[-0.5, 0, 0.5].flatMap((u) => [-0.5, 0, 0.5].map((v) => facing * (z(u * width, v * height) - slope * v * height))));
+    const l = Math.hypot(1, slope);
+    return { center: [0, y, facing * (out + 0.004)], normal: [0, (-slope * facing) / l, facing / l], width, height };
+  }
+
+  build(name: string, wheel: WheelStyle, plates: unknown, shape: Shape): CarNode {
     for (const p of [this.whole, ...this.ends]) this.b.add(p);
+    this.shapeBody(shape);
+    const badges = [this.badge(shape.badges.nose, 1), this.badge(shape.badges.tail, -1)];
+    this.b.add(this.aero);
     const w = makeWheel(wheel);
     const at = (n: string, x: number, z: number): CarNode => ({ name: n, part: w, position: [x, WHEEL_Y, z], turnY: x < 0 ? Math.PI : 0 });
     return {
       name,
-      extras: { plates },
+      extras: { plates, badges },
       children: [
         { name: 'Body', part: this.b },
         at('Wheel_FL', WHEEL_X, FRONT_Z),

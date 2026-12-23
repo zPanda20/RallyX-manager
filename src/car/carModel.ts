@@ -48,7 +48,9 @@ function fitLiveries(body: THREE.Object3D) {
   body.traverse((o) => {
     const { geometry } = o as THREE.Mesh;
     if (geometry) geometry.setAttribute('liveryPosition', geometry.getAttribute('_livery') ?? geometry.getAttribute('position'));
+    if (geometry) geometry.setAttribute('liveryNormal', geometry.getAttribute('_liverynormal') ?? geometry.getAttribute('normal'));
     geometry?.deleteAttribute('_livery');
+    geometry?.deleteAttribute('_liverynormal');
   });
 }
 

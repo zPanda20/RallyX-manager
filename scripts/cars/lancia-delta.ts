@@ -1,4 +1,4 @@
-import { CarBody, FRONT_Z, REAR_Z, type CabinSpec, type Column } from '../lib/carBody';
+import { CarBody, FRONT_Z, REAR_Z, type CabinSpec, type Shape, type Column } from '../lib/carBody';
 import { mix, type CarNode, type P } from '../lib/carBuilder';
 
 /**
@@ -92,6 +92,8 @@ export function lanciaDelta(): CarNode {
   body.skirts();
   body.cabin(CABIN);
   body.roofScoop(-0.02, 1.4);
+  body.flares([frontArch, rearArch], 'Paint');
+  body.doorLines(0.64, -0.55);
   body.mirrors();
 
   // One wide blade that leaves the roof, kicks up at the end and has a fence at each side.
@@ -124,7 +126,8 @@ export function lanciaDelta(): CarNode {
   b.recess('Paint', 'Trim', 'Dark', [t0[1], t1[1], t1[2], t0[2]], [0.1, 0.45, 0.12, 0.08], [0, 0, 0.06], behind);
   body.pipe(b, 0.13, 0.5, 0.055);
   body.pipe(body.whole, 0, 0.5, 0.048);
-  body.diffuser([0.1, 0.32, 0.54, 0.766]);
+  body.diffuser([0.2, 0.766]);
 
-  return body.build('LanciaDelta', { kind: 'covered' }, body.plates(CABIN));
+  const shape: Shape = { badges: { nose: [0.6, 0.13, 0.13], tail: [0.82, 0.14, 0.14] }, nosePlan: [[0.34, 0], [0.7, 0.03], [0.9, 0.05]], tailPlan: [[0.34, 0], [0.7, 0.04], [0.9, 0.06]], tailSide: [[1.0, -0.025], [0.96, 0.02], [0.66, 0.02], [0.61, -0.02], [0.4, -0.02]], dome: [0.24, 0.31, 0.024] };
+  return body.build('LanciaDelta', { kind: 'covered' }, body.plates(CABIN), shape);
 }

@@ -29,11 +29,13 @@ The digits are found by island bounds, not by triangle index, so the code doesn'
 
 ## Our own car models
 
-`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`: Lancia Delta, Renault 5, Alpine A290, Audi Sport quattro, Ford RS200, Toyota Celica and Subaru Impreza, about 3,000 to 3,500 triangles each. Change the numbers in a car's file and run it again; never edit the .glb.
+`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`: Lancia Delta, Renault 5, Alpine A290, Audi Sport quattro, Ford RS200, Toyota Celica and Subaru Impreza, about 4,100 to 4,900 triangles each. Change the numbers in a car's file and run it again; never edit the .glb.
 
 - `data/cars.json` lists the cars with their make, name and engine sound. `car` in `data/teams.json` says which one a team runs. All cars drive the same.
 - `scripts/lib/carBody.ts` holds what they share (sides, arches, cabin, wings, wheels, flat noses and tails with holes for lights and grilles). `scripts/lib/carBuilder.ts` makes the triangles and writes the file.
 - Every model keeps rally-car-01's size, wheel positions, node names and material names.
+- **Shape:** a body is built straight and then bent (`Shape` in each car file): how far the nose and tail sweep back towards the corners, ledges on the tail, a raised bonnet. `_LIVERYNORMAL` keeps the direction a face had before bending, so a ledge doesn't pick up paint from the top panel.
+- **Badges:** `assets/badges/<make>.png` goes on the nose and tail, at the places in the root node's extras (`badges` in `Shape`). It belongs to the car, not the livery, so it stays right when a team changes car.
 - **Number plates:** the root node's extras say where they sit on the doors and the roof.
 - **Liveries** are drawn for rally-car-01's shape. Each painted corner carries a `_LIVERY` position: the place in the livery it takes its paint from. That lines up sill, windows and roof on cars of other heights (the `heights` list in each car file), slides the logo behind the side windows onto the new pillar (`pillarShift`), and moves the tail logo clear of a light bar (`lift`).
 - See any livery on any car in `livery-preview.html`, with the Car menu or `?livery=<id>&car=<id>`.

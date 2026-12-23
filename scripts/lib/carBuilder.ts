@@ -37,6 +37,10 @@ const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: P, b: P) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const mix = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const unit = (a: P): P => {
+  const l = Math.sqrt(dot(a, a)) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
 const mirror = (p: P): P => [-p[0], p[1], p[2]];
 
 /** Which way a face looks: away from a point, or roughly along a direction. */
@@ -47,6 +51,8 @@ export class PartBuilder {
   readonly tris = new Map<string, number[]>();
   /** The same corners, moved to where in the livery their paint comes from. */
   readonly paint = new Map<string, number[]>();
+  /** Which way each triangle looked before `bend`: that picks its side of the livery. Three numbers per triangle. */
+  readonly looks = new Map<string, number[]>();
   /** Where in the livery a point of this car takes its paint from. */
   fit: (p: P) => P = (p) => p;
 
@@ -67,8 +73,24 @@ export class PartBuilder {
     }
   }
 
+  /** `looks` of a material, worked out from the triangles if nothing was bent yet. */
+  lookOf(mat: string): number[] {
+    const t = this.tris.get(mat) ?? [];
+    const known = this.looks.get(mat) ?? [];
+    const out = [...known];
+    for (let i = known.length * 3; i < t.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map((k): P => [t[i + k], t[i + k + 1], t[i + k + 2]]);
+      out.push(...unit(cross(sub(b, a), sub(c, a))));
+    }
+    return out;
+  }
+
   /** Take in all of another part. */
   add(other: PartBuilder) {
+    for (const mat of other.tris.keys()) {
+      const mine = this.lookOf(mat);
+      this.looks.set(mat, mine.concat(other.lookOf(mat)));
+    }
     for (const [store, from] of [[this.tris, other.tris], [this.paint, other.paint]] as const)
       for (const [mat, t] of from) store.set(mat, (store.get(mat) ?? []).concat(t));
   }
@@ -113,6 +135,72 @@ export class PartBuilder {
     }
     this.face(floor, deep, { dir });
     return deep;
+  }
+
+  /**
+   * Bend the part: cut every triangle near `zone` along the given planes, then move the corners.
+   * The planes are where the bend has its folds, so each piece stays flat. Paint stays where it was.
+   */
+  bend(zone: (p: P) => boolean, planes: { axis: 0 | 1; at: number }[], move: (p: P) => P) {
+    for (const [mat, xyz] of this.tris) {
+      const paint = this.paint.get(mat)!;
+      const looks = this.lookOf(mat);
+      const outP: number[] = [];
+      const outL: number[] = [];
+      const outN: number[] = [];
+      for (let i = 0; i < xyz.length; i += 9) {
+        const corner = (from: number[], k: number): P => [from[i + k], from[i + k + 1], from[i + k + 2]];
+        const [a, b, c] = [0, 3, 6].map((k) => corner(xyz, k));
+        const look = looks.slice(i / 3, i / 3 + 3);
+        type V = [P, P];
+        let pieces: V[][] = [[a, b, c].map((p, k): V => [p, corner(paint, k * 3)])];
+        if (pieces[0].some(([p]) => zone(p)))
+          for (const { axis, at } of planes)
+            pieces = pieces.flatMap((poly) => {
+              const side = poly.map(([p]) => p[axis] - at);
+              if (!side.some((d) => d > 1e-6) || !side.some((d) => d < -1e-6)) return [poly];
+              const [lo, hi]: [V[], V[]] = [[], []];
+              poly.forEach((v, k) => {
+                const n = (k + 1) % poly.length;
+                if (side[k] <= 1e-6) lo.push(v);
+                if (side[k] >= -1e-6) hi.push(v);
+                if (Math.abs(side[k]) <= 1e-6 || Math.abs(side[n]) <= 1e-6 || side[k] * side[n] > 0) return;
+                const t = side[k] / (side[k] - side[n]);
+                const cut: V = [mix(v[0], poly[n][0], t), mix(v[1], poly[n][1], t)];
+                lo.push(cut);
+                hi.push(cut);
+              });
+              return [lo, hi];
+            });
+        for (const poly of pieces)
+          for (let k = 2; k < poly.length; k++) {
+            outN.push(...look);
+            for (const [p, l] of [poly[0], poly[k - 1], poly[k]]) {
+              outP.push(...move(p));
+              outL.push(...l);
+            }
+          }
+      }
+      this.tris.set(mat, outP);
+      this.paint.set(mat, outL);
+      this.looks.set(mat, outN);
+    }
+  }
+
+  /** The furthest z towards `facing` that the part reaches at [x, y]. */
+  reach(x: number, y: number, facing: 1 | -1): number {
+    let far = -Infinity;
+    for (const t of this.tris.values())
+      for (let i = 0; i < t.length; i += 9) {
+        const [ax, ay, bx, by, cx, cy] = [t[i], t[i + 1], t[i + 3], t[i + 4], t[i + 6], t[i + 7]];
+        const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+        if (Math.abs(area) < 1e-10) continue;
+        const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area;
+        const v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
+        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+        far = Math.max(far, facing * (t[i + 2] + u * (t[i + 5] - t[i + 2]) + v * (t[i + 8] - t[i + 2])));
+      }
+    return far * facing;
   }
 
   /** A flat ring or disc (inner 0) around an axis through `c`; `u` and `v` span its plane. */
@@ -178,7 +266,7 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
   const meshes: object[] = [];
   const nodes: object[] = [];
 
-  const push = (data: Float32Array | Uint16Array, target: number) => {
+  const push = (data: Float32Array | Uint16Array | Int8Array, target: number) => {
     const b = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
     const pad = Buffer.alloc((4 - (b.length % 4)) % 4);
     bufferViews.push({ buffer: 0, byteOffset: length, byteLength: b.length, target });
@@ -194,23 +282,27 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
       const pos: number[] = [];
       const nor: number[] = [];
       const liv: number[] = [];
+      const look: number[] = [];
       const paint = part.paint.get(mat)!;
+      const looks = part.lookOf(mat);
       const index: number[] = [];
       for (let i = 0; i < xyz.length; i += 9) {
         const [a, b, c] = [0, 3, 6].map((k): P => [xyz[i + k], xyz[i + k + 1], xyz[i + k + 2]]);
         const n = cross(sub(b, a), sub(c, a));
-        const l = Math.sqrt(dot(n, n));
-        const unit = n.map((v) => +(v / l).toFixed(4));
+        const flat = unit(n).map((v) => +v.toFixed(4));
+        // Signed bytes, padded to four.
+        const from = [...looks.slice(i / 3, i / 3 + 3).map((v) => Math.round(v * 127)), 0];
         for (const [k, p] of [a, b, c].entries()) {
           const q = p.map((v) => +v.toFixed(4));
           const l = paint.slice(i + k * 3, i + k * 3 + 3).map((v) => +v.toFixed(4));
-          const key = `${q}|${unit}|${l}`;
+          const key = `${q}|${flat}|${l}|${from}`;
           let at = seen.get(key);
           if (at === undefined) {
             seen.set(key, (at = pos.length / 3));
             pos.push(...q);
-            nor.push(...unit);
+            nor.push(...flat);
             liv.push(...l);
+            look.push(...from);
           }
           index.push(at);
         }
@@ -224,8 +316,11 @@ export function writeGlb(root: CarNode, generator: string): Buffer {
       accessors.push({ bufferView: push(new Uint16Array(index), 34963), componentType: 5123, count: index.length, type: 'SCALAR' });
       const at = accessors.length;
       const painted = PAINTED.has(mat);
-      if (painted) accessors.push({ bufferView: push(new Float32Array(liv), 34962), componentType: 5126, count, type: 'VEC3' });
-      return { attributes: { POSITION: at - 3, NORMAL: at - 2, ...(painted && { _LIVERY: at }) }, indices: at - 1, material: names.indexOf(mat) };
+      if (painted) {
+        accessors.push({ bufferView: push(new Float32Array(liv), 34962), componentType: 5126, count, type: 'VEC3' });
+        accessors.push({ bufferView: push(new Int8Array(look), 34962), componentType: 5120, normalized: true, count, type: 'VEC4' });
+      }
+      return { attributes: { POSITION: at - 3, NORMAL: at - 2, ...(painted && { _LIVERY: at, _LIVERYNORMAL: at + 1 }) }, indices: at - 1, material: names.indexOf(mat) };
     });
     meshes.push({ name, primitives });
     return meshes.length - 1;

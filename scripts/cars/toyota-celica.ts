@@ -1,4 +1,4 @@
-import { CarBody, FRONT_Z, REAR_Z, rect, type CabinSpec, type Pt } from '../lib/carBody';
+import { CarBody, FRONT_Z, REAR_Z, rect, type CabinSpec, type Shape, type Pt } from '../lib/carBody';
 import type { CarNode, P } from '../lib/carBuilder';
 
 /**
@@ -39,13 +39,14 @@ export function toyotaCelica(): CarNode {
   const front = body.end([[0.77, 0.17, 2.05], [0.78, 0.28, 2.04], [0.77, 0.47, 2.0], [0.73, 0.66, 1.965]], [[0, 3]], 1);
   // The light bar fills the top of the tail, so the livery's tail logo goes below it.
   const tail = body.end([[0.81, 0.32, -1.98], [0.81, 0.42, -1.985], [0.81, 0.6, -1.98], [0.78, 0.97, -1.94]], [[0, 3]], -1, 0.2);
+  const arches = [body.arch(FRONT_Z, 0.4, 0.94), body.arch(REAR_Z, 0.41, 0.955)];
   body.shell({
     front,
     tail,
     noseCorner: [[0.865, 0.17, 1.85], [0.88, 0.28, 1.85], [0.875, 0.48, 1.84], [0.8, 0.7, 1.8], body.inner(1.75)],
     tailCorner: [[0.875, 0.32, -1.84], [0.89, 0.42, -1.84], [0.885, 0.62, -1.84], [0.835, 0.97, -1.82], [0.68, 0.97, -1.78]],
-    frontArch: body.arch(FRONT_Z, 0.4, 0.94),
-    rearArch: body.arch(REAR_Z, 0.41, 0.955),
+    frontArch: arches[0],
+    rearArch: arches[1],
     cowl: [0, 0.882, 0.83],
   });
 
@@ -71,19 +72,22 @@ export function toyotaCelica(): CarNode {
   tail.shape('Taillight', rect(-0.48, 0.812, 0.48, 0.842), 0.004, 0.03);
   tail.shape('Taillight', [[0.48, 0.79], [0.74, 0.785], [0.725, 0.905], [0.5, 0.865], [0.5, 0.842], [0.69, 0.868], [0.7, 0.812], [0.48, 0.812]], 0.006, 0.035);
   tail.pocket([[0.6, 0.38], [0.775, 0.36], [0.775, 0.6], [0.7, 0.52]], 0.04);
-  body.pipe(b, 0.44, 0.4, 0.055, -2.08);
+  // Two pipes, both on the left.
+  for (const x of [0.33, 0.47]) body.pipe(body.whole, x, 0.4, 0.058, -2.08);
 
   body.splitter([[0, 2.12], [0.76, 2.11], [0.91, 1.96], [0.95, 1.74], [0.8, 1.7], [0, 1.7]]);
   b.face('Trim', [[0, 0.14, 2.05], [0.77, 0.14, 2.05], [0.77, 0.18, 2.05], [0, 0.18, 2.05]], { dir: [0, 0, 1] });
   body.skirts(2.0);
   body.cabin(CABIN);
+  body.flares(arches, 'Paint');
+  body.doorLines(0.66, -0.56);
   body.mirrors(-0.02, -0.03);
-  // A tall blade on two stays from the tailgate.
-  body.wing([[-1.72, 1.29, 0.02, 0.78], [-1.84, 1.305, 0.045, 0.78], [-2.08, 1.375, 0.025, 0.78]]);
-  body.fin([[-1.7, 1.33], [-2.1, 1.43], [-2.1, 1.16], [-1.86, 1.14]], 0.78);
-  body.fin([[-1.66, 1.02], [-1.78, 1.28], [-1.94, 1.3], [-1.86, 0.96]], 0.42);
-  body.diffuser([0.14, 0.34, 0.56, 0.766], -2.06);
+  // The GT-Four's hoop: a painted wing that curves down into both corners of the tail.
+  body.hoop([[0, 1.255], [0.5, 1.245], [0.68, 1.19], [0.76, 1.08], [0.775, 0.96]], -1.72, -2.0);
+  body.diffuser([0.0, 0.3, 0.56], -2.03, 0.58, 0.3);
+  body.valance(0.58, 'Paint', -1.93);
   front.finish();
   tail.finish();
-  return body.build('ToyotaCelica', { kind: 'spokes', count: 6, width: 0.024, mat: 'Rim' }, body.plates(CABIN, -0.76));
+  const shape: Shape = { badges: { nose: [0.575, 0.15, 0.102], tail: [0.895, 0.15, 0.102] }, nosePlan: [[0.2, 0], [0.45, 0.045], [0.8, 0.17]], tailPlan: [[0.25, 0], [0.5, 0.03], [0.8, 0.13]], tailSide: [[0.97, -0.05], [0.93, -0.04], [0.9, 0.035], [0.76, 0.035], [0.67, -0.02], [0.4, 0.015]], dome: [0.24, 0.33, 0.022] };
+  return body.build('ToyotaCelica', { kind: 'spokes', count: 6, width: 0.024, mat: 'Rim' }, body.plates(CABIN, -0.76), shape);
 }

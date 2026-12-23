@@ -1,5 +1,6 @@
 /** new-season.html: pick a team and start. */
 import './series.css';
+import { badgeUrl } from '../../car/carModels';
 import { carLabel, carOf } from '../../sim/cars';
 import { DRIVERS, TEAMS } from '../../sim/field';
 import type { TeamDef } from '../../sim/types';
@@ -32,7 +33,7 @@ function pick(t: TeamDef, driver = 0) {
   const free = listSlots().find((s) => s.status === 'empty');
   detail.replaceChildren(
     h('h2', { class: 'team-name' }, logo(t, 72), t.name),
-    h('p', { class: 'team-car' }, `Runs the ${carLabel(carOf(t))}`),
+    h('p', { class: 'team-car' }, h('img', { src: badgeUrl(carOf(t).id) ?? '', alt: '' }), `Runs the ${carLabel(carOf(t))}`),
     h('div', { class: 'driver-tabs' }, driversOf(t).map((d, i) =>
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
     h('p', { class: 'nationality' }, driversOf(t)[shownDriver].nationality),

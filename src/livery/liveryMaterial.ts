@@ -5,7 +5,8 @@ import { PANELS, PX_PER_M, TEMPLATE_HEIGHT, TEMPLATE_WIDTH } from './layout';
  * Livery projection: an onBeforeCompile patch on MeshStandardMaterial that
  * paints the livery image onto the car using object-space position (fitted to the
  * car model at load time, see fitLiveries in src/car/carModel.ts), picking a
- * template panel per face by its normal (left +X, right -X, top +Y, front +Z,
+ * template panel per face by its normal, or for our own models the normal it had
+ * before the body was bent into shape (left +X, right -X, top +Y, front +Z,
  * rear -Z). No UVs needed.
  *
  * The livery image's alpha shows through to the material colour, which is the
@@ -93,16 +94,16 @@ export function createLiveryMaterial(
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 liveryPosition;\nvarying vec3 vLiveryPos;\nvarying vec3 vLiveryNormal;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 liveryPosition;\nattribute vec3 liveryNormal;\nvarying vec3 vLiveryPos;\nvarying vec3 vLiveryNormal;')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvLiveryPos = liveryPosition;\nvLiveryNormal = normal;',
+        '#include <begin_vertex>\nvLiveryPos = liveryPosition;\nvLiveryNormal = liveryNormal;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_PARS}`)
       .replace('#include <map_fragment>', FRAGMENT_MAIN);
   };
-  mat.customProgramCacheKey = () => 'livery-projection-v1';
+  mat.customProgramCacheKey = () => 'livery-projection-v2';
   return mat;
 }
 
