@@ -3084,6 +3084,147 @@
       }
     },
     {
+      "id": "catalunya-racing-1",
+      "image": "catalunya-racing-1.png",
+      "team": "catalunya-racing",
+      "paint": "#14227A",
+      "paint2": "#5C646D",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#D3202E"
+      }
+    },
+    {
+      "id": "catalunya-racing-2",
+      "image": "catalunya-racing-2.png",
+      "team": "catalunya-racing",
+      "driver": "catalunya-racing-driver-2",
+      "paint": "#14227A",
+      "paint2": "#5C646D",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#14227A"
+      }
+    },
+    {
+      "id": "catalunya-racing-3",
+      "image": "catalunya-racing-3.png",
+      "team": "catalunya-racing",
+      "driver": "catalunya-racing-driver-3",
+      "paint": "#FFD21F",
+      "paint2": "#14227A",
+      "number": {
+        "plate": "#14227A",
+        "color": "#FFD21F"
+      }
+    },
+    {
+      "id": "catalunya-racing-4",
+      "image": "catalunya-racing-4.png",
+      "team": "catalunya-racing",
+      "driver": "catalunya-racing-driver-4",
+      "paint": "#D3202E",
+      "paint2": "#14227A",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#14227A"
+      }
+    },
+    {
+      "id": "oakspeed-1",
+      "image": "oakspeed-1.png",
+      "team": "oakspeed",
+      "paint": "#4A3630",
+      "paint2": "#F2B744",
+      "number": {
+        "plate": "#F2B744",
+        "color": "#4A3630"
+      }
+    },
+    {
+      "id": "oakspeed-2",
+      "image": "oakspeed-2.png",
+      "team": "oakspeed",
+      "driver": "oakspeed-driver-2",
+      "paint": "#F2B744",
+      "paint2": "#4A3630",
+      "number": {
+        "plate": "#4A3630",
+        "color": "#F2B744"
+      }
+    },
+    {
+      "id": "oakspeed-3",
+      "image": "oakspeed-3.png",
+      "team": "oakspeed",
+      "driver": "oakspeed-driver-3",
+      "paint": "#F4E8CF",
+      "paint2": "#F2B744",
+      "number": {
+        "plate": "#F2B744",
+        "color": "#4A3630"
+      }
+    },
+    {
+      "id": "oakspeed-4",
+      "image": "oakspeed-4.png",
+      "team": "oakspeed",
+      "driver": "oakspeed-driver-4",
+      "paint": "#A06A3C",
+      "paint2": "#2F1C14",
+      "number": {
+        "plate": "#2F1C14",
+        "color": "#F4E8CF"
+      }
+    },
+    {
+      "id": "silver-bullet-1",
+      "image": "silver-bullet-1.png",
+      "team": "silver-bullet",
+      "paint": "#A3ACB2",
+      "paint2": "#D0202E",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#D0202E"
+      }
+    },
+    {
+      "id": "silver-bullet-2",
+      "image": "silver-bullet-2.png",
+      "team": "silver-bullet",
+      "driver": "silver-bullet-driver-2",
+      "paint": "#A3ACB2",
+      "paint2": "#1B4FA0",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#1B4FA0"
+      }
+    },
+    {
+      "id": "silver-bullet-3",
+      "image": "silver-bullet-3.png",
+      "team": "silver-bullet",
+      "driver": "silver-bullet-driver-3",
+      "paint": "#A3ACB2",
+      "paint2": "#121316",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#121316"
+      }
+    },
+    {
+      "id": "silver-bullet-4",
+      "image": "silver-bullet-4.png",
+      "team": "silver-bullet",
+      "driver": "silver-bullet-driver-4",
+      "paint": "#A3ACB2",
+      "paint2": "#D9A21B",
+      "number": {
+        "plate": "#D9A21B",
+        "color": "#121316"
+      }
+    },
+    {
       "id": "kyalami-racing-1",
       "image": "kyalami-racing-1.png",
       "team": "kyalami-racing",
