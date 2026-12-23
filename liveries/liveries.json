@@ -3035,6 +3035,53 @@
         "plate": "#14161A",
         "color": "#FFFFFF"
       }
+    },
+    {
+      "id": "kodak-1",
+      "image": "kodak-1.png",
+      "team": "kodak",
+      "paint": "#FFC20E",
+      "paint2": "#17181B",
+      "number": {
+        "plate": "#17181B",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "kodak-2",
+      "image": "kodak-2.png",
+      "team": "kodak",
+      "driver": "kodak-driver-2",
+      "paint": "#E1141D",
+      "paint2": "#17181B",
+      "number": {
+        "plate": "#FFC20E",
+        "color": "#17181B"
+      }
+    },
+    {
+      "id": "kodak-3",
+      "image": "kodak-3.png",
+      "team": "kodak",
+      "driver": "kodak-driver-3",
+      "paint": "#17181B",
+      "paint2": "#FFC20E",
+      "number": {
+        "plate": "#E1141D",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "kodak-4",
+      "image": "kodak-4.png",
+      "team": "kodak",
+      "driver": "kodak-driver-4",
+      "paint": "#C3C8CD",
+      "paint2": "#E1141D",
+      "number": {
+        "plate": "#17181B",
+        "color": "#FFC20E"
+      }
     }
   ]
 }
