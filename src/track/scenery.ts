@@ -473,7 +473,7 @@ export const THEMES: Record<string, Theme> = {
     paddock: '#95908a',
     trees: ['#2f6b2c', '#3c7d33', '#28592a', '#4f8f3a', '#23502a'],
     roundTrees: 1,
-    treeDensity: 5,
+    treeDensity: 3.6,
     scrub: ['#3f7a2f', '#4f8a35', '#326528', '#6a9a3e'],
     farHills: ['#15151f', '#1a1926', '#12121b'],
     hills: 0.35,

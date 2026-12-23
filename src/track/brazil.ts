@@ -207,6 +207,8 @@ function stoneBridge(s: Site, points: P[], width: number, ctx: LandmarkContext, 
     for (let i = 0; i < n; i++) {
       const y = [i, i + 1].map((k) => ctx.groundAt(...points[k]));
       const [a, b] = [side(i, (e * width) / 2, y[0]), side(i + 1, (e * width) / 2, y[1])];
+      // The joker leaves and rejoins at the two ends: no wall across it.
+      if ([a, b].some((p) => ctx.drivableDist(p[0], p[2]) < 1.6)) continue;
       const stone = new THREE.Color('#bfae90').offsetHSL(0, 0, (hash2(i, e + 70) - 0.5) * 0.06);
       fb.wall(a[0], a[2], a[1], b[0], b[2], b[1], 1.05, 0.7, stone, '#e6dac2', 3.4);
       if (i % 4 === 0) {

@@ -44,8 +44,9 @@ const CAMBER = 0.13;
 /** Share of the usual grip left in the off-camber turns. */
 const CAMBER_GRIP = 0.85;
 // The joker swings out behind the falls.
-const JOKER_OUT = at(110, 129);
-const JOKER_IN = at(14, 118);
+/** Where it leaves and rejoins the lap, on the drawing. */
+const JOKER_AT: P[] = [[110, 129], [14, 118]];
+const [JOKER_OUT, JOKER_IN] = JOKER_AT.map((p) => at(...p));
 const JOKER = corners([[92, 80, 26], [38, 74, 26]]);
 // The avenue, extended behind turn 11: only the grid uses it. It ends 8 m before the line.
 const START = [at(-48, 334.4), at(157, 322.5)];
@@ -278,7 +279,7 @@ const every = (path: TrackPath, from: number, to: number, step: number, lats: nu
 /** The colours of the flag, and carnival colours for the tyres. */
 const FLAG = { colours: ['#129a4a', '#f3f0e8', '#f9cf1d', '#f3f0e8', '#1c55b8', '#f3f0e8'] };
 const TYRES = { colours: ['#129a4a', '#f9cf1d', '#1c55b8'], block: 4 };
-const bridge = { from: sMain(104, 129.5), to: sMain(27, 120) };
+const bridge = { from: sMain(91, 127.5), to: sMain(27, 120) };
 const masts: P[] = [
   ...every(mainPath, 20, 200, 60, [31, -31]).map(([x, z]): P => [x, z]),
   on(mainPath, T.t1 + 4, 26), on(mainPath, T.t3 - 4, 24), on(mainPath, T.t4 - 40, 24), on(mainPath, T.t4 + 22, 24), on(mainPath, T.t5 + 4, 24),
@@ -360,7 +361,13 @@ const track: TrackDef = {
   startLine: { path: 'main', s: 0 },
   grid: { path: 'start', frontRowGap: 152, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'left', slots: 15 },
   jumps: jumps.map((j, i) => ({ path: 'main', s: j.s, note: `Jump ${i + 1} of 2, down the hill from the town` })),
-  cameras: [],
+  // At the joker: across the pool towards the water, behind the water, and the two places where the roads part and meet.
+  cameras: [
+    { kind: 'joker', path: 'joker', s: 78, lateral: -26, height: 7, aim: 60 },
+    { kind: 'joker', path: 'joker', s: 112, lateral: 8.5, height: 2.4, aim: 70 },
+    { kind: 'joker', path: 'main', s: sMain(...JOKER_AT[0]) - 14, lateral: -12.5, height: 3.4, aim: sMain(...JOKER_AT[0]) + 12 },
+    { kind: 'joker', path: 'main', s: sMain(...JOKER_AT[1]) + 25, lateral: 13, height: 3.4, aim: sMain(...JOKER_AT[1]) },
+  ],
   scenery,
 };
 writeFileSync(OUT, JSON.stringify(track, null, 1).replace(/\[\n\s+(-?[\d.]+),\n\s+(-?[\d.]+)\n\s+\]/g, '[$1, $2]') + '\n');
