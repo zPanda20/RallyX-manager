@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { audiQuattro } from './cars/audi-quattro';
 import { citroenVisa } from './cars/citroen-visa';
+import { dacia1300 } from './cars/dacia-1300';
 import { fordRs200 } from './cars/ford-rs200';
 import { hyundaiPony } from './cars/hyundai-pony';
 import { lanciaDelta } from './cars/lancia-delta';
@@ -26,6 +27,7 @@ const CARS: Record<string, () => CarNode> = {
   'peugeot-205': peugeot205,
   'hyundai-pony': hyundaiPony,
   'citroen-visa': citroenVisa,
+  'dacia-1300': dacia1300,
 };
 
 for (const [id, make] of Object.entries(CARS)) {

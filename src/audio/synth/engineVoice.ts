@@ -77,6 +77,8 @@ export const ENGINES: EngineKind[] = [
   { name: 'bang-bang-four', fires: [0, 0.235, 0.5, 0.735], amps: [1.2, 0.95, 0.6, 0.85], pipe: 8, manifold: 2.9, body: 375, rasp: 1060, lag: 0.6, revs: 0.95, pops: 0.42 },
   // A turbo four with one good and one rough pair of cylinders: a low, coarse snarl with a loud gulp of air.
   { name: 'gritty-four', fires: [0, 0.225, 0.5, 0.725], amps: [1.25, 0.8, 0.5, 1.05], pipe: 8.9, manifold: 1.6, body: 300, rasp: 1650, lag: 1.3, revs: 0.88, intake: 1.8, bright: 350, pops: 0.06, pulse: 2.9 },
+  // The simplest engine of all: an old pushrod four with no turbo and a long pipe. Low, lumpy and honest.
+  { name: 'rough-four', fires: [0, 0.26, 0.5, 0.74], amps: [1.3, 0.62, 1.05, 0.9], pipe: 10.4, manifold: 3.4, body: 255, rasp: 830, turbo: 0, revs: 0.82, intake: 1.4, pops: 0.15, shut: 0.55, pulse: 3.2 },
   // Big V8. The two banks take turns unevenly (left right left left right left right right), and one
   // pipe is nearer: that is the burble. The real recording plays on top (recorded.ts). No turbo.
   {

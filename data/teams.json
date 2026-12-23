@@ -25,7 +25,7 @@
     { "id": "sakura-works-racing", "name": "Sakura Works Racing", "short": "SKR", "car": "toyota-celica", "colours": ["#F8F2EE", "#F4AFCB"] },
     { "id": "jadewing-racing", "name": "Jadewing Racing", "short": "JDW", "car": "wuling", "colours": ["#086652", "#C4F5DE"] },
     { "id": "overvolt-motorsport", "name": "Overvolt Motorsport", "short": "OVT", "car": "hyundai-pony", "colours": ["#FF841A", "#202329"] },
-    { "id": "phantom-circuit-racing", "name": "Phantom Circuit Racing", "short": "PHC", "car": "subaru-impreza", "colours": ["#211435", "#BB9CEB"] },
+    { "id": "phantom-circuit-racing", "name": "Phantom Circuit Racing", "short": "PHC", "car": "dacia-1300", "colours": ["#211435", "#BB9CEB"] },
     { "id": "imperial-racing", "name": "Imperial Racing", "short": "IMP", "car": "citroen-visa", "colours": ["#641B35", "#161416"] },
     { "id": "outlaw-performance", "name": "Outlaw Performance", "short": "OUT", "car": "ford-rs200", "colours": ["#181717", "#F0E6CB"] },
     { "id": "monster-energy", "name": "Monster Energy", "short": "MNE", "car": "ford-rs200", "colours": ["#A6CC14", "#0B0C0B"] },
@@ -33,7 +33,7 @@
     { "id": "north-face", "name": "The North Face", "short": "TNF", "car": "toyota-celica", "colours": ["#FECB00", "#121210"] },
     { "id": "backpocket", "name": "BackPocket", "short": "BPK", "car": "renault-5", "colours": ["#FF1F78", "#3FE0CF"] },
     { "id": "jf-design", "name": "JF Design", "short": "JFD", "car": "subaru-impreza", "colours": ["#6A28E8", "#22D65A"] },
-    { "id": "muc-off", "name": "Muc-Off", "short": "MUC", "car": "toyota-celica", "colours": ["#F0149A", "#F7F7F7"] },
+    { "id": "muc-off", "name": "Muc-Off", "short": "MUC", "car": "dacia-1300", "colours": ["#F0149A", "#F7F7F7"] },
     { "id": "red-bull", "name": "Red Bull", "short": "RBL", "car": "audi-quattro", "colours": ["#14246E", "#DB0A40"] }
   ],
   "drivers": [

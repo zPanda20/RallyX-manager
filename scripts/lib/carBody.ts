@@ -66,7 +66,7 @@ export interface CabinSpec {
   crown?: number;
 }
 
-export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; /** How much wider a spoke is at the rim than at the hub. */ flare?: number; mat: string };
+export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; /** How much wider a spoke is at the rim than at the hub. */ flare?: number; /** How far the rim reaches (metres); bigger leaves less tyre. */ size?: number; /** A red ring on the tyre. */ stripe?: boolean; mat: string };
 
 /**
  * How the straight-built body is shaped at the end. Points are [distance from the middle, metres]
@@ -643,13 +643,15 @@ function makeWheel(style: WheelStyle): PartBuilder {
   const outside: P = [1, 0, 0];
   const circle = (x: number, r: number, k: number): P => [x, r * Math.cos((2 * Math.PI * k) / n), r * Math.sin((2 * Math.PI * k) / n)];
   const tyre: [number, number, string][] = [[-0.13, 0.22, 'Tyre'], [-0.14, R - 0.03, 'Tyre'], [-0.115, R, 'Tyre'], [0.115, R, 'Tyre']];
+  const size = (style.kind === 'spokes' && style.size) || 0.25;
+  const stripe: typeof tyre = style.kind === 'spokes' && style.stripe ? [[0.1385, R - 0.042, 'Accent'], [0.1365, R - 0.053, 'Tyre']] : [];
   /** Rings from the inside of the tyre round the tread to the hub: [x, radius, material up to the next]. */
   const profile: [number, number, string][] =
     style.kind === 'covered'
       ? // A white tyre ring round a dark disc.
         [...tyre, [0.14, R - 0.03, 'Rim'], [0.143, R - 0.055, 'Tyre'], [0.135, 0.262, 'Rim'], [0.128, 0.246, 'Trim'], [0.142, 0.1, 'Trim'], [0.142, 0.055, 'Trim']]
       : // An open rim: the lip, its barrel and a dark back.
-        [...tyre, [0.14, R - 0.035, 'Tyre'], [0.132, 0.25, style.mat], [0.126, 0.228, style.mat], [0.03, 0.215, 'Trim'], [0.03, 0.03, 'Trim']];
+        [...tyre, [0.14, R - 0.035, 'Tyre'], ...stripe, [0.132, size, style.mat], [0.126, size - 0.022, style.mat], [0.03, size - 0.035, 'Trim'], [0.03, 0.03, 'Trim']];
   for (let i = 1; i < profile.length; i++) {
     const [x0, r0, mat] = profile[i - 1];
     const [x1, r1] = profile[i];
@@ -675,7 +677,7 @@ function makeWheel(style: WheelStyle): PartBuilder {
     p.ring(style.mat, [0.118, 0, 0], y, z, 0, 0.065, 8, outside, [-0.03, 0, 0]);
     p.ring('Trim', [0.124, 0, 0], y, z, 0, 0.026, 6, outside);
     for (let k = 0; k < style.count; k++)
-      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, 0.234, style.width, style.width * (style.flare ?? 0.8), (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
+      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, size - 0.016, style.width, style.width * (style.flare ?? 0.8), (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
   }
   return p;
 }
