@@ -64,7 +64,8 @@
     { "id": "kodak", "name": "Kodak Racing", "short": "KOD", "car": "mitsubishi-lancer", "colours": ["#FFC20E", "#E1141D"] },
     { "id": "catalunya-racing", "name": "Catalunya Racing", "short": "CAT", "car": "cupra-ibiza", "colours": ["#14227A", "#FFD21F"] },
     { "id": "oakspeed", "name": "Oakspeed", "short": "OAK", "car": "mazda-3", "colours": ["#4A3630", "#F2B744"] },
-    { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "ford-rs200", "colours": ["#B4BCC1", "#D0202E"] }
+    { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "ford-rs200", "colours": ["#B4BCC1", "#D0202E"] },
+    { "id": "kyalami-racing", "name": "Kyalami Racing", "short": "KYA", "car": "wuling", "colours": ["#1FA893", "#F2402B"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -578,6 +579,14 @@
     { "id": "silver-bullet-driver-3", "team": "silver-bullet", "name": "Wyatt Lindeman", "nationality": "United States", "code": "LDM", "number": "0241",
       "ratings": { "pace": 82, "racecraft": 77, "aggression": 83, "consistency": 78, "starts": 91, "gravel": 80, "tarmac": 85, "jumps": 86 } },
     { "id": "silver-bullet-driver-4", "team": "silver-bullet", "name": "Noor van Daalen", "nationality": "Netherlands", "code": "DAA", "number": "0341",
-      "ratings": { "pace": 83, "racecraft": 85, "aggression": 65, "consistency": 88, "starts": 79, "gravel": 82, "tarmac": 86, "jumps": 77 } }
+      "ratings": { "pace": 83, "racecraft": 85, "aggression": 65, "consistency": 88, "starts": 79, "gravel": 82, "tarmac": 86, "jumps": 77 } },
+    { "id": "kyalami-racing-driver-1", "team": "kyalami-racing", "name": "Bongani Mkhize-Dube", "nationality": "South Africa", "code": "MKZ", "number": "0027",
+      "ratings": { "pace": 86, "racecraft": 83, "aggression": 78, "consistency": 80, "starts": 84, "gravel": 88, "tarmac": 81, "jumps": 85 } },
+    { "id": "kyalami-racing-driver-2", "team": "kyalami-racing", "name": "Annelie Vosloo", "nationality": "South Africa", "code": "VOS", "number": "0061",
+      "ratings": { "pace": 84, "racecraft": 86, "aggression": 70, "consistency": 87, "starts": 79, "gravel": 83, "tarmac": 86, "jumps": 80 } },
+    { "id": "kyalami-racing-driver-3", "team": "kyalami-racing", "name": "Kudzai Chikomba", "nationality": "Zimbabwe", "code": "CHK", "number": "0093",
+      "ratings": { "pace": 82, "racecraft": 79, "aggression": 86, "consistency": 73, "starts": 90, "gravel": 85, "tarmac": 78, "jumps": 89 } },
+    { "id": "kyalami-racing-driver-4", "team": "kyalami-racing", "name": "Lorato Mfetane", "nationality": "Botswana", "code": "MFE", "number": "0011",
+      "ratings": { "pace": 81, "racecraft": 81, "aggression": 74, "consistency": 82, "starts": 83, "gravel": 91, "tarmac": 75, "jumps": 87 } }
   ]
 }
