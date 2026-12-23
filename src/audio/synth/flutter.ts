@@ -56,6 +56,8 @@ export const TURBOS: Record<string, TurboSound> = {
   // Two of them, one answering the other: a full one in front, a duller one behind.
   'twin-fours': { air: 1.1, hiss: 0.6, breath: 0 },
   'twin-fours-back': { air: 0.9, hiss: 0.2, breath: 1.2 },
+  // Hardly a breath: the bangs do the talking.
+  'anti-lag-four': { air: 0.35, hiss: 0.5, breath: 0 },
   // A dull, heavy push with a short breath.
   'gritty-four': { air: 1.2, hiss: 0.25, breath: 1.2 },
 };

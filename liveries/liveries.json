@@ -2853,6 +2853,53 @@
         "plate": "#D62027",
         "color": "#FFFFFF"
       }
+    },
+    {
+      "id": "ralliart-1",
+      "image": "ralliart-1.png",
+      "team": "ralliart",
+      "paint": "#D9101E",
+      "paint2": "#D9101E",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#101114"
+      }
+    },
+    {
+      "id": "ralliart-2",
+      "image": "ralliart-2.png",
+      "team": "ralliart",
+      "driver": "ralliart-driver-2",
+      "paint": "#D9101E",
+      "paint2": "#F6F6F4",
+      "number": {
+        "plate": "#101114",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "ralliart-3",
+      "image": "ralliart-3.png",
+      "team": "ralliart",
+      "driver": "ralliart-driver-3",
+      "paint": "#F6F6F4",
+      "paint2": "#D9101E",
+      "number": {
+        "plate": "#F6F6F4",
+        "color": "#101114"
+      }
+    },
+    {
+      "id": "ralliart-4",
+      "image": "ralliart-4.png",
+      "team": "ralliart",
+      "driver": "ralliart-driver-4",
+      "paint": "#D9101E",
+      "paint2": "#F6F6F4",
+      "number": {
+        "plate": "#101114",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }

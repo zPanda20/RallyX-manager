@@ -37,6 +37,17 @@ interface EngineKind {
   pops?: number;
   /** How big those pops are: 1 is a bang, less is a crackle. */
   popForce?: number;
+  /** Real anti-lag: off the throttle it fires volleys of separate, heavy bangs, and the turbo keeps spinning. */
+  volley?: {
+    /** Bangs in a volley: at least, at most. */
+    hits: [number, number];
+    /** Seconds between two bangs, and between two volleys. */
+    gap: number;
+    rest: number;
+    /** How hard they are, and how long each lasts (ms). */
+    force: number;
+    long: number;
+  };
   /** A deep ring for a big engine (Hz), and how strong it is. */
   boom?: [freq: number, amp: number];
   /** How strong it stays with the throttle shut (0..1). */
@@ -141,6 +152,25 @@ export const ENGINES: EngineKind[] = [
   { name: 'electric', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: true },
   // A bigger, calmer motor: lower and rounder, with hardly any of the metro-train steps.
   { name: 'electric-low', fires: [0], amps: [0], pipe: 6, manifold: 2, body: 400, rasp: 1000, turbo: 0, electric: { gear: 0.56, tones: [[2, 0.85, 0.42], [4, 0.36, 0.2], [6, 0.1, 0.22], [8.06, 0.12, 0.06], [13.2, 0.05, 0.04]], steps: 0.3, rough: 0.55, top: 1300 } },
+  // A rally turbo four with anti-lag: a tight, hard bark that pulls early, then volleys of gunshots on every lift.
+  {
+    name: 'anti-lag-four',
+    fires: [0, 0.25, 0.5, 0.75],
+    amps: [1.22, 0.8, 1.12, 0.7],
+    pipe: 7.1,
+    manifold: 1.6,
+    body: 510,
+    rasp: 1320,
+    turbo: 1.3,
+    lag: 0.4,
+    revs: 1.04,
+    intake: 1.5,
+    bright: 300,
+    pops: 0.02,
+    volley: { hits: [3, 6], gap: 0.075, rest: 0.24, force: 2.6, long: 21 },
+    boom: [132, 0.7],
+    shut: 0.3,
+  },
 ];
 
 /** The place of an engine in ENGINES. */
@@ -215,6 +245,9 @@ export class EngineVoice {
   /** Seconds left of the ignition cut of an upshift. */
   private cut = 0;
   private bangNext = false;
+  /** Bangs left in this volley, and seconds until the next one. */
+  private volleyLeft = 0;
+  private volleyIn = 0;
   private dc = 0;
 
   /** 0 on the mild cams, 1 on the wild ones. */
@@ -229,6 +262,10 @@ export class EngineVoice {
   private readonly chestF: Svf;
   private readonly boomF: Svf;
   private readonly toneF: Svf;
+  /** The gunshot of a volley: its loudness now, and the flame's low thump. */
+  private shot = 0;
+  private readonly shotK: number;
+  private readonly shotF: Svf;
 
   /** @param tune small pitch difference between cars, around 1 */
   constructor(
@@ -254,6 +291,8 @@ export class EngineVoice {
     this.chestF = new Svf(sr, 165, 0.8);
     this.boomF = new Svf(sr, (this.kind.boom?.[0] ?? 165) * tune, 1.1);
     this.toneF = new Svf(sr, 2600, 0.6);
+    this.shotK = decay((this.kind.volley?.long ?? 20) / 1000, sr);
+    this.shotF = new Svf(sr, 430, 0.9);
     this.shutF = new Svf(sr, 520, 0.7);
     this.madeF = new Svf(sr, 280, 0.7);
     this.nowK = 1 / (0.009 * sr);
@@ -263,6 +302,14 @@ export class EngineVoice {
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
     if (this.next < 0) this.next = 0;
+  }
+
+  /** One shot of a volley: how hard it is. Sets the time of the next one. */
+  private fireVolley({ hits: [least, most], gap, rest, force }: NonNullable<EngineKind['volley']>): number {
+    if (this.volleyLeft <= 0) this.volleyLeft = least + Math.floor(this.noise.unit() * (most - least + 1));
+    this.volleyLeft--;
+    this.volleyIn = (this.volleyLeft > 0 ? gap : rest) * this.noise.range(0.75, 1.35);
+    return force * this.noise.range(0.65, 1.1);
   }
 
   /** Up or down a gear: the ignition cuts for a moment, then the fuel left in the pipe goes off. */
@@ -331,7 +378,7 @@ export class EngineVoice {
     this.load += (to.load - this.load) * (1 - Math.exp(-dt / (kind.pedal ?? 0.03)));
     this.flutter.tick(dt, pitch);
     if (to.load < 0.25 && this.load > 0.25 && this.spool * (kind.turbo ?? 1) > 0.5) this.flutter.lift(this.spool);
-    this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (kind.lag ?? 1) : 0.5)));
+    this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (kind.lag ?? 1) : kind.volley ? 2.5 : 0.5)));
 
     const running = to.ignition > 0.5;
     if (kind.cams) {
@@ -341,6 +388,12 @@ export class EngineVoice {
     const { cam } = this;
     const off = this.load < 0.2 && this.rpm > 3800;
     const pops = kind.pops ?? 0.1;
+    if (off) this.volleyIn -= dt;
+    else {
+      // The first bang comes right after the lift.
+      this.volleyLeft = 0;
+      this.volleyIn = 0.05;
+    }
     const drive = 1.3 + 2.4 * this.load;
     const shut = kind.shut ?? 0.42;
     const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1) * (kind.cams ? 0.78 + 0.34 * cam : 1);
@@ -393,10 +446,12 @@ export class EngineVoice {
             this.firing = 1;
             let a = kind.amps[cyl] * (shut + (1 - shut) * load) * (1 + 0.07 * noise.next());
             if (off && noise.unit() < pops) this.bangNext = true;
-            if (this.bangNext) {
+            const shot = kind.volley && off && this.volleyIn <= 0 ? this.fireVolley(kind.volley) : 0;
+            if (this.bangNext || shot) {
               // ...and goes off with a bang.
               this.bangNext = false;
-              const force = (0.35 + 0.65 * noise.unit() ** 1.5) * (kind.popForce ?? 1);
+              const force = shot || (0.35 + 0.65 * noise.unit() ** 1.5) * (kind.popForce ?? 1);
+              this.shot += shot;
               this.bang += force;
               this.crack += force;
               a *= 1.5;
@@ -439,6 +494,13 @@ export class EngineVoice {
       this.toneF.run(soft(thick * drive) * level + soft(this.crack * w * 2.4) * 0.5);
       let y = this.toneF.low;
       if (this.revTape) y = this.tape(y, step, load, running ? this.firing : 0);
+
+      if (this.shot > 0.001) {
+        // Out in the open, not down the pipe: a low thump of burning fuel with a hard edge on it.
+        this.shot *= this.shotK;
+        this.shotF.run(w * this.shot);
+        y += soft(this.shotF.low * 5 + this.shotF.band * 1.5 + w * this.shot * this.shot * 0.22) * 0.62;
+      }
 
       // Air going in, the turbo and the gears.
       this.intakeF.run(w * this.slow);
