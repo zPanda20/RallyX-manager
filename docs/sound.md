@@ -25,6 +25,7 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Ford | Big turbo four: deep, slow to spool |
   | Toyota | High-revving four with no turbo and loud open throttles |
   | Renault, Alpine | Small raspy turbo four that pops off the throttle |
+  | Citroën | Turbo four with a rough pair of cylinders: a low, coarse snarl and a loud gulp of air |
   | Peugeot | Turbo four that bangs away off the throttle |
   | MG, Wuling | The big V8, no turbo |
 

@@ -66,7 +66,7 @@ export interface CabinSpec {
   crown?: number;
 }
 
-export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; mat: string };
+export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; /** How much wider a spoke is at the rim than at the hub. */ flare?: number; mat: string };
 
 /**
  * How the straight-built body is shaped at the end. Points are [distance from the middle, metres]
@@ -674,7 +674,7 @@ function makeWheel(style: WheelStyle): PartBuilder {
     p.ring(style.mat, [0.118, 0, 0], y, z, 0, 0.065, 8, outside, [-0.03, 0, 0]);
     p.ring('Trim', [0.124, 0, 0], y, z, 0, 0.026, 6, outside);
     for (let k = 0; k < style.count; k++)
-      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, 0.234, style.width, style.width * 0.8, (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
+      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, 0.234, style.width, style.width * (style.flare ?? 0.8), (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
   }
   return p;
 }

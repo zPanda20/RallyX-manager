@@ -29,7 +29,7 @@ The digits are found by island bounds, not by triangle index, so the code doesn'
 
 ## Our own car models
 
-`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`: Lancia Delta, Renault 5, Alpine A290, Audi Sport quattro, Ford RS200, Toyota Celica, Subaru Impreza, MG Metro, Wuling, Peugeot 205 and Hyundai Pony, about 4,100 to 6,300 triangles each. Change the numbers in a car's file and run it again; never edit the .glb.
+`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`: Lancia Delta, Renault 5, Alpine A290, Audi Sport quattro, Ford RS200, Toyota Celica, Subaru Impreza, MG Metro, Wuling, Peugeot 205, Hyundai Pony and Citroën Visa, about 4,100 to 7,100 triangles each. Change the numbers in a car's file and run it again; never edit the .glb.
 
 - `data/cars.json` lists the cars with their make, name and engine sound. `car` in `data/teams.json` says which one a team runs. All cars drive the same.
 - `scripts/lib/carBody.ts` holds what they share (sides, arches, cabin, wings, wheels, flat noses and tails with holes for lights and grilles). `scripts/lib/carBuilder.ts` makes the triangles and writes the file.
