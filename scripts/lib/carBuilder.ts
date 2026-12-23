@@ -227,7 +227,20 @@ export class PartBuilder {
     if (THREE.ShapeUtils.isClockWise(c)) c.reverse();
     for (const l of h) if (!THREE.ShapeUtils.isClockWise(l)) l.reverse();
     const all = [c, ...h].flat();
-    for (const t of THREE.ShapeUtils.triangulateShape(c, h)) {
+    // Holes that line up with each other can get filled in without a word. Turning the shape a little
+    // before cutting it up solves that; a hole that really touches another, or the edge, gets a warning.
+    const area = (l: THREE.Vector2[]) => Math.abs(THREE.ShapeUtils.area(l));
+    const want = h.reduce((sum, l) => sum - area(l), area(c));
+    const cut = (turn: number) => {
+      const o = new THREE.Vector2();
+      const turned = (l: THREE.Vector2[]) => l.map((p) => p.clone().rotateAround(o, turn));
+      return THREE.ShapeUtils.triangulateShape(turned(c), h.map(turned));
+    };
+    const whole = (f: number[][]) => Math.abs(f.reduce((sum, t) => sum + area(t.map((k) => all[k])), 0) - want) < 1e-4;
+    const clean = [0, 0.13, 0.71, 1.3, 2.2, 3.7].map(cut).find(whole);
+    if (!clean) console.warn(`a hole in a ${mat} panel does not cut cleanly: ${JSON.stringify(holes)}`);
+    const faces = clean ?? cut(0);
+    for (const t of faces) {
       const [p, q, r] = t.map((i) => to3d(all[i].x, all[i].y));
       this.tri(mat, p, q, r, { dir });
     }

@@ -21,9 +21,9 @@ export function loadCar(id: string): Promise<CarTemplate> {
   return car;
 }
 
-/** A manufacturer's badge image, or undefined for a car without a make. */
+/** A manufacturer's badge image (no accents in the file name), or undefined for a car without a make. */
 export const badgeUrl = (carId: string): string | undefined =>
-  badgeFiles[`../../assets/badges/${CARS.find((c) => c.id === carId)?.make.toLowerCase()}.png`];
+  badgeFiles[`../../assets/badges/${CARS.find((c) => c.id === carId)?.make.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')}.png`];
 
 interface BadgeSpot {
   center: [number, number, number];

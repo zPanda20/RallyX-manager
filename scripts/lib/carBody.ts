@@ -66,7 +66,7 @@ export interface CabinSpec {
   crown?: number;
 }
 
-export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; mat: string };
+export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; width: number; twin?: number; /** How much wider a spoke is at the rim than at the hub. */ flare?: number; mat: string };
 
 /**
  * How the straight-built body is shaped at the end. Points are [distance from the middle, metres]
@@ -81,8 +81,8 @@ export interface Shape {
   tailSide?: Table;
   /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
   dome?: [number, number, number];
-  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. */
-  badges: { nose: [number, number, number]; tail: [number, number, number] };
+  /** The manufacturer's badge on the nose and the tail: [height of its middle, width, height]. No nose badge if the logo is built into the front. */
+  badges: { nose?: [number, number, number]; tail: [number, number, number] };
 }
 
 const up = { dir: [0, 1, 0] as P };
@@ -488,7 +488,8 @@ export class CarBody {
   build(name: string, wheel: WheelStyle, plates: unknown, shape: Shape): CarNode {
     for (const p of [this.whole, ...this.ends]) this.b.add(p);
     this.shapeBody(shape);
-    const badges = [this.badge(shape.badges.nose, 1), this.badge(shape.badges.tail, -1)];
+    const { nose, tail } = shape.badges;
+    const badges = [...(nose ? [this.badge(nose, 1)] : []), this.badge(tail, -1)];
     this.b.add(this.aero);
     const w = makeWheel(wheel);
     const at = (n: string, x: number, z: number): CarNode => ({ name: n, part: w, position: [x, WHEEL_Y, z], turnY: x < 0 ? Math.PI : 0 });
@@ -674,7 +675,7 @@ function makeWheel(style: WheelStyle): PartBuilder {
     p.ring(style.mat, [0.118, 0, 0], y, z, 0, 0.065, 8, outside, [-0.03, 0, 0]);
     p.ring('Trim', [0.124, 0, 0], y, z, 0, 0.026, 6, outside);
     for (let k = 0; k < style.count; k++)
-      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, 0.234, style.width, style.width * 0.8, (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
+      for (const off of style.twin ? [-style.twin, style.twin] : [0]) bar(style.mat, (2 * Math.PI * k) / style.count, 0.05, 0.234, style.width, style.width * (style.flare ?? 0.8), (r) => 0.112 + ((r - 0.05) / 0.184) * 0.016, off);
   }
   return p;
 }
