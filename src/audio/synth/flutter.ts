@@ -47,6 +47,8 @@ export const TURBOS: Record<string, TurboSound> = {
   'raspy-four': { air: 0, hiss: 0, breath: 0 },
   // The light stoow, then the long breath: a mix of the others.
   'bang-bang-four': { air: 0.8, hiss: 0.45, breath: 2.6 },
+  // Quick and dry under the crackle.
+  'crackle-four': { air: 0.5, hiss: 0.6, breath: 0 },
   // A dull, heavy push with a short breath.
   'gritty-four': { air: 1.2, hiss: 0.25, breath: 1.2 },
 };

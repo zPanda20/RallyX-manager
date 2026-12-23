@@ -14,6 +14,7 @@
     { "id": "hyundai-pony", "make": "Hyundai", "name": "Pony N", "engine": "electric" },
     { "id": "citroen-visa", "make": "Citroën", "name": "Visa", "engine": "gritty-four" },
     { "id": "dacia-1300", "make": "Dacia", "name": "1300", "engine": "rough-four" },
+    { "id": "cupra-ibiza", "make": "Cupra", "name": "Ibiza Kit Car", "engine": "crackle-four" },
     { "id": "rally-car-01", "make": "", "name": "Rally Car 01", "engine": "straight-five" }
   ]
 }

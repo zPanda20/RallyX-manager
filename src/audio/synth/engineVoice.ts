@@ -35,6 +35,8 @@ interface EngineKind {
   bright?: number;
   /** Chance of a pop from each cylinder off the throttle. */
   pops?: number;
+  /** How big those pops are: 1 is a bang, less is a crackle. */
+  popForce?: number;
   /** A deep ring for a big engine (Hz), and how strong it is. */
   boom?: [freq: number, amp: number];
   /** How strong it stays with the throttle shut (0..1). */
@@ -79,6 +81,8 @@ export const ENGINES: EngineKind[] = [
   { name: 'gritty-four', fires: [0, 0.225, 0.5, 0.725], amps: [1.25, 0.8, 0.5, 1.05], pipe: 8.9, manifold: 1.6, body: 300, rasp: 1650, lag: 1.3, revs: 0.88, intake: 1.8, bright: 350, pops: 0.06, pulse: 2.9 },
   // The simplest engine of all: an old pushrod four with no turbo and a long pipe. Low, lumpy and honest.
   { name: 'rough-four', fires: [0, 0.26, 0.5, 0.74], amps: [1.3, 0.62, 1.05, 0.9], pipe: 10.4, manifold: 3.4, body: 255, rasp: 830, turbo: 0, revs: 0.82, intake: 1.4, pops: 0.15, shut: 0.55, pulse: 3.2 },
+  // A race-tuned turbo four: hard, even and high, with its anti-lag rattling off a fast crackle on every lift.
+  { name: 'crackle-four', fires: [0, 0.25, 0.5, 0.75], amps: [1.12, 0.94, 1.06, 0.88], pipe: 6.1, manifold: 1.5, body: 575, rasp: 1560, lag: 0.45, revs: 1.18, bright: 350, pops: 0.85, popForce: 0.5 },
   // Big V8. The two banks take turns unevenly (left right left left right left right right), and one
   // pipe is nearer: that is the burble. The real recording plays on top (recorded.ts). No turbo.
   {
@@ -339,7 +343,7 @@ export class EngineVoice {
             if (this.bangNext) {
               // ...and goes off with a bang.
               this.bangNext = false;
-              const force = 0.35 + 0.65 * noise.unit() ** 1.5;
+              const force = (0.35 + 0.65 * noise.unit() ** 1.5) * (kind.popForce ?? 1);
               this.bang += force;
               this.crack += force;
               a *= 1.5;
