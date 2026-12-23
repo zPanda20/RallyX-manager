@@ -4,17 +4,20 @@
  * each engine, each surface, a few crashes, a landing and the crowd. Prints how
  * loud and how bright each one is, and how fast the mixer runs with 15 cars.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clamp } from '../src/audio/synth/dsp';
 import { RaceMixer } from '../src/audio/synth/mixer';
 import { C, CAR_STRIDE, MATERIALS, type MixerMessage } from '../src/audio/synth/protocol';
+import { readRecording } from '../src/audio/synth/recorded';
 import { measure, wav } from './lib/wav';
 
 const SR = 48000;
 const BLOCK = 128;
 const dir = resolve(process.argv[2] ?? 'sounds');
 mkdirSync(dir, { recursive: true });
+const wavFile = readFileSync(resolve(import.meta.dirname, '../assets/sounds/deep-engine.wav'));
+const recording = readRecording(wavFile.buffer.slice(wavFile.byteOffset, wavFile.byteOffset + wavFile.byteLength) as ArrayBuffer);
 
 type CarValues = Partial<Record<keyof typeof C, number>>;
 interface Scene {
@@ -32,6 +35,7 @@ const REST: CarValues = { rpm: 1700, ignition: 1, material: 0, gain: 1, cutoff: 
 function render(name: string, scene: Scene) {
   const { seconds, engines = [], car, crowd = 0, rain = 0, at = [] } = scene;
   const mixer = new RaceMixer(SR);
+  mixer.message({ type: 'recording', recording });
   mixer.message({ type: 'grid', engines });
   const n = Math.ceil((seconds * SR) / BLOCK) * BLOCK;
   const left = new Float32Array(n);
@@ -71,7 +75,7 @@ function run(t: number): CarValues {
   return { rpm: t < 9.4 ? 6200 - 1500 * (u % 1) : 4000, load: 0, gear, speed: clamp(38 - (t - up) * 11, 12, 38) };
 }
 
-['straight-five', 'flat-four'].forEach((n, i) => render(`engine-${n}`, { seconds: 10, engines: [i], car: run }));
+['straight-five', 'flat-four', 'big-v8'].forEach((n, i) => render(`engine-${n}`, { seconds: 10, engines: [i], car: run }));
 // On and off the throttle: what the turbo does on every lift.
 render('turbo', { seconds: 7, engines: [0], car: (t) => ({ rpm: t % 2.3 < 1.2 ? 4200 + 2100 * (t % 2.3) : 5600 - 1100 * ((t % 2.3) - 1.2), load: t % 2.3 < 1.2 ? 1 : 0, speed: 24 }) });
 for (const [m, name] of MATERIALS.entries()) {

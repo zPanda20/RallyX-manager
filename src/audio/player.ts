@@ -1,6 +1,8 @@
 /** Plays the mixer in the browser: starts it when the browser allows sound, and keeps the volume. */
 import processorUrl from './synth/processor.ts?worker&url';
+import deepEngineUrl from '../../assets/sounds/deep-engine.wav?url';
 import type { MixerMessage } from './synth/protocol';
+import { readRecording } from './synth/recorded';
 
 const STORE = 'rallyx-sound';
 
@@ -62,6 +64,11 @@ export class SoundPlayer {
     this.node = new AudioWorkletNode(ctx, 'race-sound', { numberOfInputs: 0, outputChannelCount: [2] });
     this.out = ctx.createGain();
     this.node.connect(this.out).connect(ctx.destination);
+    // The race doesn't wait for it: until it is here, that engine is made in code.
+    void fetch(deepEngineUrl)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`deep engine: ${r.status}`))))
+      .then((file) => this.node?.port.postMessage({ type: 'recording', recording: readRecording(file) } satisfies MixerMessage))
+      .catch((err: unknown) => console.warn('no recorded engine:', err));
     if (this.grid) this.node.port.postMessage(this.grid);
     ctx.onstatechange = () => this.onChange();
     for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => this.wake());

@@ -6,6 +6,7 @@
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
 import { Flutter, TURBOS } from './flutter';
+import { CyclePlayer, type Recording } from './recorded';
 
 interface EngineKind {
   name: string;
@@ -19,7 +20,29 @@ interface EngineKind {
   /** Where the body of the sound and its rasp sit (Hz). */
   body: number;
   rasp: number;
+  /** A deep ring for a big engine (Hz), and how strong it is. */
+  boom?: [freq: number, amp: number];
+  /** How strong it stays with the throttle shut (0..1). */
+  shut?: number;
+  /** The steady note underneath, as a share of the firing rate. */
+  under?: number;
+  /** How long a pulse lasts (ms): a big cylinder pushes longer. */
+  pulse?: number;
+  /** Nothing much is heard above this (Hz): off the throttle, and what full throttle adds. */
+  top?: [off: number, throttle: number];
+  /** A big engine turns slower: its revs at idle and at the shift point. */
+  crankRevs?: [idle: number, shift: number];
+  /** Played from the real recording, with the made engine filling in around it. */
+  recorded?: boolean;
+  /** 0 for an engine without a turbo. */
+  turbo?: number;
+  /** Level next to the others. */
+  level?: number;
 }
+
+/** What the drive trace calls idle and the shift point (rpm). */
+const TRACE_IDLE = 1400;
+const TRACE_SHIFT = 6900;
 
 /** Two characters. Most teams run the first. */
 export const ENGINES: EngineKind[] = [
@@ -27,7 +50,29 @@ export const ENGINES: EngineKind[] = [
   { name: 'straight-five', fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
   // Flat four with uneven pipes: an off-beat burble.
   { name: 'flat-four', fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
+  // Big V8. The two banks take turns unevenly (left right left left right left right right), and one
+  // pipe is nearer: that is the burble. The real recording plays on top (recorded.ts). No turbo.
+  {
+    name: 'big-v8',
+    fires: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875],
+    amps: [1.1, 0.72, 1.02, 1.08, 0.66, 1.05, 0.7, 0.64],
+    pipe: 11,
+    manifold: 3.1,
+    body: 135,
+    rasp: 760,
+    boom: [112, 1.9],
+    shut: 0.8,
+    under: 1,
+    pulse: 3.6,
+    top: [1100, 3000],
+    crankRevs: [1200, 4200],
+    recorded: true,
+    turbo: 0,
+  },
 ];
+
+/** Level of the recorded engine next to the made ones. */
+const TAPE = 1.15;
 
 /** Values the voice glides towards. */
 export interface EngineTarget {
@@ -66,6 +111,21 @@ export class EngineVoice {
   private rpm = 1500;
   private load = 0;
   private spool = 0;
+  private idleTape: CyclePlayer | null = null;
+  private revTape: CyclePlayer | null = null;
+  private readonly shutF: Svf;
+  private readonly madeF: Svf;
+  private readonly nowK: number;
+  private readonly usualK: number;
+  private nowLoud = 0;
+  private madeLoud = 0;
+  private usualLoud = 0;
+  /** How far a hole is lifted, and how much of the made engine fills it. */
+  private lift = 1;
+  private fill = 0;
+  /** 1 while the cylinders fire, less on the limiter or with a misfire. */
+  private fired = 0;
+  private firing = 1;
   private subPhase = 0;
   private smooth = 0;
   private whistle = 0;
@@ -82,6 +142,7 @@ export class EngineVoice {
   private readonly intakeF: Svf;
   private readonly flutter: Flutter;
   private readonly chestF: Svf;
+  private readonly boomF: Svf;
   private readonly toneF: Svf;
 
   /** @param tune small pitch difference between cars, around 1 */
@@ -97,7 +158,7 @@ export class EngineVoice {
     this.mask = 1023;
     this.pipeLen = Math.min(1000, Math.round((this.kind.pipe / tune / 1000) * sr));
     this.manifoldLen = Math.round((this.kind.manifold / tune / 1000) * sr);
-    this.slowK = decay(0.0024, sr);
+    this.slowK = decay((this.kind.pulse ?? 2.4) / 1000, sr);
     this.fastK = decay(0.0004, sr);
     this.bangK = decay(0.011, sr);
     this.crackK = decay(0.0022, sr);
@@ -106,7 +167,12 @@ export class EngineVoice {
     this.intakeF = new Svf(sr, 900, 1.1);
     this.flutter = new Flutter(sr, this.noise, TURBOS[this.kind.name]);
     this.chestF = new Svf(sr, 165, 0.8);
+    this.boomF = new Svf(sr, (this.kind.boom?.[0] ?? 165) * tune, 1.1);
     this.toneF = new Svf(sr, 2600, 0.6);
+    this.shutF = new Svf(sr, 520, 0.7);
+    this.madeF = new Svf(sr, 280, 0.7);
+    this.nowK = 1 / (0.009 * sr);
+    this.usualK = 1 / (0.3 * sr);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
     if (this.next < 0) this.next = 0;
@@ -116,6 +182,48 @@ export class EngineVoice {
   shift(up: boolean) {
     if (up) this.cut = 0.055;
     else this.bangNext = this.noise.unit() < 0.5;
+  }
+
+  /** The recording has arrived. Until then the made engine plays alone. */
+  record(r: Recording) {
+    if (!this.kind.recorded) return;
+    this.idleTape = new CyclePlayer(r.idle, this.noise);
+    this.revTape = new CyclePlayer(r.rev, this.noise);
+  }
+
+  /**
+   * The recording, with the made engine around it: its bangs and rasp on top, and
+   * all of it wherever the two together would drop out.
+   */
+  private tape(made: number, step: number, load: number, firing: number): number {
+    const revs = (step * 120 * this.sr) / this.tune;
+    const high = clamp((revs - 1350) / 650, 0, 1);
+    const rev = high * high * (3 - 2 * high);
+    const open = this.revTape!.next(step);
+    this.shutF.run(open);
+    // Shutting the throttle dulls it, but it keeps its weight.
+    const real = this.idleTape!.next(step) * (0.42 * (1 - rev) + 0.12 * rev * (1 - load)) + rev * (open * load * 0.97 + this.shutF.low * (1 - load) * 1.1);
+    this.fired += (firing - this.fired) * 0.004;
+    this.madeF.run(made);
+    const y = (real * 1.75 * this.fired + this.madeF.high * (0.6 + 0.9 * (1 - load))) * TAPE;
+    // Two meters: how loud it is now, and how loud it has been.
+    this.nowLoud += (y * y - this.nowLoud) * this.nowK;
+    this.madeLoud += (made * made - this.madeLoud) * this.nowK;
+    this.usualLoud += (this.nowLoud - this.usualLoud) * this.usualK;
+    // In a hole, lift what is there, and let the made engine bring the rest.
+    const steady = firing > 0.9 && this.fired > 0.9;
+    const want = 0.85 * this.usualLoud;
+    const lift = steady ? clamp(Math.sqrt(want / (this.nowLoud + 1e-5)), 1, 2.4) : 1;
+    const hole = steady ? Math.sqrt(Math.max(0, want - this.nowLoud * lift * lift) / (this.madeLoud + 1e-4)) : 0;
+    this.lift += (lift - this.lift) * 0.004;
+    this.fill += (Math.min(1.5, hole) - this.fill) * 0.004;
+    return y * this.lift + made * this.fill;
+  }
+
+  /** Revs of the crank: a big engine turns slower than the trace says. */
+  private crank(rpm: number): number {
+    const r = this.kind.crankRevs;
+    return r ? r[0] + ((r[1] - r[0]) * (rpm - TRACE_IDLE)) / (TRACE_SHIFT - TRACE_IDLE) : rpm;
   }
 
   /** Add `n` samples into `out`. */
@@ -128,29 +236,34 @@ export class EngineVoice {
     const load0 = this.load;
     this.load += (to.load - this.load) * (1 - Math.exp(-dt / 0.03));
     this.flutter.tick(dt, pitch);
-    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5) this.flutter.lift(this.spool);
+    if (to.load < 0.25 && this.load > 0.25 && this.spool > 0.5 && (kind.turbo ?? 1) > 0) this.flutter.lift(this.spool);
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 : 0.5)));
 
     const running = to.ignition > 0.5;
     const off = this.load < 0.2 && this.rpm > 3800;
     const drive = 1.3 + 2.4 * this.load;
-    const level = 0.42 + 0.58 * this.load;
+    const shut = kind.shut ?? 0.42;
+    const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1);
+    const [topOff, topMore] = kind.top ?? [1700, 1500];
+    const boom = kind.boom?.[1] ?? 0;
+    // The boom takes over from the chest, which would drag the sound down to a flutter at idle.
+    const chest = boom ? 0 : 0.45;
     const rear = 0.5 + 0.5 * to.behind;
     const raspMix = (0.25 + 0.6 * this.load) * (0.7 + 0.6 * rear);
     const cycle = 1 / (120 * sr);
     const whistleInc = ((3100 + 5600 * this.spool) * pitch * 2 * Math.PI) / sr;
-    const whistleAmp = 0.009 * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
+    const whistleAmp = 0.009 * (kind.turbo ?? 1) * this.spool * this.spool * (0.45 + 0.55 * this.load) * (1.3 - 0.6 * rear);
     const gearInc = ((to.speed / (2 * Math.PI * 0.33)) * 41 * pitch * 2 * Math.PI) / sr;
     const shaftInc = ((this.rpm / 60) * 19 * pitch * 2 * Math.PI) / sr;
     const gearAmp = 0.005 * clamp(to.speed / 25, 0, 1) * (0.35 + 0.65 * this.load);
     this.intakeF.set(280 + this.rpm * 0.05, 1.1);
     // Opening the throttle opens the sound; it never gets shrill.
-    this.toneF.set(1700 + 1500 * this.load, 0.6);
+    this.toneF.set(topOff + topMore * this.load, 0.6);
 
     for (let i = 0; i < n; i++) {
       const u = i / n;
       const load = load0 + (this.load - load0) * u;
-      const step = (rpm0 + (this.rpm - rpm0) * u) * cycle * pitch * this.tune;
+      const step = this.crank(rpm0 + (this.rpm - rpm0) * u) * cycle * pitch * this.tune;
       this.phase += step;
       if (this.cut > 0) this.cut -= 1 / sr;
       this.limitPhase += 15 / sr;
@@ -171,8 +284,11 @@ export class EngineVoice {
           if (cutOut || miss) {
             // Unburnt fuel goes down the pipe...
             this.bangNext ||= noise.unit() < 0.6;
+            // The recording runs on through a gear change, or it leaves a hole; the bang marks it.
+            this.firing = this.cut > 0 ? 1 : 0.35;
           } else {
-            let a = kind.amps[cyl] * (0.42 + 0.58 * load) * (1 + 0.07 * noise.next());
+            this.firing = 1;
+            let a = kind.amps[cyl] * (shut + (1 - shut) * load) * (1 + 0.07 * noise.next());
             if (off && noise.unit() < 0.1) this.bangNext = true;
             if (this.bangNext) {
               // ...and goes off with a bang.
@@ -210,14 +326,16 @@ export class EngineVoice {
       this.bodyF.run(s);
       this.raspF.run(s);
       this.chestF.run(s);
+      if (boom) this.boomF.run(s);
       // Weight under the note: half the firing rate, and the chest of the exhaust.
-      this.subPhase += step * kind.fires.length * 0.5;
+      this.subPhase += step * kind.fires.length * (kind.under ?? 0.5);
       if (this.subPhase >= 1) this.subPhase -= 1;
       const sub = Math.sin(6.2831853 * this.subPhase) * this.smooth;
       this.smooth += ((running ? 0.09 + 0.1 * load : 0) - this.smooth) * 0.0008;
-      const thick = s * 0.3 + this.chestF.low * 0.45 + this.bodyF.band * 1.25 + this.raspF.band * raspMix * 1.5 + sub;
+      const thick = s * 0.3 + this.chestF.low * chest + this.boomF.band * boom + this.bodyF.band * 1.25 + this.raspF.band * raspMix * 1.5 + sub;
       this.toneF.run(soft(thick * drive) * level + soft(this.crack * w * 2.4) * 0.5);
       let y = this.toneF.low;
+      if (this.revTape) y = this.tape(y, step, load, running ? this.firing : 0);
 
       // Air going in, the turbo and the gears.
       this.intakeF.run(w * this.slow);
