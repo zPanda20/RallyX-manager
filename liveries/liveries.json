@@ -3082,6 +3082,53 @@
         "plate": "#17181B",
         "color": "#FFC20E"
       }
+    },
+    {
+      "id": "kyalami-racing-1",
+      "image": "kyalami-racing-1.png",
+      "team": "kyalami-racing",
+      "paint": "#131417",
+      "paint2": "#1FA893",
+      "number": {
+        "plate": "#1FA893",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "kyalami-racing-2",
+      "image": "kyalami-racing-2.png",
+      "team": "kyalami-racing",
+      "driver": "kyalami-racing-driver-2",
+      "paint": "#131417",
+      "paint2": "#7446C4",
+      "number": {
+        "plate": "#7446C4",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "kyalami-racing-3",
+      "image": "kyalami-racing-3.png",
+      "team": "kyalami-racing",
+      "driver": "kyalami-racing-driver-3",
+      "paint": "#131417",
+      "paint2": "#F2C61B",
+      "number": {
+        "plate": "#131417",
+        "color": "#F2C61B"
+      }
+    },
+    {
+      "id": "kyalami-racing-4",
+      "image": "kyalami-racing-4.png",
+      "team": "kyalami-racing",
+      "driver": "kyalami-racing-driver-4",
+      "paint": "#131417",
+      "paint2": "#E5321F",
+      "number": {
+        "plate": "#E5321F",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }
