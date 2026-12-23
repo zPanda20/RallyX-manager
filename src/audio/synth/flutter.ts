@@ -27,13 +27,24 @@ const LOUD = 2.5;
 /** How much air is let through above the rings: less is duller. */
 const AIR = 0.23;
 /** The push of air over each bark. */
-export const STOOW = {
+export interface TurboSound {
   /** The "oow": the main level. */
-  air: 1.6,
+  air: number;
   /** The "st" at the front. */
-  hiss: 0.8,
+  hiss: number;
   /** A last long breath once the flutter is over. */
-  breath: 0,
+  breath: number;
+}
+/** What each turbo sounds like on a lift, by engine name (ENGINES in engineVoice.ts). Luke liked all four. */
+export const TURBOS: Record<string, TurboSound> = {
+  // The big, full stoow.
+  'straight-five': { air: 1.6, hiss: 0.8, breath: 0 },
+  // A lighter one over the burble.
+  'flat-four': { air: 0.8, hiss: 0.45, breath: 0 },
+  // The biggest turbo: the big stoow, then one last long breath.
+  'big-turbo-four': { air: 1.6, hiss: 0.8, breath: 2.6 },
+  // A small, dry turbo: only the barks.
+  'raspy-four': { air: 0, hiss: 0, breath: 0 },
 };
 /** Seconds the "oow" takes to round off. */
 const ROUND = 0.032;
@@ -76,6 +87,7 @@ export class Flutter {
   constructor(
     private readonly sr: number,
     private readonly noise: Noise,
+    private readonly sound: TurboSound = TURBOS['straight-five'],
   ) {
     this.rings = RINGS.map(([f]) => new Svf(sr, f, 4));
     this.throat = new Svf(sr, 420, 2);
@@ -112,7 +124,7 @@ export class Flutter {
     const s = strength * this.size * this.noise.range(0.85, 1.1);
     this.push += s;
     this.snap += s;
-    this.tail = STOOW.breath > 0 ? 0.8 : 0.25;
+    this.tail = this.sound.breath > 0 ? 0.8 : 0.25;
     // Each is a shade lower than the one before.
     this.rings.forEach((r, i) => r.set(RINGS[i][0] * this.pitch * this.carPitch, 4));
   }
@@ -133,7 +145,7 @@ export class Flutter {
         this.size *= 0.88;
         this.pitch *= 0.97;
         if (--this.left > 0) this.bark(1);
-        else this.sigh = this.size * STOOW.breath;
+        else this.sigh = this.size * this.sound.breath;
       }
     }
     this.push *= this.body;
@@ -169,6 +181,6 @@ export class Flutter {
     this.throat.run(w * this.gust);
     this.lips.run(w * (this.gust + this.sigh * 0.5));
     this.teeth.run(w * (st + this.sigh * 0.35));
-    return (this.throat.band * 1.5 + this.lips.band * 2.1) * STOOW.air + this.teeth.band * STOOW.hiss;
+    return (this.throat.band * 1.5 + this.lips.band * 2.1) * this.sound.air + this.teeth.band * this.sound.hiss;
   }
 }

@@ -5,9 +5,10 @@
  * anti-lag and the rev limiter.
  */
 import { clamp, decay, Noise, soft, Svf } from './dsp';
-import { Flutter } from './flutter';
+import { Flutter, TURBOS } from './flutter';
 
 interface EngineKind {
+  name: string;
   /** When each cylinder fires, as a share of the two turns a cycle takes. */
   fires: number[];
   /** How strong each cylinder's pulse is at the tailpipe. */
@@ -23,9 +24,9 @@ interface EngineKind {
 /** Two characters. Most teams run the first. */
 export const ENGINES: EngineKind[] = [
   // Straight five: the old Group B warble. Uneven cylinders put a growl under the note.
-  { fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
+  { name: 'straight-five', fires: [0, 0.2, 0.4, 0.6, 0.8], amps: [1.1, 0.62, 1, 0.7, 0.9], pipe: 7.6, manifold: 2.1, body: 420, rasp: 1150 },
   // Flat four with uneven pipes: an off-beat burble.
-  { fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
+  { name: 'flat-four', fires: [0, 0.275, 0.5, 0.775], amps: [1.15, 0.55, 1.05, 0.62], pipe: 8.6, manifold: 2.4, body: 350, rasp: 980 },
 ];
 
 /** Values the voice glides towards. */
@@ -103,7 +104,7 @@ export class EngineVoice {
     this.bodyF = new Svf(sr, this.kind.body * tune, 0.9);
     this.raspF = new Svf(sr, this.kind.rasp * tune, 1.3);
     this.intakeF = new Svf(sr, 900, 1.1);
-    this.flutter = new Flutter(sr, this.noise);
+    this.flutter = new Flutter(sr, this.noise, TURBOS[this.kind.name]);
     this.chestF = new Svf(sr, 165, 0.8);
     this.toneF = new Svf(sr, 2600, 0.6);
     this.phase = this.noise.unit();
