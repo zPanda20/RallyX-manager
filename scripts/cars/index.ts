@@ -7,6 +7,7 @@ import { fordRs200 } from './ford-rs200';
 import { hondaCivic } from './honda-civic';
 import { hyundaiPony } from './hyundai-pony';
 import { lanciaDelta } from './lancia-delta';
+import { mazda3 } from './mazda-3';
 import { mgMetro, wuling } from './mg-wuling';
 import { nissanZ } from './nissan-z';
 import { mitsubishiLancer } from './mitsubishi-lancer';
@@ -42,4 +43,5 @@ export const CARS: Record<string, () => CarNode> = {
   polestar,
   'nissan-z': nissanZ,
   'mitsubishi-lancer': mitsubishiLancer,
+  'mazda-3': mazda3,
 };
