@@ -3082,6 +3082,53 @@
         "plate": "#17181B",
         "color": "#FFC20E"
       }
+    },
+    {
+      "id": "catalunya-racing-1",
+      "image": "catalunya-racing-1.png",
+      "team": "catalunya-racing",
+      "paint": "#14227A",
+      "paint2": "#5C646D",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#D3202E"
+      }
+    },
+    {
+      "id": "catalunya-racing-2",
+      "image": "catalunya-racing-2.png",
+      "team": "catalunya-racing",
+      "driver": "catalunya-racing-driver-2",
+      "paint": "#14227A",
+      "paint2": "#5C646D",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#14227A"
+      }
+    },
+    {
+      "id": "catalunya-racing-3",
+      "image": "catalunya-racing-3.png",
+      "team": "catalunya-racing",
+      "driver": "catalunya-racing-driver-3",
+      "paint": "#FFD21F",
+      "paint2": "#14227A",
+      "number": {
+        "plate": "#14227A",
+        "color": "#FFD21F"
+      }
+    },
+    {
+      "id": "catalunya-racing-4",
+      "image": "catalunya-racing-4.png",
+      "team": "catalunya-racing",
+      "driver": "catalunya-racing-driver-4",
+      "paint": "#D3202E",
+      "paint2": "#14227A",
+      "number": {
+        "plate": "#FFD21F",
+        "color": "#14227A"
+      }
     }
   ]
 }
