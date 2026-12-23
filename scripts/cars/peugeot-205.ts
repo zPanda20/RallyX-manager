@@ -103,7 +103,7 @@ export function peugeot205(): CarNode {
   front.finish();
   tail.finish();
   const shape: Shape = {
-    badges: { nose: [0.6, 0.13, 0.145], tail: [0.863, 0.105, 0.117] },
+    badges: { nose: [0.585, 0.17, 0.186], tail: [0.863, 0.125, 0.137] },
     nosePlan: [[0.16, 0], [0.4, 0.03], [0.6, 0.085], [0.8, 0.16]],
     noseSide: [[0.69, 0], [0.6, 0.035], [0.42, 0.02], [0.27, -0.03], [0.17, -0.03]],
     tailPlan: [[0.25, 0], [0.5, 0.03], [0.8, 0.11]],
