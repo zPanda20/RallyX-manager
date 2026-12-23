@@ -29,7 +29,7 @@ The digits are found by island bounds, not by triangle index, so the code doesn'
 
 ## Our own car models
 
-`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`: Lancia Delta, Renault 5, Alpine A290, Audi Sport quattro, Ford RS200, Toyota Celica, Subaru Impreza, MG Metro, Wuling, Peugeot 205, Hyundai Pony, Citroën Visa, Dacia 1300, Cupra Ibiza, BMW M3, Volkswagen Golf, Honda Civic, three sisters on a Volvo 480 (Lynk & Co, Volvo, Polestar) and the Mitsubishi Lancer Evolution, about 4,100 to 7,100 triangles each. Change the numbers in a car's file and run it again; never edit the .glb.
+`npm run cars` builds the models in `scripts/cars/` into `assets/cars/<id>.glb`: Lancia Delta, Renault 5, Alpine A290, Audi Sport quattro, Ford RS200, Toyota Celica, Subaru Impreza, MG Metro, Wuling, Peugeot 205, Hyundai Pony, Citroën Visa, Dacia 1300, Cupra Ibiza, BMW M3, Volkswagen Golf, Honda Civic, three sisters on a Volvo 480 (Lynk & Co, Volvo, Polestar), the Nissan Z on a Datsun 240Z and the Mitsubishi Lancer Evolution, about 4,100 to 7,100 triangles each. Change the numbers in a car's file and run it again; never edit the .glb.
 
 - `data/cars.json` lists the cars with their make, name and engine sound. `car` in `data/teams.json` says which one a team runs. All cars drive the same.
 - `scripts/lib/carBody.ts` holds what they share (sides, arches, cabin, wings, wheels, flat noses and tails with holes for lights and grilles). `scripts/lib/carBuilder.ts` makes the triangles and writes the file.
@@ -38,4 +38,5 @@ The digits are found by island bounds, not by triangle index, so the code doesn'
 - **Badges:** `assets/badges/<make>.png` goes on the nose and tail, at the places in the root node's extras (`badges` in `Shape`). It belongs to the car, not the livery, so it stays right when a team changes car.
 - **Number plates:** the root node's extras say where they sit on the doors and the roof.
 - **Liveries** are drawn for rally-car-01's shape. Each painted corner carries a `_LIVERY` position: the place in the livery it takes its paint from. That lines up sill, windows and roof on cars of other heights (the `heights` list in each car file), slides the logo behind the side windows onto the new pillar (`pillarShift`), and moves the tail logo clear of a light bar (`lift`).
+- **Lights that wrap into the bonnet** (`onNose`, the Nissan) are laid over the nose like a sticker, up the front and back along the bonnet, instead of being sunk into the flat front.
 - See any livery on any car in `livery-preview.html`, with the Car menu or `?livery=<id>&car=<id>`.
