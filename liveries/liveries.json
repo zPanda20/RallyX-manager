@@ -3129,6 +3129,53 @@
         "plate": "#FFD21F",
         "color": "#14227A"
       }
+    },
+    {
+      "id": "trident-1",
+      "image": "trident-1.png",
+      "team": "trident",
+      "paint": "#1C3F94",
+      "paint2": "#0E0F12",
+      "number": {
+        "plate": "#0E0F12",
+        "color": "#D2AE38"
+      }
+    },
+    {
+      "id": "trident-2",
+      "image": "trident-2.png",
+      "team": "trident",
+      "driver": "trident-driver-2",
+      "paint": "#F4F5F6",
+      "paint2": "#1C3F94",
+      "number": {
+        "plate": "#1C3F94",
+        "color": "#F4F5F6"
+      }
+    },
+    {
+      "id": "trident-3",
+      "image": "trident-3.png",
+      "team": "trident",
+      "driver": "trident-driver-3",
+      "paint": "#0FA3A0",
+      "paint2": "#0B2A4A",
+      "number": {
+        "plate": "#0B2A4A",
+        "color": "#D2AE38"
+      }
+    },
+    {
+      "id": "trident-4",
+      "image": "trident-4.png",
+      "team": "trident",
+      "driver": "trident-driver-4",
+      "paint": "#D2AE38",
+      "paint2": "#1C3F94",
+      "number": {
+        "plate": "#1C3F94",
+        "color": "#F4F5F6"
+      }
     }
   ]
 }
