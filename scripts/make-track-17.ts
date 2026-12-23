@@ -84,7 +84,6 @@ const L = Math.floor(mainPath.length);
 const J = Math.floor(jokerPath.length);
 const S = Math.floor(startPath.length);
 const sMain = (x: number, z: number) => Math.round(mainPath.project(...at(x, z)).s);
-const sJoker = (x: number, z: number) => Math.round(jokerPath.project(...at(x, z)).s);
 /** Distance from the nearest road's edge (m). */
 const clear = (x: number, z: number) => Math.min(...[mainPath, jokerPath, startPath].map((p) => p.project(...at(x, z)).dist - p.width / 2));
 
@@ -169,6 +168,71 @@ const lipS = JUMPS.map((j) => Math.round(mainPath.project(...j.at).s));
 const gap = { main: [lipS[0], lipS[0] + 38] as [number, number], joker: [-24, 24].map((d) => Math.round(jokerPath.project(...CROSSING).s + d)) as [number, number] };
 const five = [sMain(286, 46), sMain(303, 101)];
 
+// --- Scenery ---------------------------------------------------------------------------------
+type Frame = { x: number; z: number; dirX: number; dirZ: number; length: number };
+/** A landmark whose front runs from one point to another; its depth goes to the right of that. */
+const front = (from: P, to: P): Frame => {
+  const [a, b] = [at(...from), at(...to)];
+  const [dx, dz] = unit(a, b);
+  return { x: a[0], z: a[1], dirX: round(dx, 4), dirZ: round(dz, 4), length: round(dist(a, b), 1) };
+};
+const landmark = (style: string, points: P[], length: number) => ({ type: 'landmark', style, x: 0, z: 0, dirX: 1, dirZ: 0, length, points: points.map((p) => at(...p)) });
+const barrier = (path: string, from: number, to: number, side: 'left' | 'right', style: string, more: object = {}) => ({ type: 'barrier', path, from, to, side, style, ...more });
+const both = (path: string, from: number, to: number, style: string, more: object = {}) => (['left', 'right'] as const).map((side) => barrier(path, from, to, side, style, more));
+const crowd = (path: string, from: number, to: number, side: 'left' | 'right', depth: number) => ({ type: 'crowd', path, from, to, side, depth });
+const TYRES = { colours: ['#c62f34', '#f7f1e3', '#24407a'], block: 4 };
+const BUS_LIP = lipS[4];
+const deckTop = [0, BUSES].map((d) => round(mainHeight[(lips[4] + d) % M] - 0.1)) as P;
+/** Buttes on the horizon. */
+const horizon = [[-0.9, 900], [-0.6, 1150], [-0.35, 820], [-0.1, 1250], [0.2, 950], [0.45, 1200], [0.75, 880], [1.1, 1300], [1.7, 1000], [2.6, 1200], [3.6, 1100], [4.6, 950]].map(([a, d]): P => [190 + Math.sin(a) * d, 200 - Math.cos(a) * d]);
+
+const scenery: TrackDef['scenery'] = [
+  { type: 'theme', name: 'usa', dust: '#bd8359' },
+  { type: 'clouds', count: 6 },
+  // --- The canyon, and the drop beside the buses
+  { type: 'shelf', path: 'joker', from: 34, to: J - 30, level: 28, foot: 2.5, wall: 6, reach: 34, fade: 60 },
+  { type: 'shelf', path: 'main', from: BUS_LIP + 1, to: BUS_LIP + BUSES + 1, level: 0, foot: 0, wall: 1, reach: 11, fade: 8, under: true },
+  // --- Rock
+  landmark('buttes', [[40, -70], [262, -72], [372, 20], [-62, 60], [130, -120]], 40),
+  landmark('buttes', horizon, 190),
+  // --- 14 school buses under the deck
+  { type: 'landmark', style: 'school-buses', ...busFrame(), depth: MAIN_WIDTH, points: [deckTop] },
+  // --- The state fair, inside the lap
+  { type: 'landmark', style: 'ferris-wheel', ...front([92, 262], [92, 306]), depth: 14 },
+  { type: 'landmark', style: 'circus-tent', ...front([182, 304], [138, 304]), depth: 30 },
+  { type: 'landmark', style: 'coaster', ...front([330, 294], [214, 294]), depth: 14 },
+  { type: 'landmark', style: 'carousel', ...front([114, 262], [126, 262]), length: 12, depth: 12 },
+  { type: 'landmark', style: 'fair-stalls', ...front([128, 306], [106, 306]), depth: 4 },
+  { type: 'landmark', style: 'fair-stalls', ...front([210, 306], [188, 306]), depth: 4 },
+  // --- Stands
+  { type: 'landmark', style: 'stand', ...front([184, 354], [268, 354]), tiers: 16, roof: true },
+  { type: 'landmark', style: 'bleachers', ...front([276, 354], [356, 354]), tiers: 13 },
+  { type: 'landmark', style: 'bleachers', ...front([82, 416], [82, 362]), tiers: 14 },
+  { type: 'landmark', style: 'stand', ...front([346, 112], [346, 46]), tiers: 13 },
+  landmark('usa-flags', [[176, 356], [272, 372], [362, 350], [110, 372]], 17),
+  landmark('usa-flags', [[196, 290]], 36),
+  { type: 'paddock', x0: at(186, 0)[0], z0: at(0, 392)[1], x1: at(350, 0)[0], z1: at(0, 432)[1] },
+  // --- Barriers
+  ...both('main', lipS[0] - 14, lipS[0] + 50, 'none'),
+  ...both('main', BUS_LIP - 1, BUS_LIP + BUSES + 2, 'none'),
+  ...both('main', BUS_LIP + BUSES + 2, L, 'concrete', { banners: true, fence: true }),
+  ...both('main', 0, sMain(100, 341), 'concrete', { banners: true, fence: true }),
+  barrier('main', five[0] - 12, five[1] + 12, 'left', 'concrete', { banners: true, fence: true }),
+  barrier('main', sMain(66, 240), sMain(28, 205), 'left', 'tyres', TYRES),
+  barrier('main', sMain(140, 146), sMain(130, 205), 'left', 'tyres', TYRES),
+  ...both('joker', 40, J - 40, 'none'),
+  // --- Spectators at the fences
+  crowd('main', lipS[1] - 10, lipS[3] + 30, 'right', 7),
+  crowd('main', five[0] - 10, five[1] + 10, 'left', 9),
+  crowd('main', sMain(66, 300), sMain(66, 300) + 40, 'left', 5),
+];
+/** The buses' frame: their row runs along the lap from the lip, noses to the left of it (the stands). */
+function busFrame(): Frame {
+  const [a, b] = [BUS_LIP + 0.6, BUS_LIP + BUSES + 0.4].map((s) => mainPath.pointAt(s, -MAIN_WIDTH / 2) as P);
+  const [dx, dz] = unit(a, b);
+  return { x: round(a[0]), z: round(a[1]), dirX: round(dx, 4), dirZ: round(dz, 4), length: round(dist(a, b), 1) };
+}
+
 const track: TrackDef = {
   id: 'track-17',
   name: 'USA',
@@ -186,10 +250,15 @@ const track: TrackDef = {
   gap,
   tiltGrip: [{ path: 'main', from: five[0], to: five[1], grip: 1.4 }],
   cameras: [],
-  scenery: [],
+  scenery,
 };
-/*SCENERY*/
 writeFileSync(OUT, JSON.stringify(track, null, 1).replace(/\[\n\s+(-?[\d.]+),\n\s+(-?[\d.]+)\n\s+\]/g, '[$1, $2]').replace(/\[\s+((?:-?[\d.]+,\s+){20,}-?[\d.]+)\s+\]/g, (_, list: string) => `[${list.replace(/\s+/g, ' ')}]`) + '\n');
 console.log(`main ${L} m, ${(((dirtTo - dirtFrom) / mainPath.length) * 100).toFixed(0)}% dirt, joker ${J} m, start road ${S} m, ${ground.bumps.length} bumps, ${round(Math.max(...mainHeight) - Math.min(...mainHeight), 1)} m of height`);
 console.log('jumps', lipS, 'gap', gap, 'corner 5', five, 'banks', banks);
-void [sJoker, clear, unit, BUSES];
+for (const l of scenery as unknown as (Frame & { style?: string; type: string; depth?: number; tiers?: number; points?: P[] })[]) {
+  if (l.type !== 'landmark' || l.style === 'school-buses') continue;
+  const depth = l.depth ?? (l.tiers ?? 5);
+  const pts: P[] = l.points ?? [0, 0.25, 0.5, 0.75, 1].flatMap((u) => [0, 1].map((v): P => [l.x + l.dirX * l.length * u - l.dirZ * depth * v, l.z + l.dirZ * l.length * u + l.dirX * depth * v]));
+  const near = Math.min(...pts.map(([x, z]) => clear(x + START_LINE[0], z + START_LINE[1])));
+  if (near < (l.style === 'buttes' ? 45 : 5)) console.log(`  ${l.style} at ${round(l.x + START_LINE[0], 0)},${round(l.z + START_LINE[1], 0)}: ${near.toFixed(1)} m from the road`);
+}

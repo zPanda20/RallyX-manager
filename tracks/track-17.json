@@ -3110,5 +3110,375 @@
   }
  ],
  "cameras": [],
- "scenery": []
+ "scenery": [
+  {
+   "type": "theme",
+   "name": "usa",
+   "dust": "#bd8359"
+  },
+  {
+   "type": "clouds",
+   "count": 6
+  },
+  {
+   "type": "shelf",
+   "path": "joker",
+   "from": 34,
+   "to": 336,
+   "level": 28,
+   "foot": 2.5,
+   "wall": 6,
+   "reach": 34,
+   "fade": 60
+  },
+  {
+   "type": "shelf",
+   "path": "main",
+   "from": 1287,
+   "to": 1323,
+   "level": 0,
+   "foot": 0,
+   "wall": 1,
+   "reach": 11,
+   "fade": 8,
+   "under": true
+  },
+  {
+   "type": "landmark",
+   "style": "buttes",
+   "x": 0,
+   "z": 0,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 40,
+   "points": [
+    [-128, -407.4],
+    [94, -409.4],
+    [204, -317.4],
+    [-230, -277.4],
+    [-38, -457.4]
+   ]
+  },
+  {
+   "type": "landmark",
+   "style": "buttes",
+   "x": 0,
+   "z": 0,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 190,
+   "points": [
+    [-682.99, -696.85],
+    [-627.34, -1086.54],
+    [-259.18, -907.69],
+    [-102.79, -1381.16],
+    [210.74, -1068.46],
+    [543.96, -1217.94],
+    [621.84, -781.29],
+    [1180.57, -727.07],
+    [1013.66, -8.56],
+    [640.6, 890.87],
+    [-464.77, 849.03],
+    [-922.01, -30.86]
+   ]
+  },
+  {
+   "type": "landmark",
+   "style": "school-buses",
+   "x": 109.18,
+   "z": 1.41,
+   "dirX": -0.9979,
+   "dirZ": 0.0648,
+   "length": 35.8,
+   "depth": 16,
+   "points": [
+    [3.74, 3.28]
+   ]
+  },
+  {
+   "type": "landmark",
+   "style": "ferris-wheel",
+   "x": -76,
+   "z": -75.4,
+   "dirX": 0,
+   "dirZ": 1,
+   "length": 44,
+   "depth": 14
+  },
+  {
+   "type": "landmark",
+   "style": "circus-tent",
+   "x": 14,
+   "z": -33.4,
+   "dirX": -1,
+   "dirZ": 0,
+   "length": 44,
+   "depth": 30
+  },
+  {
+   "type": "landmark",
+   "style": "coaster",
+   "x": 162,
+   "z": -43.4,
+   "dirX": -1,
+   "dirZ": 0,
+   "length": 116,
+   "depth": 14
+  },
+  {
+   "type": "landmark",
+   "style": "carousel",
+   "x": -54,
+   "z": -75.4,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 12,
+   "depth": 12
+  },
+  {
+   "type": "landmark",
+   "style": "fair-stalls",
+   "x": -40,
+   "z": -31.4,
+   "dirX": -1,
+   "dirZ": 0,
+   "length": 22,
+   "depth": 4
+  },
+  {
+   "type": "landmark",
+   "style": "fair-stalls",
+   "x": 42,
+   "z": -31.4,
+   "dirX": -1,
+   "dirZ": 0,
+   "length": 22,
+   "depth": 4
+  },
+  {
+   "type": "landmark",
+   "style": "stand",
+   "x": 16,
+   "z": 16.6,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 84,
+   "tiers": 16,
+   "roof": true
+  },
+  {
+   "type": "landmark",
+   "style": "bleachers",
+   "x": 108,
+   "z": 16.6,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 80,
+   "tiers": 13
+  },
+  {
+   "type": "landmark",
+   "style": "bleachers",
+   "x": -86,
+   "z": 78.6,
+   "dirX": 0,
+   "dirZ": -1,
+   "length": 54,
+   "tiers": 14
+  },
+  {
+   "type": "landmark",
+   "style": "stand",
+   "x": 178,
+   "z": -225.4,
+   "dirX": 0,
+   "dirZ": -1,
+   "length": 66,
+   "tiers": 13
+  },
+  {
+   "type": "landmark",
+   "style": "usa-flags",
+   "x": 0,
+   "z": 0,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 17,
+   "points": [
+    [8, 18.6],
+    [104, 34.6],
+    [194, 12.6],
+    [-58, 34.6]
+   ]
+  },
+  {
+   "type": "landmark",
+   "style": "usa-flags",
+   "x": 0,
+   "z": 0,
+   "dirX": 1,
+   "dirZ": 0,
+   "length": 36,
+   "points": [
+    [28, -47.4]
+   ]
+  },
+  {
+   "type": "paddock",
+   "x0": 18,
+   "z0": 54.6,
+   "x1": 182,
+   "z1": 94.6
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 486,
+   "to": 550,
+   "side": "left",
+   "style": "none"
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 486,
+   "to": 550,
+   "side": "right",
+   "style": "none"
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 1285,
+   "to": 1324,
+   "side": "left",
+   "style": "none"
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 1285,
+   "to": 1324,
+   "side": "right",
+   "style": "none"
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 1324,
+   "to": 1395,
+   "side": "left",
+   "style": "concrete",
+   "banners": true,
+   "fence": true
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 1324,
+   "to": 1395,
+   "side": "right",
+   "style": "concrete",
+   "banners": true,
+   "fence": true
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 0,
+   "to": 68,
+   "side": "left",
+   "style": "concrete",
+   "banners": true,
+   "fence": true
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 0,
+   "to": 68,
+   "side": "right",
+   "style": "concrete",
+   "banners": true,
+   "fence": true
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 589,
+   "to": 679,
+   "side": "left",
+   "style": "concrete",
+   "banners": true,
+   "fence": true
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 192,
+   "to": 238,
+   "side": "left",
+   "style": "tyres",
+   "colours": [
+    "#c62f34",
+    "#f7f1e3",
+    "#24407a"
+   ],
+   "block": 4
+  },
+  {
+   "type": "barrier",
+   "path": "main",
+   "from": 834,
+   "to": 892,
+   "side": "left",
+   "style": "tyres",
+   "colours": [
+    "#c62f34",
+    "#f7f1e3",
+    "#24407a"
+   ],
+   "block": 4
+  },
+  {
+   "type": "barrier",
+   "path": "joker",
+   "from": 40,
+   "to": 326,
+   "side": "left",
+   "style": "none"
+  },
+  {
+   "type": "barrier",
+   "path": "joker",
+   "from": 40,
+   "to": 326,
+   "side": "right",
+   "style": "none"
+  },
+  {
+   "type": "crowd",
+   "path": "main",
+   "from": 937,
+   "to": 1064,
+   "side": "right",
+   "depth": 7
+  },
+  {
+   "type": "crowd",
+   "path": "main",
+   "from": 591,
+   "to": 677,
+   "side": "left",
+   "depth": 9
+  },
+  {
+   "type": "crowd",
+   "path": "main",
+   "from": 138,
+   "to": 178,
+   "side": "left",
+   "depth": 5
+  }
+ ]
 }
