@@ -57,6 +57,9 @@ const MAX_DRIFT = 0.95;
 const OFF_CAMBER_SLIDE = 6;
 const OFF_CAMBER_MISTAKES = 4;
 
+/** Share of its speed a car loses when it falls short of a gap jump. */
+const SHORT_LOSS = 0.3;
+
 type CarState = 'drive' | 'spin' | 'recover' | 'retired';
 
 interface Car {
@@ -530,7 +533,7 @@ export class RaceSim {
     if (any) {
       for (const c of this.cars) {
         this.phys.setEnabled(c.idx, near[c.idx]);
-        if (near[c.idx] && this.ctx.track.crossing) this.phys.setLevel(c.idx, this.ctx.track.levelOf(c.path, c.s));
+        if (near[c.idx] && (this.ctx.track.crossing || this.ctx.track.def.gap)) this.phys.setLevel(c.idx, this.levelOf(c));
         if (near[c.idx]) this.phys.setState(c.idx, c.x, c.z, c.yaw, c.cvx, c.cvz, c.cw);
       }
       contacts = this.phys.step();
@@ -556,10 +559,25 @@ export class RaceSim {
     return contacts;
   }
 
-  /** Is one car on a bridge and the other on the road below it? */
+  /** Is one car on a bridge, or flying over a gap, and the other on the road below it? */
   private apart(a: Car, b: Car): boolean {
     const { track } = this.ctx;
-    return track.crossing !== null && track.levelOf(a.path, a.s) * track.levelOf(b.path, b.s) < 0;
+    return (track.crossing !== null || track.def.gap !== undefined) && this.levelOf(a) * this.levelOf(b) < 0;
+  }
+
+  /** 1 up on a bridge or flying over a gap, -1 on the road underneath, 0 anywhere else (also down in the gap after falling short). */
+  private levelOf(c: Car): -1 | 0 | 1 {
+    const { track } = this.ctx;
+    const gap = track.def.gap;
+    if (!gap) return track.levelOf(c.path, c.s);
+    if (c.path === 'main') return c.air && c.s >= gap.main[0] - 10 && c.s <= gap.main[1] ? 1 : 0;
+    return c.path === 'joker' && c.s >= gap.joker[0] && c.s <= gap.joker[1] ? -1 : 0;
+  }
+
+  /** Is the car down in a gap it should have jumped? */
+  private inGap(c: Car): boolean {
+    const gap = this.ctx.track.def.gap;
+    return gap !== undefined && c.path === 'main' && c.s > gap.main[0] + 4 && c.s < gap.main[1];
   }
 
   private command(c: Car, vx: number, vz: number, yawRate: number) {
@@ -1185,7 +1203,8 @@ export class RaceSim {
     const slope = (hF - hB) / 3;
     if (!c.air) {
       const curv = (hF - 2 * h0 + hB) / 2.25;
-      if (sp > 8 && sp * sp * curv < -G && c.state !== 'retired') {
+      // A car that fell short climbs out of the gap on its wheels.
+      if (sp > 8 && sp * sp * curv < -G && c.state !== 'retired' && !this.inGap(c)) {
         c.air = true;
         c.airT = 0;
         c.y = ground;
@@ -1254,6 +1273,15 @@ export class RaceSim {
     c.landedT = 0.3;
     this.event('jump', [c.idx], c.airT);
     if (!this.racing(c)) return;
+    if (this.inGap(c)) {
+      // Fell short: a heavy landing on the far slope.
+      const loss = c.v * (SHORT_LOSS + this.rng() * 0.1);
+      c.v -= loss;
+      c.unsettleT = 1.4;
+      c.damage += 1;
+      this.event('landing', [c.idx], loss);
+      return;
+    }
     const r = c.entry.driver.ratings;
     const sus = c.entry.calls.setup.suspension;
     const p = this.k.badLandingChance * clamp(impact / 4, 0.3, 2) * (1.4 - r.jumps / 100) * (1 + 0.4 * sus);
