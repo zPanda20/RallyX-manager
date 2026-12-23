@@ -29,9 +29,9 @@ export function peugeot205(): CarNode {
   const body = new CarBody(
     {
       shoulderY: [[1.92, 0.74], [1.32, 0.875], [0.72, 0.905], [0, 0.935], [-0.66, 0.96], [-1.23, 0.99], [-1.8, 0.985]],
-      shoulderX: [[1.8, 0.8], [1.32, 0.87], [0.8, 0.8], [-0.68, 0.8], [-0.92, 0.905], [-1.5, 0.91], [-1.78, 0.845]],
+      shoulderX: [[1.8, 0.8], [1.32, 0.87], [1.0, 0.872], [0.8, 0.785], [-0.66, 0.785], [-0.9, 0.925], [-1.58, 0.93], [-1.78, 0.845]],
       creaseY: [[1.9, 0.52], [1.0, 0.65], [0.72, 0.69], [-0.66, 0.7], [-1.8, 0.64]],
-      creaseX: [[1.8, 0.865], [1.32, 0.93], [0.72, 0.845], [-0.68, 0.845], [-0.92, 0.95], [-1.5, 0.95], [-1.78, 0.88]],
+      creaseX: [[1.8, 0.865], [1.32, 0.94], [1.0, 0.935], [0.78, 0.845], [-0.66, 0.845], [-0.9, 0.965], [-1.58, 0.965], [-1.78, 0.88]],
       innerX: [[1.92, 0.58], [1.32, 0.66], [0.72, 0.72], [-0.66, 0.73], [-1.23, 0.72], [-1.8, 0.68]],
       innerY: [[1.92, 0.745], [1.32, 0.845], [0.86, 0.895], [0.72, 0.91], [0, 0.94], [-0.66, 0.965], [-1.8, 0.985]],
     },
@@ -56,26 +56,27 @@ export function peugeot205(): CarNode {
   const grille: Pt[] = [[-0.42, 0.25], [0.42, 0.25], [0.52, 0.38], [0.37, 0.7], [-0.37, 0.7], [-0.52, 0.38]];
   front.pocket(grille, 0.06);
   for (const [y, half] of [[0.665, 0.375], [0.615, 0.4], [0.565, 0.42]]) front.shape('Paint', rect(-half, y, half, y + 0.02), -0.006, 0.03);
+  front.outline('Trim', grille, 0.016, 0.014, 0.03);
   // Short dashes that thin out towards the bottom.
   for (let r = 0; r < 5; r++)
     for (let k = 0; k < 5; k++) {
       const x = 0.03 + k * 0.088 + (r % 2) * 0.03;
       front.shape('Trim', rect(x, 0.285 + r * 0.05, x + 0.052, 0.293 + r * 0.054), -0.018, 0.03);
     }
-  // Square lens as on the 205, then three claws of light.
-  front.pocket([[0.445, 0.595], [0.738, 0.595], [0.718, 0.715], [0.4, 0.715]], 0.045);
-  front.shape('Headlight', rect(0.44, 0.62, 0.515, 0.695), -0.014, 0.025);
-  for (const x of [0.538, 0.6, 0.662]) front.shape('Headlight', [[x, 0.602], [x + 0.032, 0.602], [x + 0.046, 0.708], [x + 0.014, 0.708]], 0.004, 0.045);
-  // The fang.
-  front.shape('Trim', [[0.59, 0.27], [0.645, 0.27], [0.738, 0.592], [0.655, 0.592]], 0.006, 0.02);
-  front.shape('Headlight', [[0.61, 0.295], [0.632, 0.295], [0.718, 0.592], [0.68, 0.592]], 0.014, 0.02);
+  // A narrow wedge: a slanted lens at its sharp end, then three pointed claws of light.
+  front.pocket([[0.425, 0.628], [0.6, 0.585], [0.735, 0.6], [0.722, 0.718], [0.388, 0.688]], 0.05);
+  front.shape('Headlight', [[0.442, 0.642], [0.52, 0.622], [0.538, 0.69], [0.412, 0.679]], -0.016, 0.025);
+  for (const x of [0.555, 0.61, 0.665]) front.shape('Headlight', [[x, 0.6], [x + 0.01, 0.6], [x + 0.049, 0.709], [x + 0.014, 0.706]], 0.006, 0.05);
+  // The fang, down to a point.
+  front.shape('Trim', [[0.594, 0.23], [0.602, 0.23], [0.738, 0.588], [0.652, 0.576]], 0.006, 0.02);
+  front.shape('Headlight', [[0.61, 0.275], [0.615, 0.275], [0.722, 0.588], [0.678, 0.582]], 0.014, 0.02);
   body.onBonnet('Dark', 0.45, 0.6, 1.3, 1.08, 0.007);
   // The T16's winglets at the corners of the bumper.
   b.hexa('Paint', [[0.8, 0.27, 1.93], [0.98, 0.2, 1.9], [0.98, 0.222, 1.9], [0.8, 0.295, 1.93], [0.86, 0.32, 1.76], [0.98, 0.27, 1.76], [0.98, 0.292, 1.76], [0.86, 0.345, 1.76]]);
 
   // Tail lights: three claws at each end of a black band.
   tail.pocket([[-0.765, 0.79], [0.765, 0.79], [0.75, 0.935], [-0.75, 0.935]], 0.035);
-  for (const x of [0.52, 0.6, 0.68]) tail.shape('Taillight', [[x, 0.803], [x + 0.044, 0.803], [x + 0.062, 0.923], [x + 0.018, 0.923]], 0.006, 0.04);
+  for (const x of [0.52, 0.6, 0.68]) tail.shape('Taillight', [[x, 0.8], [x + 0.022, 0.8], [x + 0.068, 0.925], [x + 0.02, 0.925]], 0.006, 0.04);
   for (const y of [0.822, 0.858, 0.894]) tail.shape('Trim', rect(-0.49, y, 0.49, y + 0.014), -0.006, 0.025);
   tail.pocket([[-0.6, 0.36], [0.6, 0.36], [0.54, 0.5], [-0.54, 0.5]], 0.05);
   for (const y of [0.4, 0.45]) tail.shape('Trim', rect(-0.56, y, 0.56, y + 0.014), -0.01, 0.03);
@@ -90,7 +91,7 @@ export function peugeot205(): CarNode {
   body.skirts(1.98);
   body.cabin(CABIN);
   body.roofScoop(0.0, 1.43, 0.15);
-  body.flares(arches);
+  body.flares(arches, 'Paint', 0.026);
   body.doorLines(0.66, -0.56);
   body.mirrors(-0.01, 0.0);
   // The 206 WRC's wing: two painted horns that sweep up off the roof, with a curved blade between them.
@@ -103,10 +104,11 @@ export function peugeot205(): CarNode {
   tail.finish();
   const shape: Shape = {
     badges: { nose: [0.6, 0.13, 0.145], tail: [0.863, 0.105, 0.117] },
-    nosePlan: [[0.4, 0], [0.78, 0.07]],
-    tailPlan: [[0.45, 0], [0.8, 0.06]],
-    tailSide: [[0.985, -0.02], [0.95, 0.025], [0.6, 0.03], [0.54, -0.03], [0.35, -0.02]],
-    dome: [0.26, 0.33, 0.02],
+    nosePlan: [[0.16, 0], [0.4, 0.03], [0.6, 0.085], [0.8, 0.16]],
+    noseSide: [[0.69, 0], [0.6, 0.035], [0.42, 0.02], [0.27, -0.03], [0.17, -0.03]],
+    tailPlan: [[0.25, 0], [0.5, 0.03], [0.8, 0.11]],
+    tailSide: [[0.985, -0.045], [0.95, 0.03], [0.78, 0.04], [0.61, 0.03], [0.54, -0.05], [0.35, -0.03]],
+    dome: [0.24, 0.34, 0.034],
   };
   return body.build('Peugeot205', { kind: 'spokes', count: 14, width: 0.009, mat: 'Rim' }, body.plates(CABIN), shape);
 }

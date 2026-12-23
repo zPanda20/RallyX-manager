@@ -75,6 +75,8 @@ export type WheelStyle = { kind: 'covered' } | { kind: 'spokes'; count: number; 
 export interface Shape {
   nosePlan: Table;
   tailPlan: Table;
+  /** Ledges and lips on the nose, top first. */
+  noseSide?: Table;
   /** Ledges and lips on the tail, top first. */
   tailSide?: Table;
   /** A raised middle of the bonnet: its flat half width, where it ends, and its height. */
@@ -441,10 +443,12 @@ export class CarBody {
     const table = (t: Table) => along([...t].reverse());
     const [nose, tail] = [table(s.nosePlan), table(s.tailPlan)];
     const side = s.tailSide ? along(s.tailSide) : () => 0;
+    const brow = s.noseSide ? along(s.noseSide) : () => 0;
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
     const cuts = (t: Table) => t.flatMap(([at]) => (at > 0 ? [at, -at] : [0])).map((at) => ({ axis: 0 as const, at }));
-    this.b.bend((p) => p[2] > 1.78, cuts(s.nosePlan), ([x, y, z]) => [x, y, z - nose(Math.abs(x)) * clamp((z - 1.76) / 0.18)]);
-    const planes = [...cuts(s.tailPlan), ...(s.tailSide ?? []).map(([at]) => ({ axis: 1 as const, at }))];
+    const levels = (t: Table = []) => t.map(([at]) => ({ axis: 1 as const, at }));
+    this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y)) * clamp((z - 1.76) / 0.18)]);
+    const planes = [...cuts(s.tailPlan), ...levels(s.tailSide)];
     this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y)) * clamp((-1.8 - z) / 0.12)]);
     if (!s.dome) return;
     const [flat, end, h] = s.dome;
