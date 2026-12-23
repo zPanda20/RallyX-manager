@@ -6,6 +6,7 @@ import { Crowd } from './crowd';
 import { clamp, soft, Svf } from './dsp';
 import { ENGINES, EngineVoice, type EngineTarget } from './engineVoice';
 import { ImpactBank } from './impacts';
+import type { Recording } from './recorded';
 import { C, CAR_STRIDE, type MixerMessage } from './protocol';
 import { Rain } from './rain';
 import { TyreVoice, type TyreTarget } from './tyreVoice';
@@ -62,6 +63,7 @@ export class RaceMixer {
   private readonly impacts: ImpactBank;
   private readonly crowd: Crowd;
   private readonly rain: Rain;
+  private recording: Recording | null = null;
   private raining = 0;
   private pace = 1;
   private crowdNear = 0;
@@ -88,9 +90,13 @@ export class RaceMixer {
   message(m: MixerMessage) {
     if (m.type === 'grid') {
       this.cars = m.engines.map((e, i) => new CarVoice(this.sr, e % ENGINES.length, i));
+      if (this.recording) for (const car of this.cars) car.engine.record(this.recording);
       this.frame = new Float32Array(m.engines.length * CAR_STRIDE);
       this.shots.length = 0;
       this.since = Infinity;
+    } else if (m.type === 'recording') {
+      this.recording = m.recording;
+      for (const car of this.cars) car.engine.record(m.recording);
     } else if (m.type === 'frame') {
       if (m.cars.length !== this.frame.length) return;
       this.frame = m.cars;

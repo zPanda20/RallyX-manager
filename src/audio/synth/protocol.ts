@@ -1,5 +1,7 @@
 /** What the page tells the mixer: one row of numbers per car each frame, plus one-off sounds. */
 
+import type { Recording } from './recorded';
+
 /** What is under a tyre, by how it sounds. Damp and wet are asphalt; mud is any loose ground in the rain. */
 export const MATERIALS = ['asphalt', 'gravel', 'sand', 'dirt', 'ice', 'water', 'damp', 'wet', 'mud'] as const;
 export type Material = (typeof MATERIALS)[number];
@@ -43,6 +45,8 @@ export const CAR_STRIDE = 16;
 export type HitKind = 'crash' | 'landing';
 
 export type MixerMessage =
+  /** The recorded engine, once the page has loaded it. */
+  | { type: 'recording'; recording: Recording }
   /** A new grid: which engine each car has. */
   | { type: 'grid'; engines: number[] }
   /** `rain` 0..1. `pace` is 1 live, less in slow motion: the drops fall slower. */
