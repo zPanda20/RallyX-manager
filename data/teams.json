@@ -16,7 +16,7 @@
     { "id": "tideglass-racing", "name": "Tideglass Racing", "short": "TDG", "car": "alpine-a290", "colours": ["#159D9B", "#073D43"] },
     { "id": "vantor-racing", "name": "Vantor Racing", "short": "VNT", "car": "lancia-delta", "colours": ["#E2202E", "#14171C"] },
     { "id": "insurgent-motorsport", "name": "Insurgent Motorsport", "short": "INS", "car": "toyota-celica", "colours": ["#D9DDE0", "#E2202E"] },
-    { "id": "paxon-racing", "name": "Paxon Racing", "short": "PAX", "car": "volvo-480", "colours": ["#FFD128", "#14171C"] },
+    { "id": "paxon-racing", "name": "Paxon Racing", "short": "PAX", "car": "renault-5", "colours": ["#FFD128", "#14171C"] },
     { "id": "monarch-works", "name": "Monarch Works", "short": "MON", "car": "bmw-m3", "colours": ["#F8F8F5", "#E2202E"] },
     { "id": "halcyon-racing", "name": "Halcyon Racing", "short": "HCY", "car": "renault-5", "colours": ["#81C9ED", "#FFF4DD"] },
     { "id": "kingswood-motorsport", "name": "Kingswood Motorsport", "short": "KGW", "car": "mg-metro", "colours": ["#123F30", "#F3E8CE"] },
@@ -65,7 +65,8 @@
     { "id": "catalunya-racing", "name": "Catalunya Racing", "short": "CAT", "car": "cupra-ibiza", "colours": ["#14227A", "#FFD21F"] },
     { "id": "oakspeed", "name": "Oakspeed", "short": "OAK", "car": "mazda-3", "colours": ["#4A3630", "#F2B744"] },
     { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "ford-rs200", "colours": ["#B4BCC1", "#D0202E"] },
-    { "id": "kyalami-racing", "name": "Kyalami Racing", "short": "KYA", "car": "wuling", "colours": ["#1FA893", "#F2402B"] }
+    { "id": "kyalami-racing", "name": "Kyalami Racing", "short": "KYA", "car": "wuling", "colours": ["#1FA893", "#F2402B"] },
+    { "id": "trident", "name": "Trident Racing", "short": "TRI", "car": "volvo-480", "colours": ["#1C3F94", "#D2AE38"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -587,6 +588,14 @@
     { "id": "kyalami-racing-driver-3", "team": "kyalami-racing", "name": "Kudzai Chikomba", "nationality": "Zimbabwe", "code": "CHK", "number": "0093",
       "ratings": { "pace": 82, "racecraft": 79, "aggression": 86, "consistency": 73, "starts": 90, "gravel": 85, "tarmac": 78, "jumps": 89 } },
     { "id": "kyalami-racing-driver-4", "team": "kyalami-racing", "name": "Lorato Mfetane", "nationality": "Botswana", "code": "MFE", "number": "0011",
-      "ratings": { "pace": 81, "racecraft": 81, "aggression": 74, "consistency": 82, "starts": 83, "gravel": 91, "tarmac": 75, "jumps": 87 } }
+      "ratings": { "pace": 81, "racecraft": 81, "aggression": 74, "consistency": 82, "starts": 83, "gravel": 91, "tarmac": 75, "jumps": 87 } },
+    { "id": "trident-driver-1", "team": "trident", "name": "Wade Corrigan", "nationality": "United States", "code": "COG", "number": "0113",
+      "ratings": { "pace": 88, "racecraft": 83, "aggression": 81, "consistency": 79, "starts": 87, "gravel": 86, "tarmac": 84, "jumps": 88 } },
+    { "id": "trident-driver-2", "team": "trident", "name": "Ngaire Tamihana", "nationality": "New Zealand", "code": "NGT", "number": "0213",
+      "ratings": { "pace": 85, "racecraft": 86, "aggression": 68, "consistency": 86, "starts": 80, "gravel": 89, "tarmac": 80, "jumps": 86 } },
+    { "id": "trident-driver-3", "team": "trident", "name": "Stelios Marangos", "nationality": "Greece", "code": "MRG", "number": "0313",
+      "ratings": { "pace": 84, "racecraft": 82, "aggression": 76, "consistency": 82, "starts": 83, "gravel": 80, "tarmac": 89, "jumps": 79 } },
+    { "id": "trident-driver-4", "team": "trident", "name": "Ebba Sjölander", "nationality": "Sweden", "code": "SJO", "number": "0413",
+      "ratings": { "pace": 82, "racecraft": 84, "aggression": 63, "consistency": 89, "starts": 79, "gravel": 92, "tarmac": 76, "jumps": 83 } }
   ]
 }
