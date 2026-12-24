@@ -34,6 +34,8 @@ export interface MotorStyle {
   rough: number;
   /** Nothing much is heard above this (Hz), off the throttle. */
   top: number;
+  /** How loud it is next to a car with nothing but a motor; 1 if left out. */
+  level?: number;
 }
 const USUAL: MotorStyle = { gear: 1, tones: TONES, steps: 1, rough: 1, top: 1500 };
 const TAU = 2 * Math.PI;
@@ -100,7 +102,7 @@ export class MotorVoice {
       const step = Math.sin(this.notePhase) + 0.5 * Math.sin(2 * this.notePhase) + 0.3 * Math.sin(3 * this.notePhase);
       this.air.run(w);
       this.tone.run(soft((y * level + step * pulling * (1 + this.rough)) * 1.25) + this.air.band * 0.3 * going * on);
-      out[i] += this.tone.low * 0.92 * rear;
+      out[i] += this.tone.low * 0.92 * rear * (style.level ?? 1);
     }
   }
 }

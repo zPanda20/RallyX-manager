@@ -4,7 +4,7 @@
     { "id": "veyra-motorsport", "name": "Veyra Korvex", "short": "VEY", "car": "subaru-impreza", "colours": ["#6026A0", "#F7F5F0"] },
     { "id": "toxiforge-racing", "name": "Toxiforge Racing", "short": "TOX", "car": "subaru-impreza", "colours": ["#79ED18", "#532099"] },
     { "id": "kavant-works-racing", "name": "Kavant Works Racing", "short": "KAV", "car": "audi-quattro", "colours": ["#484D5B", "#F5F5F5"] },
-    { "id": "nulltrace-motorsport", "name": "Nulltrace Motorsport", "short": "NUL", "car": "hyundai-pony", "colours": ["#C5F52D", "#151719"] },
+    { "id": "nulltrace-motorsport", "name": "Nulltrace Motorsport", "short": "NUL", "car": "byd-flyer", "colours": ["#C5F52D", "#151719"] },
     { "id": "starforge-racing", "name": "Starforge Racing", "short": "STF", "car": "ford-rs200", "colours": ["#10246F", "#F5F3EB"] },
     { "id": "solvane-motorsport", "name": "Solvane Motorsport", "short": "SOL", "car": "cupra-ibiza", "colours": ["#691B32", "#FAF2DF"] },
     { "id": "ironmile-racing", "name": "Ironmile Racing", "short": "IRN", "car": "lancia-delta", "colours": ["#ABB3BE", "#111318"] },
@@ -38,7 +38,7 @@
     { "id": "danseker-racing", "name": "Danseker Racing", "short": "DAN", "car": "vw-golf", "colours": ["#F58A1F", "#17305E"] },
     { "id": "shadow-racing", "name": "Shadow Racing", "short": "SHA", "car": "cupra-ibiza", "colours": ["#101318", "#B7BFC4"] },
     { "id": "ctic-team", "name": "CTIC Team", "short": "CTI", "car": "lynk-co", "colours": ["#F4F5F2", "#D5ED25"] },
-    { "id": "minardi-motorsport", "name": "Minardi Motorsport", "short": "MIN", "car": "lancia-delta", "colours": ["#101D34", "#F2BE27"] },
+    { "id": "minardi-motorsport", "name": "Minardi Motorsport", "short": "MIN", "car": "alfa-giulietta", "colours": ["#101D34", "#F2BE27"] },
     { "id": "strakka-racing", "name": "Strakka Racing", "short": "STR", "car": "vw-golf", "colours": ["#101318", "#F4F5F2"] },
     { "id": "audi-sport", "name": "Audi Sport", "short": "AUD", "car": "audi-quattro", "colours": ["#F2F3F3", "#D82430"] },
     { "id": "jagermeister-racing", "name": "Jägermeister Racing", "short": "JAG", "car": "bmw-m3", "colours": ["#F37025", "#191919"] },
@@ -64,9 +64,10 @@
     { "id": "kodak", "name": "Kodak Racing", "short": "KOD", "car": "mitsubishi-lancer", "colours": ["#FFC20E", "#E1141D"] },
     { "id": "catalunya-racing", "name": "Catalunya Racing", "short": "CAT", "car": "cupra-ibiza", "colours": ["#14227A", "#FFD21F"] },
     { "id": "oakspeed", "name": "Oakspeed", "short": "OAK", "car": "mazda-3", "colours": ["#4A3630", "#F2B744"] },
-    { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "ford-rs200", "colours": ["#B4BCC1", "#D0202E"] },
+    { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "mercedes-190e", "colours": ["#B4BCC1", "#D0202E"] },
     { "id": "kyalami-racing", "name": "Kyalami Racing", "short": "KYA", "car": "wuling", "colours": ["#1FA893", "#F2402B"] },
-    { "id": "trident", "name": "Trident Racing", "short": "TRI", "car": "volvo-480", "colours": ["#1C3F94", "#D2AE38"] }
+    { "id": "trident", "name": "Trident Racing", "short": "TRI", "car": "volvo-480", "colours": ["#1C3F94", "#D2AE38"] },
+    { "id": "sauber-racing", "name": "Sauber Racing", "short": "SAU", "car": "alfa-giulietta", "colours": ["#C8102E", "#F5F6F7"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -596,6 +597,14 @@
     { "id": "trident-driver-3", "team": "trident", "name": "Stelios Marangos", "nationality": "Greece", "code": "MRG", "number": "0313",
       "ratings": { "pace": 84, "racecraft": 82, "aggression": 76, "consistency": 82, "starts": 83, "gravel": 80, "tarmac": 89, "jumps": 79 } },
     { "id": "trident-driver-4", "team": "trident", "name": "Ebba Sjölander", "nationality": "Sweden", "code": "SJO", "number": "0413",
-      "ratings": { "pace": 82, "racecraft": 84, "aggression": 63, "consistency": 89, "starts": 79, "gravel": 92, "tarmac": 76, "jumps": 83 } }
+      "ratings": { "pace": 82, "racecraft": 84, "aggression": 63, "consistency": 89, "starts": 79, "gravel": 92, "tarmac": 76, "jumps": 83 } },
+    { "id": "sauber-racing-driver-1", "team": "sauber-racing", "name": "Matteus Silva", "nationality": "Portugal", "code": "SIL", "number": "0040",
+      "ratings": { "pace": 87, "racecraft": 84, "aggression": 72, "consistency": 80, "starts": 86, "gravel": 78, "tarmac": 90, "jumps": 81 } },
+    { "id": "sauber-racing-driver-2", "team": "sauber-racing", "name": "Freja Haugaard", "nationality": "Denmark", "code": "HAU", "number": "004",
+      "ratings": { "pace": 85, "racecraft": 83, "aggression": 88, "consistency": 74, "starts": 84, "gravel": 91, "tarmac": 78, "jumps": 87 } },
+    { "id": "sauber-racing-driver-3", "team": "sauber-racing", "name": "Anouk Zellweger", "nationality": "Switzerland", "code": "ZWG", "number": "0024",
+      "ratings": { "pace": 82, "racecraft": 90, "aggression": 55, "consistency": 91, "starts": 79, "gravel": 80, "tarmac": 86, "jumps": 77 } },
+    { "id": "sauber-racing-driver-4", "team": "sauber-racing", "name": "Tommaso Valtorta", "nationality": "Italy", "code": "VTA", "number": "0044",
+      "ratings": { "pace": 88, "racecraft": 79, "aggression": 83, "consistency": 71, "starts": 89, "gravel": 82, "tarmac": 84, "jumps": 80 } }
   ]
 }

@@ -3317,6 +3317,54 @@
         "plate": "#1C3F94",
         "color": "#F4F5F6"
       }
+    },
+    {
+      "id": "sauber-racing-1",
+      "image": "sauber-racing-1.png",
+      "team": "sauber-racing",
+      "driver": "sauber-racing-driver-1",
+      "paint": "#F5F6F7",
+      "paint2": "#C8102E",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#C8102E"
+      }
+    },
+    {
+      "id": "sauber-racing-2",
+      "image": "sauber-racing-2.png",
+      "team": "sauber-racing",
+      "driver": "sauber-racing-driver-2",
+      "paint": "#C8102E",
+      "paint2": "#F5F6F7",
+      "number": {
+        "plate": "#C8102E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "sauber-racing-3",
+      "image": "sauber-racing-3.png",
+      "team": "sauber-racing",
+      "driver": "sauber-racing-driver-3",
+      "paint": "#F5F6F7",
+      "paint2": "#0B7A43",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#0B7A43"
+      }
+    },
+    {
+      "id": "sauber-racing-4",
+      "image": "sauber-racing-4.png",
+      "team": "sauber-racing",
+      "driver": "sauber-racing-driver-4",
+      "paint": "#14234B",
+      "paint2": "#C8102E",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#14234B"
+      }
     }
   ]
 }

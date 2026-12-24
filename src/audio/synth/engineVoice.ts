@@ -74,6 +74,8 @@ interface EngineKind {
   pedal?: number;
   /** No engine at all: motorVoice.ts plays instead, and the rest here is not used. */
   electric?: boolean | MotorStyle;
+  /** An electric motor that works with the engine. The engine sleeps until the car does `wakes` (metres a second), and drops out again under `sleeps`. */
+  hybrid?: { motor: MotorStyle; wakes: number; sleeps: number };
 }
 
 /** What the drive trace calls idle and the shift point (rpm). */
@@ -199,6 +201,71 @@ export const ENGINES: EngineKind[] = [
     level: 1.12,
     limp: 0.85,
   },
+  // A racing V8 whose two banks take turns evenly, so it has none of the big V8's burble: a hard, tight howl
+  // that climbs and climbs, with real weight under it. No turbo.
+  {
+    name: 'racing-v8',
+    fires: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875],
+    amps: [1.2, 0.74, 1.12, 0.8, 1.16, 0.7, 1.1, 0.78],
+    pipe: 6.2,
+    manifold: 1.7,
+    body: 520,
+    rasp: 1180,
+    turbo: 0,
+    revs: 0.98,
+    intake: 2.2,
+    bright: 350,
+    pops: 0.12,
+    popForce: 0.8,
+    boom: [175, 0.9],
+    shut: 0.46,
+    under: 0.25,
+    pulse: 1.9,
+  },
+  // A V6 with no turbo that sings: smooth and rich low down, then a clear, rising tenor with its air intakes joining in.
+  {
+    name: 'singing-v6',
+    fires: [0, 0.155, 1 / 3, 0.488, 2 / 3, 0.822],
+    amps: [1.12, 0.9, 1.06, 0.94, 1.1, 0.88],
+    pipe: 5.4,
+    manifold: 2.4,
+    body: 690,
+    rasp: 1540,
+    turbo: 0,
+    revs: 1.2,
+    intake: 3.2,
+    bright: 500,
+    pops: 0.16,
+    popForce: 0.45,
+    boom: [205, 0.75],
+    shut: 0.4,
+    under: 1,
+    pulse: 1.8,
+  },
+  // A hybrid: the electric motor pulls away alone, then a tiny three-cylinder engine wakes up and buzzes to the top.
+  {
+    name: 'hybrid-three',
+    fires: [0, 1 / 3, 2 / 3],
+    amps: [1.2, 0.95, 1.08],
+    pipe: 4.9,
+    manifold: 1.4,
+    body: 600,
+    rasp: 1750,
+    turbo: 0,
+    revs: 1.72,
+    intake: 1.5,
+    bright: 300,
+    pops: 0.08,
+    popForce: 0.5,
+    boom: [215, 0.6],
+    shut: 0.3,
+    pulse: 1.9,
+    hybrid: {
+      motor: { gear: 0.8, tones: [[2, 0.7, 0.4], [4, 0.45, 0.24], [6, 0.12, 0.3], [8.06, 0.2, 0.08], [13.2, 0.08, 0.05]], steps: 0.7, rough: 0.7, top: 1400, level: 0.5 },
+      wakes: 10,
+      sleeps: 5,
+    },
+  },
 ];
 
 /** The limp of an engine that idles badly: how much each puff in a row loses. Bra-ap, bra-ap. */
@@ -288,6 +355,8 @@ export class EngineVoice {
   private readonly other?: EngineVoice;
   private drift = 0;
   private readonly motor?: MotorVoice;
+  /** A hybrid's engine is running. */
+  private awake = false;
   private readonly bodyF: Svf;
   private readonly raspF: Svf;
   private readonly intakeF: Svf;
@@ -331,6 +400,7 @@ export class EngineVoice {
     this.nowK = 1 / (0.009 * sr);
     this.usualK = 1 / (0.3 * sr);
     if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune, this.kind.electric === true ? undefined : this.kind.electric);
+    if (this.kind.hybrid) this.motor = new MotorVoice(sr, this.noise, tune, this.kind.hybrid.motor);
     if (this.kind.second) this.other = new EngineVoice(sr, engineIndex(this.kind.second), seed + 1, tune);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
@@ -395,7 +465,8 @@ export class EngineVoice {
 
   /** Add `n` samples into `out`. */
   render(out: Float32Array, n: number, to: EngineTarget, pitch: number) {
-    if (this.motor) return this.motor.render(out, n, to, pitch);
+    this.motor?.render(out, n, to, pitch);
+    if (this.kind.electric) return;
     const { sr, noise, kind, pipe, mask } = this;
     const dt = n / sr;
     if (this.other) {
@@ -413,7 +484,8 @@ export class EngineVoice {
     if (to.load < 0.25 && this.load > 0.25 && this.spool * (kind.turbo ?? 1) > 0.5) this.flutter.lift(this.spool);
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (kind.lag ?? 1) : kind.volley ? 2.5 : 0.5)));
 
-    const running = to.ignition > 0.5;
+    if (kind.hybrid) this.awake = to.speed > (this.awake ? kind.hybrid.sleeps : kind.hybrid.wakes);
+    const running = to.ignition > 0.5 && (!kind.hybrid || this.awake);
     if (kind.cams) {
       const wild = this.rpm > kind.cams - (this.cam > 0.5 ? 300 : 0) && this.load > 0.3 ? 1 : 0;
       this.cam += (wild - this.cam) * (1 - Math.exp(-dt / 0.025));
