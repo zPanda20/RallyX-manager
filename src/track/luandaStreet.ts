@@ -215,11 +215,11 @@ export function pitHouse(group: THREE.Group, s: Site, length: number, depth: num
   tiledRoof(group, s, -over - 1.1, length + over + 1.1, -over - 1.1, depth + over + 1.1, top + 0.3, 3.6);
 
   // The name along the front, on a white board under the glass.
-  const [c, half] = [length / 2, 8];
+  const [c, half] = [length / 2, 11];
   board(
     group,
     'PitHouseSign',
-    [s.p(c + half, -over - 0.12, y + F1 - 0.75), s.p(c - half, -over - 0.12, y + F1 - 0.75), s.p(c - half, -over - 0.12, y + F1 + 0.35), s.p(c + half, -over - 0.12, y + F1 + 0.35)],
+    [s.p(c + half, -over - 0.12, y + F1 - 0.95), s.p(c - half, -over - 0.12, y + F1 - 0.95), s.p(c - half, -over - 0.12, y + F1 + 0.55), s.p(c + half, -over - 0.12, y + F1 + 0.55)],
     texture(1024, 70, (g2, w, h) => {
       g2.fillStyle = '#f4f2ea';
       g2.fillRect(0, 0, w, h);

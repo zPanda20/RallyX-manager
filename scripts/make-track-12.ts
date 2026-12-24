@@ -190,19 +190,22 @@ const scenery: TrackDef['scenery'] = [
   { type: 'landmark', style: 'stand', ...front([315, 220], [315, 148]), tiers: 13, depth: 16 },
   { type: 'landmark', style: 'angola-flags', ...front([284, 190], [284, 78]), depth: 1 },
   { type: 'landmark', style: 'screen', ...front([272, 214], [272, 234]), depth: 3 },
-  // The pit building, between the grid and the trucks.
-  { type: 'apron', x0: at(316, 0)[0], z0: at(0, -80)[1], x1: at(342, 0)[0], z1: at(0, -26)[1] },
-  { type: 'landmark', style: 'pit-house', ...front([321, -30], [321, -75]), depth: 13 },
-  { type: 'paddock', x0: at(342, 0)[0], z0: at(0, -80)[1], x1: at(442, 0)[0], z1: at(0, -26)[1] },
+  // The pit building, along the back of the paddock, with the trucks parked in front.
+  { type: 'apron', x0: at(334, 0)[0], z0: at(0, -116)[1], x1: at(440, 0)[0], z1: at(0, -84)[1] },
+  { type: 'landmark', style: 'pit-house', ...front([432, -96], [342, -96]), depth: 14 },
+  { type: 'paddock', x0: at(334, 0)[0], z0: at(0, -84)[1], x1: at(440, 0)[0], z1: at(0, -26)[1] },
   // The VIP lounge, across the street from turn 1.
   { type: 'apron', x0: at(312, 0)[0], z0: at(0, 230)[1], x1: at(342, 0)[0], z1: at(0, 270)[1] },
   { type: 'landmark', style: 'cuca-bar', ...front([313.5, 267], [313.5, 233]), depth: 24 },
   // --- The street the track is laid on. It carries on behind the grid towards Luanda, and straight ahead where the lap turns off.
   { type: 'circuit', id: 'north', width: MAIN_WIDTH, dashes: true, points: spots([[300, -69], [300, -110], [299, -160], [292, -215], [278, -270], [262, -325], [250, -380], [244, -440], [250, -510], [268, -580], [290, -650]]) },
   { type: 'circuit', id: 'south', width: MAIN_WIDTH, dashes: true, points: spots([[300, 214], [300, 250], [300, 300], [302, 350], [310, 405], [324, 460], [342, 515], [356, 570], [360, 630], [350, 700], [328, 770]]) },
-  // Black and white kerbstones along every road, just inside the walls.
-  ...['main', 'joker', 'start'].map((path) => ({ type: 'curb', path })),
-  ...['north', 'south'].map((path) => ({ type: 'curb', path, clear: 4.2, to: 380 })),
+  // Black and white kerbstones on the outside of the street, just inside the wall. Only where the road is asphalt.
+  { type: 'curb', path: 'main', side: 'left', from: 0, to: dirtFrom },
+  { type: 'curb', path: 'main', side: 'left', from: dirtTo, to: L },
+  { type: 'curb', path: 'start', side: 'left' },
+  { type: 'curb', path: 'north', side: 'right', clear: 4.2, to: 380 },
+  { type: 'curb', path: 'south', side: 'left', clear: 4.2, to: 380 },
   landmark('baobabs', [[262, 268]], 21),
   landmark('baobabs', [[352, 62], [358, 96], [351, 130], [360, 165], [352, 200], [362, 226], [356, 288], [196, 296], [330, 300], [372, 20]], 17),
   landmark('baobabs', [[208, 118], [268, 118], [262, 190], [206, 88], [150, 385], [120, 395], [212, 392], [262, 384], [236, 398], [400, 110], [410, 190], [395, 270], [430, 40], [140, -48], [90, -60], [200, -40], [255, -50], [40, -70], [60, 430], [160, 440], [-10, 440], [340, 390], [148, 215], [146, 120]], 13),

@@ -4753,26 +4753,26 @@
   },
   {
    "type": "apron",
-   "x0": 16,
-   "z0": -145,
-   "x1": 42,
-   "z1": -91
+   "x0": 34,
+   "z0": -181,
+   "x1": 140,
+   "z1": -149
   },
   {
    "type": "landmark",
    "style": "pit-house",
-   "x": 21,
-   "z": -95,
-   "dirX": 0,
-   "dirZ": -1,
-   "length": 45,
-   "depth": 13
+   "x": 132,
+   "z": -161,
+   "dirX": -1,
+   "dirZ": 0,
+   "length": 90,
+   "depth": 14
   },
   {
    "type": "paddock",
-   "x0": 42,
-   "z0": -145,
-   "x1": 142,
+   "x0": 34,
+   "z0": -149,
+   "x1": 140,
    "z1": -91
   },
   {
@@ -4832,25 +4832,34 @@
   },
   {
    "type": "curb",
-   "path": "main"
+   "path": "main",
+   "side": "left",
+   "from": 0,
+   "to": 171
   },
   {
    "type": "curb",
-   "path": "joker"
+   "path": "main",
+   "side": "left",
+   "from": 1341,
+   "to": 1360
   },
   {
    "type": "curb",
-   "path": "start"
+   "path": "start",
+   "side": "left"
   },
   {
    "type": "curb",
    "path": "north",
+   "side": "right",
    "clear": 4.2,
    "to": 380
   },
   {
    "type": "curb",
    "path": "south",
+   "side": "left",
    "clear": 4.2,
    "to": 380
   },
