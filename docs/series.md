@@ -66,7 +66,8 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 `src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 470 KB, with the other regions in it. Their finished events keep only the final classification, not every race.
 
 - **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
-- **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
+- **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings, teams and seats stay as they were.
+- **Driver ids** had their team in them until version 2. `data/driverIds.json` has every old id with the new one, and must never lose or change a line: older saves are read with it (`driverIds.ts`), and the AI's calls are still seeded with a driver's first id, so a season under way keeps the races it would have had.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. An optional field that older saves can do without doesn't need one. A save from a newer version, or one that can't be read, is reported and left alone.
 
 ## Pages

@@ -12,8 +12,11 @@ export interface DriverRatings {
 }
 
 export interface DriverDef {
+  /** Their own, for good: it never has a team in it. */
   id: string;
   team: string;
+  /** Which of the team's cars they drive, from 1. The car's livery goes with it (liveries.json). */
+  seat: number;
   name: string;
   /** The country, as shown on screen. */
   nationality: string;

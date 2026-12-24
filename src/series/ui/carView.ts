@@ -57,7 +57,7 @@ export async function createCarView(canvas: HTMLCanvasElement): Promise<CarView 
     async show(driver, team) {
       const turn = ++wanted;
       const next = new RaceCar(await loadCar(carOf(team).id));
-      await next.applyLivery(resolveLivery({ driverId: driver.id, teamId: team.id, teamColours: team.colours }));
+      await next.applyLivery(resolveLivery({ teamId: team.id, seat: driver.seat, teamColours: team.colours }));
       next.setNumber(driver.number);
       if (turn !== wanted) return next.dispose(); // another car was picked while this one loaded
       if (car) {

@@ -6,7 +6,7 @@ import { configureLiveryTexture } from './liveryMaterial';
 import type { NumberStyle } from './numberPlates';
 
 /**
- * liveries/liveries.json maps liveries to teams or drivers.
+ * liveries/liveries.json maps liveries to teams and their seats.
  *
  * - `image`: a PNG in liveries/ painted on the template. Optional.
  * - `paint` / `paint2`: fallback colours. They show wherever the image is
@@ -18,7 +18,8 @@ export interface LiveryEntry {
   id: string;
   image?: string;
   team?: string;
-  driver?: string;
+  /** The team's car it is for, from 1. Without one it is the team's standard livery. */
+  seat?: number;
   /** An extra livery for single events. Only used when it's asked for by id. */
   oneOff?: boolean;
   paint?: string;
@@ -64,18 +65,18 @@ function resolveEntry(e: LiveryEntry, teamColours?: [string, string]): ResolvedL
 }
 
 /**
- * Pick a driver's livery: the one asked for by id if it's their team's (a
- * one-off), then their own entry, then their team's, then a generated
- * two-colour design from the team colours.
+ * Pick a car's livery: the one asked for by id if it's the team's (a one-off),
+ * then the one for the team's seat, then the team's standard one, then a
+ * generated two-colour design from the team colours. It never depends on who drives.
  */
-export function resolveLivery(opts: { liveryId?: string; driverId?: string; teamId?: string; teamColours?: [string, string] }): ResolvedLivery {
+export function resolveLivery(opts: { liveryId?: string; teamId?: string; seat?: number; teamColours?: [string, string] }): ResolvedLivery {
   const byId = opts.liveryId ? LIVERIES.find((l) => l.id === opts.liveryId && l.team === opts.teamId) : undefined;
-  const byDriver = opts.driverId ? LIVERIES.find((l) => l.driver === opts.driverId) : undefined;
-  const byTeam = opts.teamId ? LIVERIES.find((l) => l.team === opts.teamId && !l.oneOff) : undefined;
-  const entry = byId ?? byDriver ?? byTeam;
+  const ofTeam = opts.teamId ? LIVERIES.filter((l) => l.team === opts.teamId && !l.oneOff) : [];
+  const bySeat = opts.seat ? ofTeam.find((l) => l.seat === opts.seat) : undefined;
+  const entry = byId ?? bySeat ?? ofTeam.find((l) => !l.seat);
   if (entry) return resolveEntry(entry, opts.teamColours);
   const [paint, paint2] = opts.teamColours ?? DEFAULT_COLOURS;
-  return { id: `fallback:${opts.teamId ?? opts.driverId ?? 'none'}`, imageUrl: null, paint, paint2, number: {} };
+  return { id: `fallback:${opts.teamId ?? 'none'}`, imageUrl: null, paint, paint2, number: {} };
 }
 
 export function liveryById(id: string): ResolvedLivery | null {
