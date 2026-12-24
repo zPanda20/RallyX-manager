@@ -4,6 +4,8 @@ import { badgeUrl } from '../../car/carModels';
 import { carLabel, carOf } from '../../sim/cars';
 import { DRIVERS, TEAMS } from '../../sim/field';
 import type { TeamDef } from '../../sim/types';
+import { trackDef, trackName } from '../../track/tracks';
+import { REGIONS, regionOfTeam } from '../regions';
 import { listSlots, writeSlot } from '../saves';
 import { createSeason } from '../season';
 import { ratingBars } from './callsView';
@@ -21,15 +23,25 @@ let car: CarView | null = null;
 
 const canvas = h('canvas', { class: 'car', 'aria-label': 'The selected car' });
 const detail = h('div');
-const cards = teams.map((t) =>
+const cards = new Map(teams.map((t) => [t.id,
   h('button', { type: 'button', class: 'team-card', style: `--a: ${t.colours[0]}; --b: ${t.colours[1]}`, onclick: () => pick(t) },
     h('span', { class: 'who' }, logo(t, 48), h('span', {}, h('b', {}, t.name), h('span', { class: 'pace' }, `Pace ${pace(t)}`))),
-    h('span', {}, driversOf(t).map((d) => d.name).join(' · '))));
+    h('span', {}, driversOf(t).map((d) => d.name).join(' · ')))]));
+const tabs = REGIONS.map((r) => button(r.name, () => pick(teams.find((t) => r.teams.includes(t.id))!), 'tab'));
+const regionInfo = h('p', { class: 'region-tracks' });
+const grid = h('div', { class: 'team-grid' });
 
 function pick(t: TeamDef, driver = 0) {
   team = t;
   shownDriver = driver;
-  teams.forEach((x, i) => cards[i].setAttribute('aria-pressed', String(x === t)));
+  const region = regionOfTeam(t.id);
+  if (regionInfo.dataset.region !== region.id) {
+    regionInfo.dataset.region = region.id;
+    REGIONS.forEach((r, i) => tabs[i].setAttribute('aria-pressed', String(r === region)));
+    regionInfo.replaceChildren(h('b', {}, `${region.teams.length} teams, ${region.tracks.length} rounds: `), region.tracks.map((id) => trackName(trackDef(id))).join(', '));
+    grid.replaceChildren(...teams.filter((x) => region.teams.includes(x.id)).map((x) => cards.get(x.id)!));
+  }
+  teams.forEach((x) => cards.get(x.id)!.setAttribute('aria-pressed', String(x === t)));
   const badge = badgeUrl(carOf(t).id);
   const free = listSlots().find((s) => s.status === 'empty');
   detail.replaceChildren(
@@ -49,7 +61,7 @@ function begin() {
   if (!free) return pick(team, shownDriver);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   try {
-    writeSlot(free.slot, createSeason({ seed, teamId: team.id }));
+    writeSlot(free.slot, createSeason({ seed, teamId: team.id, region: regionOfTeam(team.id).id }));
   } catch {
     detail.append(h('p', { class: 'problem' }, 'The browser would not save the season. Check that this site may store data.'));
     return;
@@ -59,8 +71,8 @@ function begin() {
 
 root.append(
   h('header', { class: 'topbar' }, h('a', { class: 'brand', href: './index.html' }, 'Rallycross Manager'), h('div', { class: 'event-name' }, 'New season'), h('span', { class: 'spacer' }), h('a', { class: 'btn', href: './index.html' }, 'Menu')),
-  h('main', {}, h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'New season'), h('h1', {}, 'Pick your team'), h('p', {}, 'The cars look and sound different but drive the same. The drivers and your calls make the difference.'))),
-    h('div', { class: 'picker' }, h('div', { class: 'team-grid' }, cards), h('aside', { class: 'panel team-detail' }, canvas, detail))));
+  h('main', {}, h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'New season'), h('h1', {}, 'Pick your team'), h('p', {}, 'Each team races in its own region’s championship. The cars look and sound different but drive the same. The drivers and your calls make the difference.'))),
+    h('div', { class: 'picker' }, h('div', {}, h('div', { class: 'tabs', role: 'group', 'aria-label': 'Region' }, tabs), regionInfo, grid), h('aside', { class: 'panel team-detail' }, canvas, detail))));
 pick(team);
 
 // three.js is big, so the page is usable before the car arrives.

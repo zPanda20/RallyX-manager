@@ -23,6 +23,7 @@ body.series { --bg: #0d1014; --panel: #151a20; --raised: #1f262e; --line: #2b333
 .topbar { display: flex; align-items: center; gap: 16px; background: #080a0d; padding: 0 24px 0 0; min-height: 52px; }
 .topbar .brand { align-self: stretch; display: flex; align-items: center; background: var(--red); color: #fff; font-weight: 800; padding: 0 24px; text-decoration: none; }
 .topbar .event-name { font-weight: 700; font-size: 1.05rem; }
+.topbar .event-name small { display: block; color: var(--muted); font-weight: 500; font-size: 0.82rem; }
 .topbar .my-team { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
 .topbar .btn { padding: 5px 13px; }
 
@@ -121,6 +122,8 @@ td .logo { margin: -4px 0; }
 .hint { color: var(--muted); font-size: 0.88rem; min-height: 2.8em; padding-top: 5px; }
 
 .picker { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr); gap: 20px; align-items: start; }
+.region-tracks { color: var(--muted); font-size: 0.92rem; padding: 12px 2px 14px; }
+.region-tracks b { color: var(--text); }
 .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; }
 .team-card { position: relative; font: inherit; text-align: left; color: var(--text); background: var(--panel); border: 0; padding: 14px 14px 12px; cursor: pointer; display: grid; gap: 2px; overflow: hidden; }
 .team-card::before { content: ''; display: block; height: 30px; margin: -14px -14px 10px; background: linear-gradient(105deg, var(--a) 62%, var(--b) 62%); }

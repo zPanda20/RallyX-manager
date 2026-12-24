@@ -5,7 +5,7 @@ import type { RaceCalls } from '../../sim/types';
 import { trackDef } from '../../track/tracks';
 import type { RacePlan, Stage } from '../format';
 import { readSlot, writeSlot } from '../saves';
-import { addPlayerCar, applyOutcome, callsFor, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
+import { addPlayerCar, applyOutcome, callsFor, championshipName, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
 import { simulateInWorker } from '../simClient';
 import { callsCards, trackFacts } from './callsView';
 import { conditionsAt } from '../conditions';
@@ -34,6 +34,7 @@ if (loaded.status !== 'ok') {
 
 function run(season: SeasonRecord) {
   const mine = new Set(playerDrivers(season));
+  const championship = championshipName(season);
   let view: View = { kind: 'hub' };
   let tab: Tab = 'event';
   let busy: string | null = null;
@@ -129,7 +130,7 @@ function run(season: SeasonRecord) {
     root.replaceChildren(
       h('header', { class: 'topbar' },
         h('a', { class: 'brand', href: './index.html' }, 'Rallycross Manager'),
-        h('div', { class: 'event-name' }, eventName(season, shown)),
+        h('div', { class: 'event-name' }, eventName(season, shown), championship ? h('small', {}, championship) : null),
         weatherChip(cal.weather),
         h('span', { class: 'spacer' }),
         team ? h('span', { class: 'my-team' }, logo(team, 32), team.name) : h('span', { class: 'my-team' }, 'Spectator'),
@@ -189,7 +190,7 @@ function run(season: SeasonRecord) {
       const full = season.calendar.length > 1;
       actions.append(
         h('div', {},
-          h('p', { class: 'kicker' }, over && full ? 'Season over' : 'Event winner'),
+          h('p', { class: 'kicker' }, over && full ? (championship ? `${championship}, final result` : 'Season over') : 'Event winner'),
           h('h1', {}, over && full ? `${champion.name} is champion` : winner.name),
           h('p', {}, over && full ? `Teams’ champion: ${seasonTeam(season, st.teams[0].id).name}. ${winner.name} won the last event.` : seasonTeam(season, winner.team).name)),
         h('span', { class: 'spacer' }),
