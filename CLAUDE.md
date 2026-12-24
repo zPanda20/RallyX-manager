@@ -14,15 +14,15 @@ A browser rallycross series sim with huge fields (75-car events, and 72 four-car
 |---|---|
 | Player role | Management mode: **pre-race calls only, then watch**. Spectator mode: watch only. No live input during a race. |
 | Players | **Single-player first.** Structure everything so a shared multiplayer room can be added later without a rewrite (see Architecture). |
-| Season | **Regional championships** (`config/regions.json`): Europe, the Americas, and Africa, Asia and Pacific. Each has 24 teams, 96 drivers and six rounds, one on each of its own tracks. You race in your team's region. Still to build: the other two regions running in the background, then a World Championship. |
+| Season | **Regional championships** (`config/regions.json`): Europe, the Americas, and Africa, Asia and Pacific. Each has 24 teams, 96 drivers and six rounds, one on each of its own tracks. You race in your team's region. The other two regions race in the background. Then the top 24 drivers of each region meet in the **World Championship**: 72 cars, three rounds, everyone from zero points. |
 | Event format | **75-car events:** 4 heat rounds, quarter-finals, semi-finals, a Last Chance Qualifier and a 13-car final (see Event format). Races of up to 15 cars. |
 | Excitement | All of: **contact and bumping, joker lap drama, jumps and big slides, mechanical failures.** |
 | Simulation | **Hybrid:** scripted racing lines and pace, plus a light physics layer for contact, spins, slides and jumps. |
 | Pre-race calls | **Joker lap timing, driver aggression, car setup/tyres, start strategy.** |
 | Management depth | **Light:** pick a team, make race calls, watch, score points. Seasons only. No budget, upgrades or contracts in v1. |
-| Field | **72 teams × 4 cars = 288 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Another 38 are heritage teams from Luke's sheets, mostly real brands, with only one factory team per car make. Their race numbers start with a 0 (035), so a number can be text. 75 of a region's 96 drivers enter each event. |
+| Field | **72 teams × 4 cars = 288 drivers**, all fictional, with ratings (`data/teams.json`). **Drivers can change teams** (the moves themselves aren't built yet), so a driver's id never has a team in it (`dax-moreau`). Their `team` and `seat` (1–4) say what they drive. Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Another 38 are heritage teams from Luke's sheets, mostly real brands, with only one factory team per car make. Their race numbers start with a 0 (035), so a number can be text. 75 of a region's 96 drivers enter each event. |
 | Cars | **Multiple manufacturers** (`data/cars.json`; each team's car is `car` in `data/teams.json`). All cars drive the same, so the racing is close. Teams will be able to swap manufacturers in the off-season (not built yet). |
-| Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. |
+| Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. A livery belongs to a team's seat, never to a driver. |
 | Tracks | **18 hand-designed** circuits, six per region, defined as data. |
 | Cameras | **AI TV director:** automatic broadcast cuts to the action, with replays. |
 | Pacing | **Every race is watchable**, at 1×/2×/4× speed or skipped to the result. |
@@ -56,11 +56,11 @@ The car is **"Rally Car 01" by vinish.dev, CC BY 4.0** (https://vinish.dev/free-
   Blend between panels by the face normal. Flat shading means each face mostly picks one panel, which suits the style.
 - The projection applies to `Paint`, `Paint2` and `Stripe`. `Glass`, `Trim`, `Tyre`, `Rim` and both lights stay as they are.
 - **Template tool:** `npm run template` renders a **2048 × 1024 PNG template**. It has the car's real outline (silhouette plus panel and window lines) in each of the five panels, labelled, with a safe area for numbers. Luke paints over this in any app.
-- **Liveries folder:** `liveries/<liveryId>.png` plus `liveries/liveries.json`, which maps each livery to a team or driver, with optional `Paint`/`Paint2` fallback colours and a number colour/plate style.
+- **Liveries folder:** `liveries/<liveryId>.png` plus `liveries/liveries.json`, which maps each livery to a team, or to one `seat` of a team, with optional `Paint`/`Paint2` fallback colours and a number colour/plate style.
 - **Race numbers** are drawn at runtime with a small canvas texture onto plates on both doors and the roof (the roof plate matters for overhead cameras). One livery can carry any number.
 - A **livery preview page** (turntable plus the template on screen) for checking a new livery quickly. Drop a PNG in and see it on the car.
 - **One-off liveries:** a team can have extra liveries for single events, marked `"oneOff": true` in `liveries.json`. Monster's and Red Bull's cars normally all run their team's standard livery, and the flavours are one-offs. One-offs turn up at random for now, and only on their own team's cars.
-- Fallback: if a driver has no livery image, generate a simple two-colour design from their team colours so the grid is never blank.
+- Fallback: if a car has no livery image, generate a simple two-colour design from the team colours so the grid is never blank.
 
 ## Architecture (Decided)
 
@@ -156,7 +156,7 @@ Full details: `docs/series.md` (the Series lane owns the format). In short, for 
 - **Event points** come from the heats (top 10 in each heat race score). **Championship points** come from the semis and the final.
 - That's 28 races per event with 75 cars. Races are capped at each track's `grid.slots`, which is 15 on every track.
 - The engine works for any field from 16 cars upwards.
-- A season is your team's regional championship: six rounds, one on each of the region's tracks, in a random order. Single events in spectator mode draw 60–75 cars from all 72 teams. Seasons saved before regions carry on with all the teams and 8 events.
+- A season is your team's regional championship: six rounds, one on each of the region's tracks, in a random order. After it comes the World Championship: three rounds, one per region, for the top 24 drivers of each. You can race it, watch it or sim through it. Single events in spectator mode draw 60–75 cars from all 72 teams. Seasons saved before regions carry on with all the teams and 8 events.
 
 ## Management mode (light)
 
@@ -204,7 +204,7 @@ Pick a track (or a full event), pick the weather, and watch. You can also pick "
 2. **First track + core sim.** Track data format and one track. Scripted racing lines, 10 AI cars, laps, joker, timeline output and a simple chase cam for playback.
 3. **Physics and drama.** Rapier contact, spins, jumps, slides, failures, starts and effects. Build the `npm run drama` harness and tune to the targets.
 4. **Broadcast.** AI director, camera set, replays, overlays, playback speeds.
-5. **The series.** Event format (75-car events), 72 four-car teams in three regional championships with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
+5. **The series.** Event format (75-car events), 72 four-car teams in three regional championships and a World Championship, with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
 6. **Content and polish.** Tracks 2–4, weather, scenery, sound (engine drone, crowd, impacts), the credits screen.
 
 After each milestone, commit and push. Post screenshots or a short clip of the race view where you can.

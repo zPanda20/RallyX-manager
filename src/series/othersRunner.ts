@@ -1,17 +1,14 @@
 /** Runs the other regions' races in the background, on a few workers, while the season page is open. */
 import type { SeasonRecord } from './season';
-import { createSimWorker, type Simulate } from './simClient';
-import { applyWorldOutcome, worldRaces } from './world';
-
-/** Leaves room for the page and for the race the player may be skipping. */
-const WORKERS = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2));
+import { createSimWorker, WORKERS, type Simulate } from './simClient';
+import { applyOtherOutcome, otherRaces } from './others';
 
 /**
  * Starts straight away. Call the returned function when the player's season
  * reaches a new round, as that opens more races. `onRace` is called after each
  * race, with true when it finished a round.
  */
-export function runWorld(season: SeasonRecord, onRace: (roundDone: boolean) => void): () => void {
+export function runOtherRegions(season: SeasonRecord, onRace: (roundDone: boolean) => void): () => void {
   const idle: Simulate[] = [];
   const running = new Set<string>();
   let started = 0;
@@ -19,13 +16,13 @@ export function runWorld(season: SeasonRecord, onRace: (roundDone: boolean) => v
 
   function pump() {
     if (broken) return;
-    for (const spec of worldRaces(season)) {
+    for (const spec of otherRaces(season)) {
       if (running.has(spec.id)) continue;
       const simulate = idle.pop() ?? (started < WORKERS ? (started++, createSimWorker()) : null);
       if (!simulate) return;
       running.add(spec.id);
       simulate(spec).then((outcome) => {
-        const roundDone = applyWorldOutcome(season, outcome);
+        const roundDone = applyOtherOutcome(season, outcome);
         running.delete(spec.id);
         idle.push(simulate);
         onRace(roundDone);

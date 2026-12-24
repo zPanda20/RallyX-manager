@@ -13,6 +13,20 @@ export function createSimWorker(): Simulate {
   });
 }
 
+/** Leaves room for the page and for a race the player may be skipping. */
+export const WORKERS = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2));
+
+const pool: Simulate[] = [];
+
+/** Simulate races that don't depend on each other, a few at a time. */
+export async function simulateTogether(specs: RaceSpec[], onOutcome: (o: RaceOutcome) => void): Promise<void> {
+  while (pool.length < Math.min(WORKERS, specs.length)) pool.push(createSimWorker());
+  let next = 0;
+  await Promise.all(pool.map(async (simulate) => {
+    while (next < specs.length) onOutcome(await simulate(specs[next++]));
+  }));
+}
+
 let own: Simulate | null = null;
 
 /** Simulate one of the player's races. One at a time, as above. */
