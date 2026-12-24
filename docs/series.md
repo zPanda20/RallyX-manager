@@ -50,6 +50,7 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 You pick a team, and its region's championship is your season: 24 teams, 96 drivers and six rounds, one on each of the region's tracks. `src/series/season.ts` runs it.
 
 - **Regions:** Europe, the Americas, and Africa, Asia and Pacific. `config/regions.json` says which teams and tracks belong to each. Luke settled the split, so ask before moving a team.
+- **The other two regions** run their own seasons alongside yours, round for round, in the real sim (`world.ts`). When you reach a round, their races for it start in the background on up to four workers, while the season page is open (`worldRunner.ts`). They stop while you watch a race and pick up when you come back. The season page shows each region's latest winner and leader, and its results, standings and calendar are in the side panel. ([Screenshot](screenshots/series-other-regions.jpg).)
 - **Calendar:** the region's tracks in an order drawn from the season seed.
 - **Entries:** 75 cars at every event (`regional.entry` in `config/format.json`). The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
 - **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
@@ -62,7 +63,7 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 
 ## Saves
 
-`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 300 KB.
+`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 470 KB, with the other regions in it. Their finished events keep only the final classification, not every race.
 
 - **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings stay as they were.
@@ -96,7 +97,7 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 
 - **`format.ts`** is the engine. An `EventRecord` holds the seeding and the results so far. `eventState()` works out everything else from it: grids, rankings, the next race and the final classification. Only the record needs saving.
 - **`races.ts`** turns a planned race into a `RaceSpec` (`buildSpec`) and simulates one without showing it (`runSpec`). A skipped race gives exactly the result the broadcast would have shown.
-- **`regions.ts`** reads `config/regions.json`.
+- **`regions.ts`** reads `config/regions.json`. **`world.ts`** holds the other regions' seasons and **`worldRunner.ts`** runs them.
 - **`season.ts`** and **`saves.ts`** are described above. `specFor()` builds the `RaceSpec` for a race in the season, and `applyOutcome()` records what comes back. It ignores a race it already has, so a reload can't count twice.
 - **`seeds.ts`** makes each race's seed from the season seed and the race id. Each AI driver's calls have their own seed, so changing your calls never changes theirs.
 
@@ -107,7 +108,7 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 `npm run series-check` takes about 50 seconds. It runs:
 
 1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
-2. that every team and track is in exactly one region, and 9 made-up seasons (3 of them regional), saved and reloaded after every race
+2. that every team and track is in exactly one region, and 9 made-up seasons (3 of them regional, with the other regions alongside), saved and reloaded after every race
 3. a full regional season through the real sim
 4. the one-off liveries over 400 seasons: how often, and only on the team's own cars
 

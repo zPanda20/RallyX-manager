@@ -41,6 +41,8 @@ export interface EventRecord {
   results: Record<string, RaceRow[]>;
   /** One-off liveries by driver id. Missing in seasons saved before they existed. */
   liveries?: Record<string, string>;
+  /** A finished event kept as its classification only, to save space. Its `results` are gone. */
+  final?: Classified[];
 }
 
 export interface RacePlan {
@@ -253,6 +255,7 @@ const byPosition = (rows: RaceRow[]) => [...rows].sort((a, b) => a.position - b.
 /** Everything about an event, worked out from its record. */
 export function eventState(ev: EventRecord, format: FormatConfig, points: PointsConfig): EventState {
   const shape = eventShape(format, ev.seeding.length, ev.gridSlots);
+  if (ev.final) return { shape, stages: [], heatRanking: [], nextRace: null, classification: ev.final };
   const race = (key: string, round: StageRound, name: string, laps: number, size: number, grid: string[] | null): RacePlan => {
     const id = `${ev.id}-${key}`;
     return { id, round, name, laps, size, grid, result: grid ? (ev.results[id] ?? null) : null };

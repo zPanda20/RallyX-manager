@@ -6,7 +6,10 @@ import { trackDef } from '../../track/tracks';
 import type { RacePlan, Stage } from '../format';
 import { readSlot, writeSlot } from '../saves';
 import { addPlayerCar, applyOutcome, callsFor, championshipName, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
+import { regionById } from '../regions';
 import { simulateInWorker } from '../simClient';
+import { joinWorld, roundUnderWay } from '../world';
+import { runWorld } from '../worldRunner';
 import { callsCards, trackFacts } from './callsView';
 import { conditionsAt } from '../conditions';
 import { button, h, logo, weatherChip, WEATHER_NOTE } from './dom';
@@ -37,6 +40,8 @@ function run(season: SeasonRecord) {
   const championship = championshipName(season);
   let view: View = { kind: 'hub' };
   let tab: Tab = 'event';
+  /** Whose standings are open: this season's, or another region's. */
+  let table = season;
   let busy: string | null = null;
   let problem: string | null = null;
   /** Rounds the player opened or closed by hand; the rest follow the race that's up next. */
@@ -68,7 +73,22 @@ function run(season: SeasonRecord) {
     shown = findRace(season, outcome.specId)!.event;
     view = { kind: 'result', raceId: outcome.specId };
   }
+  if (joinWorld(season)) save();
   render();
+
+  /** Races of the other regions since the last save. */
+  let unsaved = 0;
+  const openRounds = runWorld(season, (roundDone) => {
+    unsaved++;
+    if (roundDone || unsaved >= 8) saveWorld();
+    if (roundDone && view.kind === 'hub') render();
+    else for (const o of season.others ?? []) document.getElementById(`world-${o.region}`)?.replaceChildren(...worldNews(o));
+  });
+  function saveWorld() {
+    if (unsaved) save();
+    unsaved = 0;
+  }
+  addEventListener('pagehide', saveWorld);
 
   function start(race: RacePlan, how: 'watch' | 'skip') {
     if (isMine(race) && view.kind !== 'calls') return openCalls(race);
@@ -86,6 +106,7 @@ function run(season: SeasonRecord) {
     render();
     applyOutcome(season, await simulateInWorker(specFor(season, raceId, './')));
     save();
+    openRounds();
   }
 
   /** Skip one race and show its result. */
@@ -195,19 +216,64 @@ function run(season: SeasonRecord) {
           h('p', {}, over && full ? `Teams’ champion: ${seasonTeam(season, st.teams[0].id).name}. ${winner.name} won the last event.` : seasonTeam(season, winner.team).name)),
         h('span', { class: 'spacer' }),
         shown < season.events.length - 1
-          ? button(`Go to ${eventName(season, shown + 1)}`, () => { shown++; tab = 'event'; go({ kind: 'hub' }); }, 'primary')
+          ? button(`Go to ${eventName(season, shown + 1)}`, () => { shown++; tab = 'event'; table = season; go({ kind: 'hub' }); }, 'primary')
           : h('a', { class: 'btn primary', href: './index.html' }, 'Main menu'));
     }
     const tabs: [Tab, string][] = [['event', e.classification ? 'Event result' : 'Event points'], ['drivers', 'Drivers'], ['teams', 'Teams'], ['calendar', 'Calendar']];
     const available = season.calendar.length > 1 ? tabs : tabs.slice(0, 1);
-    return h('main', {}, actions, entryPanel(e.stages, entered),
+    return h('main', {}, actions, entryPanel(e.stages, entered), worldPanel(),
       h('div', { class: 'columns' },
         h('div', { class: 'schedule' }, e.stages.map((x) => stagePanel(x, next))),
-        h('section', { class: 'panel side' },
-          h('div', { class: 'tabs', role: 'group', 'aria-label': 'Standings' }, available.map(([k, label]) =>
+        h('section', { class: 'panel side', id: 'standings' },
+          season.others ? h('div', { class: 'tabs regions', role: 'group', 'aria-label': 'Region' }, [season, ...season.others].map((s) =>
+            button(regionById(s.region!).name, () => { table = s; render(); }, 'tab', { 'aria-pressed': String(s === table) }))) : null,
+          table !== season ? otherRegion(table) : null,
+          table !== season ? null : h('div', { class: 'tabs', role: 'group', 'aria-label': 'Standings' }, available.map(([k, label]) =>
             button(label, () => { tab = k; render(); }, 'tab', { 'aria-pressed': String(tab === k) }))),
-          tab === 'event' ? (e.classification ? classificationTable(season, e.classification) : heatRankingTable(season, e))
-            : tab === 'calendar' ? calendar(st) : standingsTable(season, st, tab))));
+          table !== season ? null : tab === 'event' ? (e.classification ? classificationTable(season, e.classification) : heatRankingTable(season, e))
+            : tab === 'calendar' ? calendar(season, st) : standingsTable(season, st, tab))));
+  }
+
+  /** What the other regions are up to. */
+  function worldPanel() {
+    if (!season.others) return null;
+    return h('section', { class: 'world', 'aria-label': 'The other regions' }, season.others.map((o) =>
+      h('div', { class: 'panel' },
+        h('h2', {}, championshipName(o)),
+        h('div', { class: 'news', id: `world-${o.region}` }, worldNews(o)),
+        button('Standings', () => {
+          table = o;
+          tab = 'drivers';
+          render();
+          document.getElementById('standings')!.scrollIntoView({ block: 'nearest' });
+        }, 'small', { 'aria-label': `${championshipName(o)} standings` }))));
+  }
+
+  function worldNews(o: SeasonRecord): HTMLElement[] {
+    const st = seasonState(o);
+    const last = st.events.filter((x) => x.classification).length - 1;
+    const now = roundUnderWay(season, o);
+    const over = st.current === null;
+    return [
+      ...(last >= 0 ? [
+        h('p', {}, driverCell(o, st.events[last].classification![0].driverId), ` won ${eventName(o, last)}`),
+        h('p', {}, driverCell(o, st.drivers[0].id), over ? ` is champion with ${st.drivers[0].points} points` : ` leads with ${st.drivers[0].points} points`),
+      ] : []),
+      ...(now ? [h('p', { class: 'muted' }, `${eventName(o, now.index)} is being raced: ${now.done} of ${now.races} races done`)] : []),
+    ];
+  }
+
+  /** Another region's side of the standings panel. */
+  function otherRegion(o: SeasonRecord) {
+    const st = seasonState(o);
+    const last = st.events.filter((x) => x.classification).length - 1;
+    const tabs: [Tab, string][] = [...(last >= 0 ? [['event', 'Last event'] as [Tab, string]] : []), ['drivers', 'Drivers'], ['teams', 'Teams'], ['calendar', 'Calendar']];
+    const open = tab === 'event' && last < 0 ? 'drivers' : tab;
+    return h('div', {},
+      h('div', { class: 'tabs', role: 'group', 'aria-label': 'Standings' }, tabs.map(([k, label]) =>
+        button(label, () => { tab = k; render(); }, 'tab', { 'aria-pressed': String(open === k) }))),
+      open === 'event' ? [h('p', { class: 'caption' }, eventName(o, last)), classificationTable(o, st.events[last].classification!)]
+        : open === 'calendar' ? calendar(o, st) : standingsTable(o, st, open));
   }
 
   /** Before the first race: who of the player's team got in, and the cars they may add. */
@@ -263,13 +329,15 @@ function run(season: SeasonRecord) {
           : null);
   }
 
-  function calendar(st: ReturnType<typeof seasonState>) {
-    return h('ol', { class: 'calendar' }, season.calendar.map((c, i) => {
+  function calendar(s: SeasonRecord, st: ReturnType<typeof seasonState>) {
+    const own = s === season;
+    return h('ol', { class: 'calendar' }, s.calendar.map((c, i) => {
       const winner = st.events[i]?.classification?.[0];
-      return h('li', { class: i === shown ? 'here' : '' },
-        h('b', {}, eventName(season, i)), weatherChip(c.weather),
-        winner ? driverCell(season, winner.driverId) : h('span', { class: 'muted' }, i < season.events.length ? 'Under way' : 'To come'),
-        i < season.events.length && i !== shown ? button('Open', () => { shown = i; tab = 'event'; go({ kind: 'hub' }); }, 'small') : h('span'));
+      const underWay = own ? i < s.events.length : i === roundUnderWay(season, s)?.index;
+      return h('li', { class: own && i === shown ? 'here' : '' },
+        h('b', {}, eventName(s, i)), weatherChip(c.weather),
+        winner ? driverCell(s, winner.driverId) : h('span', { class: 'muted' }, underWay ? 'Under way' : 'To come'),
+        own && i < s.events.length && i !== shown ? button('Open', () => { shown = i; tab = 'event'; go({ kind: 'hub' }); }, 'small') : h('span'));
     }));
   }
 }

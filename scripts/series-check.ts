@@ -18,6 +18,7 @@ import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { REGIONS } from '../src/series/regions';
+import { applyWorldOutcome, joinWorld, worldRaces } from '../src/series/world';
 import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
 import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { shuffled } from '../src/series/seeds';
@@ -218,11 +219,39 @@ const madeUp = [
   }),
 ];
 
+/** Run the other regions as far as the player's season allows, with made-up results. */
+function runOthers(s: SeasonRecord, rng: () => number) {
+  const others = s.others ?? [];
+  for (;;) {
+    const open = worldRaces(s);
+    if (!open.length) break;
+    check(new Set(open.map((r) => r.id)).size === open.length, `${s.id}: the same race twice in the other regions`);
+    // Any order, as the workers finish when they finish.
+    for (const spec of shuffled(open, rng)) {
+      const before = others.map((o) => seasonState(o).events.filter((e) => e.classification).length);
+      const outcome = fakeOutcome(spec.id, spec.entries.length, rng);
+      const roundDone = applyWorldOutcome(s, outcome);
+      const after = others.map((o) => seasonState(o).events.filter((e) => e.classification).length);
+      check(after.reduce((a, b) => a + b, 0) - before.reduce((a, b) => a + b, 0) === (roundDone ? 1 : 0), `${spec.id}: a round finished without saying so`);
+      check(!applyWorldOutcome(s, outcome), `${spec.id}: the same outcome was taken twice`);
+    }
+  }
+  for (const o of others) {
+    const st = seasonState(o);
+    const done = st.events.filter((e) => e.classification).length;
+    checkStandings(o, st);
+    check(done === s.events.length, `${o.id}: ${done} rounds run while the player is in round ${s.events.length}`);
+    check(o.events.slice(0, done).every((e) => e.final!.length === FORMAT.regional!.entry && Object.keys(e.results).length === 0), `${o.id}: a finished round isn't kept as its classification only`);
+  }
+}
+
 let biggestSave = 0;
 let added = 0;
 for (let s of madeUp) {
   const n = s.drivers.length;
   const rng = createRng(s.seed);
+  check(joinWorld(s) === !!s.region && !joinWorld(s), `${s.id}: the other regions weren't added once`);
+  if (s.others) check(sameSet([s, ...s.others].map((x) => x.region!), REGIONS.map((r) => r.id)), `${s.id}: wrong other regions`);
   const store = new MemoryStore();
   const entries = new Set<string>();
   check(s.calendar.length === s.format.season.events, `${s.id}: wrong number of events`);
@@ -231,6 +260,7 @@ for (let s of madeUp) {
     const st = seasonState(s);
     checkStandings(s, st);
     if (st.current === null) break;
+    if (s.others && Object.keys(s.events[st.current].results).length === 2) runOthers(s, rng);
     const race = st.events[st.current].nextRace!;
     if (race.id.endsWith('heat1-r1')) {
       const entry = s.events[st.current].seeding;

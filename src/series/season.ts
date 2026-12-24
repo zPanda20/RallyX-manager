@@ -40,6 +40,8 @@ export interface SeasonRecord {
   teams: TeamDef[];
   format: FormatConfig;
   points: PointsConfig;
+  /** The other regions' seasons, which run alongside this one (world.ts). */
+  others?: SeasonRecord[];
 }
 
 export interface SeasonOptions {
