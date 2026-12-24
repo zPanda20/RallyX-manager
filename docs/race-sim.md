@@ -9,7 +9,8 @@ The race is simulated first, then played back. `simulateRace()` (`src/sim/raceSi
 ## The field
 
 `data/teams.json` (owned by the Liveries lane) holds 72 teams of four cars, 288 drivers, each car with its own livery. The drivers are Luke's own list (all fictional), and `seat` 1 to 4 is car 1 to 4 of the team. A driver's id never has a team in it:
-- each has a nationality, a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
+- each has a nationality, an age, a number, a three-letter code and ratings (0–100): `pace`, `racecraft`, `aggression`, `consistency`, `starts`, `gravel`, `tarmac` and `jumps`
+- `freeAgents` in the same file holds 44 more drivers without a team (`FREE_AGENTS` in `field.ts`). They have a home `region` instead of a team and a seat, and don't race: they are there for the driver market
 - cars 3 and 4 of a team use the number of car 1 or 2 plus 100
 - `pickField(drivers, n, seed)` picks a seeded field of `n` cars, for the test scripts and the quick race; in the game the Series lane's event format picks who races
 - a race can have up to `grid.slots` cars, which is 15 on every track (the event format's biggest races)

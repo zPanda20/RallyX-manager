@@ -5,11 +5,14 @@
 import teamsJson from '../../data/teams.json';
 import { createRng } from './rng';
 import { usualTyres, type TrackConditions } from './weather';
-import type { AggressionCall, DriverDef, Entry, JokerPlan, RaceCalls, StartCall, TeamDef } from './types';
+import type { AggressionCall, DriverDef, Entry, FreeAgentDef, JokerPlan, RaceCalls, StartCall, TeamDef } from './types';
 
-const data = teamsJson as unknown as { teams: TeamDef[]; drivers: DriverDef[] };
+const data = teamsJson as unknown as { teams: TeamDef[]; drivers: DriverDef[]; freeAgents: FreeAgentDef[] };
 export const TEAMS: TeamDef[] = data.teams;
+/** Every driver with a seat. Races and seasons are drawn from these. */
 export const DRIVERS: DriverDef[] = data.drivers;
+/** Drivers without a team. They don't race yet: the driver market will sign them. */
+export const FREE_AGENTS: FreeAgentDef[] = data.freeAgents;
 
 export function teamOf(driver: DriverDef): TeamDef | undefined {
   return TEAMS.find((t) => t.id === driver.team);

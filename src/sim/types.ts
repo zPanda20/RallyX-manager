@@ -20,11 +20,19 @@ export interface DriverDef {
   name: string;
   /** The country, as shown on screen. */
   nationality: string;
+  /** In years, at the start of a first season. Seasons saved before 24 December 2026 don't have it. */
+  age?: number;
   /** Three-letter code for the timing tower. */
   code: string;
   /** The race number as painted on the car. Text when it starts with a 0 ("035"). */
   number: number | string;
   ratings: DriverRatings;
+}
+
+/** A driver without a team, for the driver market. Nobody races from this list until a team signs them. */
+export interface FreeAgentDef extends Omit<DriverDef, 'team' | 'seat'> {
+  /** Where they are from in the game: an id from config/regions.json. */
+  region: string;
 }
 
 export interface TeamDef {
