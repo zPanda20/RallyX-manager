@@ -18,7 +18,8 @@ import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
-import { addPlayerCar, applyOutcome, createSeason, entryChoice, eventName, playerDrivers, seasonState, shuffled, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
+import { addPlayerCar, applyOutcome, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
+import { shuffled } from '../src/series/seeds';
 import { RacePool } from './series-pool';
 import type { CarResult, DriverDef } from '../src/sim/types';
 
@@ -52,6 +53,8 @@ function checkEvent(ev: EventRecord, st: EventState) {
   const heatKeys = st.stages.filter((s) => s.round === 'heat').map((s) => s.key);
   check(heatKeys.length === FORMAT.heats.rounds, `${at}: wrong number of heat rounds`);
   for (const k of heatKeys) check(sameSet(inStage(k), ev.seeding), `${at}: ${k} doesn't have every driver exactly once`);
+
+  checkHeatGrids(ev, st);
 
   // Heat points, counted again from the raw results.
   for (const h of st.heatRanking) {
@@ -93,6 +96,28 @@ function checkEvent(ev: EventRecord, st: EventState) {
   const want = raceTotal('semi', POINTS.championship.semi) + raceTotal('final', POINTS.championship.final);
   const got = c.reduce((a, x) => a + x.points, 0);
   check(got === want, `${at}: ${got} championship points handed out, expected ${want}`);
+}
+
+/** Heat 1 is a draw, heat 2 turns it round, heat 3 goes by the championship and heat 4 by event points. */
+function checkHeatGrids(ev: EventRecord, st: EventState) {
+  const at = `${ev.id} (${ev.seeding.length} drivers)`;
+  const grids = st.stages.filter((s) => s.round === 'heat').map((s) => s.races.map((r) => r.grid!));
+  const starts = grids.map((races) => new Map(races.flatMap((g) => g.map((id, i) => [id, i + 1] as const))));
+  const k = grids[0].length;
+  const biggest = grids[0][0].length;
+  const even = ev.seeding.length % k === 0;
+  for (const id of ev.seeding) {
+    const total = starts[0].get(id)! + starts[1].get(id)!;
+    // With races of different sizes, the reversed start can be one place out.
+    check(even ? total === biggest + 1 : total >= biggest && total <= biggest + 1, `${at}: ${id} started heats 1 and 2 from ${starts[0].get(id)} and ${starts[1].get(id)}`);
+  }
+  // With two small races, chance alone can pick the same split.
+  if (k > 2 && biggest >= 8) check(!grids[1].some((g) => grids[0].some((old) => sameSet(g, old))), `${at}: a heat 2 race has the same cars as a heat 1 race`);
+  const scorers = ev.scorers ?? 0;
+  ev.seeding.slice(0, scorers).forEach((id, i) => check(starts[2].get(id) === Math.floor(i / k) + 1, `${at}: number ${i + 1} in the championship starts heat 3 from ${starts[2].get(id)}`));
+  // Heat 4: the ranking after three rounds, worked out from an event that stops there.
+  const three: EventRecord = { ...ev, results: Object.fromEntries(st.stages.slice(0, 3).flatMap((s) => s.races.map((r) => [r.id, r.result!]))) };
+  eventState(three, FORMAT, POINTS).heatRanking.forEach((h, i) => check(starts[3].get(h.driverId) === Math.floor(i / k) + 1, `${at}: number ${i + 1} on event points starts heat 4 from ${starts[3].get(h.driverId)}`));
 }
 
 async function runEvent(ev: EventRecord, run: (races: RacePlan[]) => RaceRow[][] | Promise<RaceRow[][]>): Promise<EventState> {
@@ -208,8 +233,10 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
       if (now !== entry) continue; // grids changed: read the race again
       entries.add(entry.join());
     }
-    if (st.current > 0 && race.id.endsWith('heat1-r1')) {
-      check(race.grid![0] === st.drivers[0].id, `${race.id}: the championship leader isn't on pole for the first heat`);
+    if (race.id.endsWith('heat3-r1')) {
+      const ev = s.events[st.current];
+      check(ev.scorers === ev.seeding.filter((id) => st.drivers.find((d) => d.id === id)!.points > 0).length, `${race.id}: wrong number of drivers with championship points`);
+      if (st.current > 0) check(race.grid![0] === st.drivers[0].id, `${race.id}: the championship leader isn't on pole in heat 3`);
     }
     const spec = specFor(s, race.id, './');
     const mine = race.grid!.filter((id) => playerDrivers(s).includes(id));
@@ -275,6 +302,16 @@ async function realEvent(index: number): Promise<EventState> {
       applyOutcome(season, outcome);
     });
   }
+}
+
+// A season started before the grids changed keeps the old ones: championship order, then event points.
+{
+  const old = JSON.parse(JSON.stringify(createSeason({ seed: seasonSeed, teamId: null }))) as SeasonRecord;
+  delete old.format.heats.grids;
+  delete old.events[0].scorers;
+  const [ev] = old.events;
+  const grids = seasonState(old).events[0].stages[0].races.map((r) => r.grid!);
+  ev.seeding.forEach((id, i) => check(grids.some((g) => g[Math.floor(i / grids.length)] === id), `${ev.id}: an older save got new grids`));
 }
 
 // One-off liveries: about as often as the config says, on the team's own cars, and never part of the racing.

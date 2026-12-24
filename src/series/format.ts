@@ -9,7 +9,9 @@
  */
 import type { RaceRound } from '../contracts/raceSpec';
 import type { CarResult } from '../sim/types';
-import { pointsFor, type FormatConfig, type PointsConfig } from './config';
+import { createRng } from '../sim/rng';
+import { pointsFor, type FormatConfig, type HeatGrid, type PointsConfig } from './config';
+import { seedFrom, shuffled } from './seeds';
 
 /** One driver's result in one race. The compact form that gets saved. */
 export interface RaceRow {
@@ -31,6 +33,8 @@ export interface EventRecord {
   id: string;
   /** Driver ids, top seed first (championship order, or a draw for the first event). */
   seeding: string[];
+  /** How many of them, from the top, have championship points. Missing in events saved before heat 3 used it. */
+  scorers?: number;
   /** Grid boxes at the track, which cap the race sizes. */
   gridSlots: number;
   /** Finished races by race id, in finishing order. */
@@ -166,6 +170,46 @@ export function snake(ranked: string[], k: number): string[][] {
   return races;
 }
 
+/** Split a list into races of these sizes, in order. */
+function split(list: string[], sizes: number[]): string[][] {
+  let from = 0;
+  return sizes.map((n) => list.slice(from, (from += n)));
+}
+
+/**
+ * Reverse grids with new opponents. Everyone who shared a start position is spread
+ * at random over the races, and the last start position goes to the front.
+ */
+function reversed(previous: string[][], rng: () => number): string[][] {
+  const k = previous.length;
+  const backFirst: string[] = [];
+  for (let p = Math.max(...previous.map((g) => g.length)) - 1; p >= 0; p--) {
+    backFirst.push(...shuffled(previous.flatMap((g) => g[p] ?? []), rng));
+  }
+  const races: string[][] = previous.map(() => []);
+  for (let i = 0; i < backFirst.length; i += k) {
+    const row = backFirst.slice(i, i + k);
+    // A short last row goes to the first races, the bigger ones.
+    const cars = row.length === k ? shuffled(row, rng) : row;
+    cars.forEach((id, j) => races[j].push(id));
+  }
+  return races;
+}
+
+/** The grids of one heat round. `ranked` is the event ranking so far, `previous` the grids of the round before. */
+function heatGrids(ev: EventRecord, how: HeatGrid | undefined, h: number, sizes: number[], ranked: string[], previous: string[][] | null): string[][] {
+  // The same draw every time the event is worked out, so it needn't be saved.
+  const rng = createRng(seedFrom(0, `${ev.id}/heat${h}/grid`));
+  if (how === 'draw') return split(shuffled(ev.seeding, rng), sizes);
+  if (how === 'reverse' && previous) return reversed(previous, rng);
+  if (how === 'championship') {
+    // Most drivers have no points, and their order in the table means nothing.
+    const scorers = ev.scorers ?? 0;
+    return snake([...ev.seeding.slice(0, scorers), ...shuffled(ev.seeding.slice(scorers), rng)], sizes.length);
+  }
+  return snake(ranked, sizes.length);
+}
+
 /**
  * Event points: the ranking over the heats. Ties on points are split by the best finishes, then the most
  * recent round, then the fastest lap, then the seeding.
@@ -218,11 +262,12 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
   });
   const stages: Stage[] = [];
 
-  // Heats: the first round is gridded by seeding, each later one by the ranking so far.
+  // Heats: `format.heats.grids` says how each round is gridded. Older seasons go by the ranking so far, which starts as the seeding.
   const heatRounds: RacePlan[][] = [];
   let ranked: string[] | null = ev.seeding;
+  let grids: string[][] | null = null;
   for (let h = 1; h <= format.heats.rounds; h++) {
-    const grids: string[][] | null = ranked && snake(ranked, shape.heatRaces.length);
+    grids = ranked && heatGrids(ev, format.heats.grids?.[h - 1], h, shape.heatRaces, ranked, grids);
     const st = stage(`heat${h}`, `Heat ${h}`, 'heat', shape.heatRaces.map((size, i) =>
       race(`heat${h}-r${i + 1}`, 'heat', `Heat ${h} · Race ${i + 1}`, format.heats.laps, size, grids?.[i] ?? null)));
     stages.push(st);
