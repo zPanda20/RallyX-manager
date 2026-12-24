@@ -63,10 +63,10 @@ export function alfaGiulietta(): CarNode {
   for (const [y, w] of [[0.34, 0.09], [0.385, 0.115], [0.43, 0.135], [0.475, 0.155]]) front.shape('Trim', [[-w, y + 0.012], [0, y], [w, y + 0.012], [w, y + 0.024], [0, y + 0.012], [-w, y + 0.024]], -0.014, 0.03);
   front.shape('Dark', [[-0.1, 0.5], [0.1, 0.5], [0.115, 0.59], [-0.115, 0.59]], 0.012, 0.06);
   // Slim lamps beside it that run back over the wings: a dark blade with a black strip in to the shield, and three hooks of light.
-  body.onNose('Dark', [[0.215, 0.572], [0.32, 0.566], [0.76, 0.585], [0.785, 0.64], [0.785, 0.84], [0.74, 0.775], [0.66, 0.705], [0.32, 0.625], [0.215, 0.598]], 0.004);
-  body.onNose('Headlight', hook(0.36, 0.585, 0.095, 0.042), 0.012);
-  body.onNose('Headlight', hook(0.49, 0.592, 0.1, 0.062), 0.012);
-  body.onNose('Headlight', hook(0.625, 0.6, 0.11, 0.085), 0.012);
+  body.onBentNose('Dark', [[0.215, 0.572], [0.32, 0.566], [0.76, 0.585], [0.785, 0.64], [0.785, 0.84], [0.74, 0.775], [0.66, 0.705], [0.32, 0.625], [0.215, 0.598]], 0.004);
+  body.onBentNose('Headlight', hook(0.36, 0.585, 0.095, 0.042), 0.01);
+  body.onBentNose('Headlight', hook(0.49, 0.592, 0.1, 0.062), 0.01);
+  body.onBentNose('Headlight', hook(0.625, 0.6, 0.11, 0.085), 0.01);
   // The wide lower intakes sweep up at the corners and meet the shield's point.
   const intake: Pt[] = [[0.1, 0.215], [0.6, 0.215], [0.71, 0.27], [0.755, 0.4], [0.7, 0.405], [0.6, 0.345], [0.165, 0.3]];
   front.pocket(intake, 0.06);

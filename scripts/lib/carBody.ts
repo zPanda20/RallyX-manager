@@ -102,6 +102,8 @@ export class CarBody {
   private readonly at: Record<keyof Lines, (z: number) => number>;
   /** The top of the front, and the bonnet corners behind it: outer, inner. Set by `shell`. */
   private nose?: { edge: P; outer: P; inner: P };
+  /** Lights that go on once the body has its final shape: see `onBentNose`. */
+  private readonly late: ((shift: (x: number, y: number) => number, folds: { axis: 0 | 1; at: number }[]) => void)[] = [];
 
   /** @param heights [height on this car, height in the livery], lowest first. Liveries are drawn for rally-car-01. */
   constructor(lines: Lines, heights: Pt[]) {
@@ -246,6 +248,39 @@ export class CarBody {
       return at(corner + (top(x, Math.min(z, 1.75)) - corner) * t + out, z);
     });
     this.b.add(part);
+  }
+
+  /**
+   * Like `onNose`, but laid on the paint after the body is bent. For a light that reaches in over the
+   * folds of the bonnet: bending the two apart would let the paint poke through it.
+   */
+  onBentNose(mat: string, shape: Pt[], out: number) {
+    this.late.push((shift, folds) => {
+      const { edge, outer } = this.nose!;
+      const top = edge[1];
+      const high = outer[1];
+      const part = new PartBuilder(true);
+      part.fit = this.b.fit;
+      part.sheet(mat, shape, [], (x, up) => [x, up, 0], [0, 0, 1]);
+      const planes = [...folds, ...[0, 0.2, 0.4, 0.6, 0.8, 1, 1.07, 1.13, 1.25, 1.4].map((t) => ({ axis: 1 as const, at: top + (high - top) * t }))];
+      for (let x = 0.24; x < 0.78; x += 0.045) planes.push({ axis: 0, at: x }, { axis: 0, at: -x });
+      part.bend(() => true, planes, ([side, up]) => {
+        const back = shift(Math.abs(side), Math.min(up, top));
+        if (up <= top) return [side, up, edge[2] + out - back];
+        // The bend fades out towards the back of the nose.
+        const t = (up - top) / (high - top);
+        const fade = Math.max(0, (outer[2] - 1.76) / 0.18);
+        const z = t <= 1 ? edge[2] - back + (outer[2] - back * fade - edge[2] + back) * t : outer[2] - back * fade - (up - high) * 2.4;
+        // Stop at the edge of the bonnet, or the light hangs down the side.
+        const wing = 1.755; // the wheel arch starts here
+        const behind = z < wing ? this.shoulder(z)[0] : outer[0] + ((this.shoulder(wing)[0] - outer[0]) * (outer[2] - z)) / (outer[2] - wing);
+        const end = t <= 1 ? edge[0] + (outer[0] - edge[0]) * t : behind;
+        // The wing folds up along that edge further back: stay clear of the fold.
+        const x = Math.min(Math.abs(side), end - 0.002 - 0.02 * Math.max(0, Math.min(1, (t - 0.4) / 0.5)));
+        return [Math.sign(side) * x, this.b.paintTop(x, z) + out * 1.3, z];
+      });
+      this.b.add(part);
+    });
   }
 
   /** A flat piece on the body side above the crease; `t` runs from the crease (0) to the shoulder (1). */
@@ -510,7 +545,8 @@ export class CarBody {
     this.b.bend((p) => p[2] > 1.78, [...cuts(s.nosePlan), ...levels(s.noseSide)], ([x, y, z]) => [x, y, z - (nose(Math.abs(x)) + brow(y) * ledge(x)) * clamp((z - 1.76) / 0.18)], plain);
     const planes = [...cuts(s.tailPlan), ...levels(s.tailSide)];
     this.b.bend((p) => p[2] < -1.8, planes, ([x, y, z]) => [x, y, z + (tail(Math.abs(x)) + side(y) * ledge(x)) * clamp((-1.8 - z) / 0.12)], plain);
-    if (!s.dome) return;
+    const finish = () => this.late.forEach((lay) => lay((x, y) => nose(x) + brow(y) * ledge(x), cuts(s.nosePlan)));
+    if (!s.dome) return finish();
     const [flat, end, h] = s.dome;
     const rise: Table = [[1.8, 0], [1.4, 1], [1.0, 1], [0.78, 0]];
     const onTop = (p: P) => p[2] < 1.8 && p[2] > 0.78 && Math.abs(p[0]) < 0.62 && p[1] > this.at.innerY(p[2]) - 0.03;
@@ -518,6 +554,7 @@ export class CarBody {
       if (!onTop(p)) return p;
       return [p[0], p[1] + h * along(rise)(p[2]) * clamp((end - Math.abs(p[0])) / (end - flat)), p[2]];
     });
+    finish();
   }
 
   /** Lay a badge flat on the nose or tail, clear of whatever is behind it. */
