@@ -38,6 +38,9 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
   | Peugeot | Turbo four that bangs away off the throttle |
   | Mitsubishi | Hard, eager turbo four with rally anti-lag: volleys of separate, gunshot-like bangs off the throttle |
   | Mazda | Rotary: limps at idle, buzzes and screams higher than any other, dry pops on a lift |
+  | Mercedes | Big, heavy V8 with no turbo: a deep, uneven burble that turns into a bellow, with fat bangs on a lift. It turns faster and barks harder than the MG's |
+  | Alfa Romeo | V6 with no turbo: smooth low down, then a clear, rising song with loud intakes |
+  | BYD | Hybrid: the electric motor pulls away alone in one smooth sweep, then a tiny three-cylinder engine wakes up and buzzes to the top |
   | MG, Wuling | The big V8, no turbo |
 
   The sound is kept deep on purpose: little above 2 kHz. This is sound only; the cars drive the same.

@@ -207,6 +207,24 @@ export class PartBuilder {
     return far * facing;
   }
 
+  /** How high the paint is at [x, z], or -Infinity where there is none. */
+  paintTop(x: number, z: number): number {
+    let high = -Infinity;
+    for (const mat of ['Paint', 'Stripe']) {
+      const t = this.tris.get(mat) ?? [];
+      for (let i = 0; i < t.length; i += 9) {
+        const [ax, az, bx, bz, cx, cz] = [t[i], t[i + 2], t[i + 3], t[i + 5], t[i + 6], t[i + 8]];
+        const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+        if (Math.abs(area) < 1e-10) continue;
+        const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area;
+        const v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area;
+        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+        high = Math.max(high, t[i + 1] + u * (t[i + 4] - t[i + 1]) + v * (t[i + 7] - t[i + 1]));
+      }
+    }
+    return high;
+  }
+
   /** A flat ring or disc (inner 0) around an axis through `c`; `u` and `v` span its plane. */
   ring(mat: string, c: P, u: P, v: P, inner: number, outer: number, n: number, dir: P, depth: P = [0, 0, 0]) {
     const at = (r: number, k: number, d = 0): P => {

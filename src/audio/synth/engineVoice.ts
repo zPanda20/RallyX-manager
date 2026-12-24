@@ -74,6 +74,8 @@ interface EngineKind {
   pedal?: number;
   /** No engine at all: motorVoice.ts plays instead, and the rest here is not used. */
   electric?: boolean | MotorStyle;
+  /** An electric motor that works with the engine. The engine sleeps until the car does `wakes` (metres a second), and drops out again under `sleeps`. */
+  hybrid?: { motor: MotorStyle; wakes: number; sleeps: number };
 }
 
 /** What the drive trace calls idle and the shift point (rpm). */
@@ -199,6 +201,72 @@ export const ENGINES: EngineKind[] = [
     level: 1.12,
     limp: 0.85,
   },
+  // A big, heavy V8 with a hard edge: the uneven burble of a big V8 low down, a deep bellow at full throttle, and
+  // fat bangs on a lift. It turns faster and barks harder than the other big V8. No turbo.
+  {
+    name: 'heavy-v8',
+    fires: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875],
+    amps: [1.3, 0.62, 1.05, 1.2, 0.58, 1.15, 0.66, 0.74],
+    pipe: 12.5,
+    manifold: 3.6,
+    body: 175,
+    rasp: 560,
+    turbo: 0,
+    intake: 1.4,
+    pops: 0.2,
+    popForce: 1.3,
+    boom: [88, 2.2],
+    shut: 0.62,
+    under: 1,
+    pulse: 4.2,
+    top: [1000, 1800],
+    crankRevs: [1000, 4900],
+    level: 0.88,
+  },
+  // A V6 with no turbo that sings: smooth and rich low down, then a clear, rising tenor with its air intakes joining in.
+  {
+    name: 'singing-v6',
+    fires: [0, 0.155, 1 / 3, 0.488, 2 / 3, 0.822],
+    amps: [1.12, 0.9, 1.06, 0.94, 1.1, 0.88],
+    pipe: 5.4,
+    manifold: 2.4,
+    body: 690,
+    rasp: 1540,
+    turbo: 0,
+    revs: 1.2,
+    intake: 3.2,
+    bright: 500,
+    pops: 0.16,
+    popForce: 0.45,
+    boom: [205, 0.75],
+    shut: 0.4,
+    under: 1,
+    pulse: 1.8,
+  },
+  // A hybrid: the electric motor pulls away alone, then a tiny three-cylinder engine wakes up and buzzes to the top.
+  {
+    name: 'hybrid-three',
+    fires: [0, 1 / 3, 2 / 3],
+    amps: [1.2, 0.95, 1.08],
+    pipe: 4.9,
+    manifold: 1.4,
+    body: 600,
+    rasp: 1750,
+    turbo: 0,
+    revs: 1.72,
+    intake: 1.5,
+    bright: 300,
+    pops: 0.08,
+    popForce: 0.5,
+    boom: [215, 0.6],
+    shut: 0.3,
+    pulse: 1.9,
+    hybrid: {
+      motor: { gear: 1.15, idle: 24, tones: [[2, 0.8, 0.45], [4, 0.5, 0.26], [6, 0.12, 0.3], [8.06, 0.3, 0.1], [13.2, 0.14, 0.06]], steps: 0, rough: 0.8, top: 1500, level: 0.85 },
+      wakes: 10,
+      sleeps: 5,
+    },
+  },
 ];
 
 /** The limp of an engine that idles badly: how much each puff in a row loses. Bra-ap, bra-ap. */
@@ -288,6 +356,10 @@ export class EngineVoice {
   private readonly other?: EngineVoice;
   private drift = 0;
   private readonly motor?: MotorVoice;
+  /** A hybrid's engine is running. */
+  private awake = false;
+  /** 0 while it sleeps, 1 once it is up to speed. */
+  private wake = 0;
   private readonly bodyF: Svf;
   private readonly raspF: Svf;
   private readonly intakeF: Svf;
@@ -331,6 +403,7 @@ export class EngineVoice {
     this.nowK = 1 / (0.009 * sr);
     this.usualK = 1 / (0.3 * sr);
     if (this.kind.electric) this.motor = new MotorVoice(sr, this.noise, tune, this.kind.electric === true ? undefined : this.kind.electric);
+    if (this.kind.hybrid) this.motor = new MotorVoice(sr, this.noise, tune, this.kind.hybrid.motor);
     if (this.kind.second) this.other = new EngineVoice(sr, engineIndex(this.kind.second), seed + 1, tune);
     this.phase = this.noise.unit();
     this.next = this.kind.fires.findIndex((f) => f > this.phase);
@@ -395,7 +468,8 @@ export class EngineVoice {
 
   /** Add `n` samples into `out`. */
   render(out: Float32Array, n: number, to: EngineTarget, pitch: number) {
-    if (this.motor) return this.motor.render(out, n, to, pitch);
+    this.motor?.render(out, n, to, pitch, 1 - 0.45 * this.wake);
+    if (this.kind.electric) return;
     const { sr, noise, kind, pipe, mask } = this;
     const dt = n / sr;
     if (this.other) {
@@ -413,7 +487,11 @@ export class EngineVoice {
     if (to.load < 0.25 && this.load > 0.25 && this.spool * (kind.turbo ?? 1) > 0.5) this.flutter.lift(this.spool);
     this.spool += (clamp((this.rpm - 2600) / 3800, 0, 1) * (0.25 + 0.75 * to.load) * to.ignition - this.spool) * (1 - Math.exp(-dt / (to.load > 0.5 ? 0.28 * (kind.lag ?? 1) : kind.volley ? 2.5 : 0.5)));
 
-    const running = to.ignition > 0.5;
+    if (kind.hybrid) {
+      this.awake = to.speed > (this.awake ? kind.hybrid.sleeps : kind.hybrid.wakes);
+      this.wake += ((this.awake ? 1 : 0) - this.wake) * (1 - Math.exp(-dt / 0.14));
+    }
+    const running = to.ignition > 0.5 && (!kind.hybrid || this.awake);
     if (kind.cams) {
       const wild = this.rpm > kind.cams - (this.cam > 0.5 ? 300 : 0) && this.load > 0.3 ? 1 : 0;
       this.cam += (wild - this.cam) * (1 - Math.exp(-dt / 0.025));
@@ -430,7 +508,7 @@ export class EngineVoice {
     const limp = (kind.limp ?? 0) * clamp((3000 - this.rpm) / 900, 0, 1) * (1 - this.load);
     const drive = 1.3 + 2.4 * this.load;
     const shut = kind.shut ?? 0.42;
-    const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1) * (kind.cams ? 0.78 + 0.34 * cam : 1);
+    const level = (shut + (1 - shut) * this.load) * (kind.level ?? 1) * (kind.cams ? 0.78 + 0.34 * cam : 1) * (kind.hybrid ? this.wake : 1);
     const [topOff, topMore] = kind.top ?? [1700, 1500];
     const boom = kind.boom?.[1] ?? 0;
     // The boom takes over from the chest, which would drag the sound down to a flutter at idle.

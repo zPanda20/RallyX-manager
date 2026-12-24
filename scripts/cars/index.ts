@@ -1,5 +1,7 @@
+import { alfaGiulietta } from './alfa-giulietta';
 import { audiQuattro } from './audi-quattro';
 import { bmwM3 } from './bmw-m3';
+import { bydFlyer } from './byd-flyer';
 import { citroenVisa } from './citroen-visa';
 import { cupraIbiza } from './cupra-ibiza';
 import { dacia1300 } from './dacia-1300';
@@ -8,6 +10,7 @@ import { hondaCivic } from './honda-civic';
 import { hyundaiPony } from './hyundai-pony';
 import { lanciaDelta } from './lancia-delta';
 import { mazda3 } from './mazda-3';
+import { mercedes190e } from './mercedes-190e';
 import { mgMetro, wuling } from './mg-wuling';
 import { nissanZ } from './nissan-z';
 import { mitsubishiLancer } from './mitsubishi-lancer';
@@ -44,4 +47,7 @@ export const CARS: Record<string, () => CarNode> = {
   'nissan-z': nissanZ,
   'mitsubishi-lancer': mitsubishiLancer,
   'mazda-3': mazda3,
+  'mercedes-190e': mercedes190e,
+  'alfa-giulietta': alfaGiulietta,
+  'byd-flyer': bydFlyer,
 };

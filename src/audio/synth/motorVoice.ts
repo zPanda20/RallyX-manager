@@ -34,6 +34,10 @@ export interface MotorStyle {
   rough: number;
   /** Nothing much is heard above this (Hz), off the throttle. */
   top: number;
+  /** How loud it is next to a car with nothing but a motor; 1 if left out. */
+  level?: number;
+  /** Rotor turns a second while the car stands still; 6 if left out. */
+  idle?: number;
 }
 const USUAL: MotorStyle = { gear: 1, tones: TONES, steps: 1, rough: 1, top: 1500 };
 const TAU = 2 * Math.PI;
@@ -60,8 +64,8 @@ export class MotorVoice {
     this.tone = new Svf(sr, 2400, 0.6);
   }
 
-  /** Add `n` samples into `out`. */
-  render(out: Float32Array, n: number, to: EngineTarget, pitch: number) {
+  /** Add `n` samples into `out`, `share` of the usual loudness. */
+  render(out: Float32Array, n: number, to: EngineTarget, pitch: number, share = 1) {
     const { sr, noise, style } = this;
     const { tones } = style;
     const dt = n / sr;
@@ -70,13 +74,13 @@ export class MotorVoice {
     this.on += ((to.ignition > 0.5 ? 1 : 0) - this.on) * (1 - Math.exp(-dt / 0.12));
     const { speed, load, on } = this;
     const going = clamp(speed / 9, 0, 1);
-    const rotor = (6 + speed * ROTOR * style.gear) * pitch * this.tune;
+    const rotor = ((style.idle ?? 6) + speed * ROTOR * style.gear) * pitch * this.tune;
     // A damaged motor stutters instead of missing a beat.
     const sick = 1 - 0.7 * to.misfire * (noise.unit() < 0.3 ? 1 : 0);
     const level = on * sick * (0.3 + 0.7 * going) * (0.5 + 0.5 * load);
     const pulling = on * clamp(1 - (speed - 9) / 5, 0, 1) * (0.12 + 0.88 * load) * 0.4 * style.steps;
     const note = NOTES[Math.min(NOTES.length - 1, Math.floor(speed / STEP))];
-    const rear = 0.8 + 0.2 * to.behind;
+    const rear = (0.8 + 0.2 * to.behind) * (style.level ?? 1) * share;
     this.tone.set(style.top + 1700 * load, 0.6);
     this.air.set(150 + speed * 7, 0.8);
     const inc = tones.map(([order]) => (TAU * order * rotor) / sr);
