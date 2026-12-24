@@ -17,7 +17,7 @@ const driversOf = (t: TeamDef) => DRIVERS.filter((d) => d.team === t.id);
 const teams = TEAMS.filter((t) => driversOf(t).length > 0);
 const pace = (t: TeamDef) => Math.round(driversOf(t).reduce((a, d) => a + d.ratings.pace, 0) / driversOf(t).length);
 
-let team = teams[0];
+let team = teams.find((t) => REGIONS[0].teams.includes(t.id))!;
 let shownDriver = 0;
 let car: CarView | null = null;
 

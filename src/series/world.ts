@@ -1,0 +1,51 @@
+/**
+ * The other regions. Their seasons run alongside the player's, round for round:
+ * a round's races can be run as soon as the player's season reaches that round.
+ * Each one is an ordinary SeasonRecord without a player, except that a finished
+ * event keeps only its classification, or a save would grow three times as big.
+ */
+import type { RaceOutcome, RaceSpec } from '../contracts/raceSpec';
+import { REGIONS } from './regions';
+import { applyOutcome, createSeason, findRace, seasonState, specFor, type SeasonRecord } from './season';
+import { seedFrom } from './seeds';
+
+/** Start the other regions' seasons if this is a regional season that doesn't have them yet. True if it did. */
+export function joinWorld(s: SeasonRecord): boolean {
+  if (s.region === undefined || s.others) return false;
+  s.others = REGIONS.filter((r) => r.id !== s.region).map((r) =>
+    createSeason({ seed: seedFrom(s.seed, r.id), teamId: null, region: r.id, format: s.format, points: s.points }));
+  return true;
+}
+
+/** Where another region is: the round its next races belong to, or null when it has caught up with the player. */
+export function roundUnderWay(s: SeasonRecord, other: SeasonRecord): { index: number; done: number; races: number } | null {
+  const st = seasonState(other);
+  if (st.current === null || st.current >= s.events.length) return null;
+  const races = st.events[st.current].stages.flatMap((x) => x.races);
+  return { index: st.current, done: races.filter((r) => r.result).length, races: races.length };
+}
+
+/** Every race of the other regions that can be run now. They don't depend on each other. */
+export function worldRaces(s: SeasonRecord): RaceSpec[] {
+  return (s.others ?? []).flatMap((other) => {
+    const round = roundUnderWay(s, other);
+    if (!round) return [];
+    const stage = seasonState(other).events[round.index].stages.find((x) => !x.done)!;
+    return stage.races.filter((r) => !r.result).map((r) => specFor(other, r.id, './'));
+  });
+}
+
+/** Put the outcome of one of worldRaces() into its season. True if that finished a round. */
+export function applyWorldOutcome(s: SeasonRecord, outcome: RaceOutcome): boolean {
+  for (const other of s.others ?? []) {
+    const found = findRace(other, outcome.specId);
+    if (!found) continue;
+    if (!applyOutcome(other, outcome)) return false;
+    const { classification } = seasonState(other).events[found.event];
+    if (!classification) return false;
+    const { id, seeding, scorers, gridSlots } = other.events[found.event];
+    other.events[found.event] = { id, seeding, scorers, gridSlots, results: {}, final: classification };
+    return true;
+  }
+  return false;
+}

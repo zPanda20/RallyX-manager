@@ -63,6 +63,14 @@ td .logo { margin: -4px 0; }
 .entry p { color: var(--muted); }
 .entry .names { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 8px; font-weight: 600; }
 .entry .add { display: flex; flex-wrap: wrap; gap: 8px; }
+.world { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px 20px; margin-bottom: 20px; }
+.world > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 16px; padding: 12px 18px 14px; }
+.world h2 { font-size: 1.05rem; }
+.world .news { grid-column: 1; min-height: 4.2em; color: var(--muted); font-size: 0.92rem; }
+.world .news .driver { color: var(--text); font-weight: 600; }
+.world .btn { grid-area: 1 / 2; }
+.side .regions { background: #28313b; }
+.series .caption { padding: 10px 16px 4px; font-weight: 700; }
 .race { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 46px; padding: 6px 12px 6px 16px; border-top: 1px solid var(--line); }
 .race.next { background: #2a2113; }
 .race.next > b { color: var(--yellow); }
