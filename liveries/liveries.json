@@ -602,8 +602,8 @@
       "id": "outlaw-performance-1",
       "image": "outlaw-performance-1.png",
       "team": "outlaw-performance",
-      "paint": "#171516",
-      "paint2": "#F0DFC0",
+      "paint": "#141213",
+      "paint2": "#E8762F",
       "number": {
         "plate": "#F0DFC0",
         "color": "#171516"
@@ -614,8 +614,8 @@
       "image": "outlaw-performance-2.png",
       "team": "outlaw-performance",
       "driver": "outlaw-performance-driver-2",
-      "paint": "#F0DFC0",
-      "paint2": "#171516",
+      "paint": "#F4E6CC",
+      "paint2": "#CE6529",
       "number": {
         "plate": "#171516",
         "color": "#F0DFC0"
@@ -1250,8 +1250,8 @@
       "image": "outlaw-performance-3.png",
       "team": "outlaw-performance",
       "driver": "outlaw-performance-driver-3",
-      "paint": "#DB6228",
-      "paint2": "#171516",
+      "paint": "#EE7A35",
+      "paint2": "#17110F",
       "number": {
         "plate": "#171516",
         "color": "#F0DFC0"
@@ -1262,8 +1262,8 @@
       "image": "outlaw-performance-4.png",
       "team": "outlaw-performance",
       "driver": "outlaw-performance-driver-4",
-      "paint": "#D9A441",
-      "paint2": "#171516",
+      "paint": "#E3AE4C",
+      "paint2": "#F4E8D0",
       "number": {
         "plate": "#F0DFC0",
         "color": "#171516"
@@ -2670,8 +2670,8 @@
       "id": "raven-shadows-1",
       "image": "raven-shadows-1.png",
       "team": "raven-shadows",
-      "paint": "#FF2400",
-      "paint2": "#770001",
+      "paint": "#FF2A08",
+      "paint2": "#120809",
       "number": {
         "plate": "#0D0708",
         "color": "#FFFFFF"
@@ -2682,8 +2682,8 @@
       "image": "raven-shadows-2.png",
       "team": "raven-shadows",
       "driver": "raven-shadows-driver-2",
-      "paint": "#0D0708",
-      "paint2": "#770001",
+      "paint": "#140A0B",
+      "paint2": "#FF2A08",
       "number": {
         "plate": "#FF2400",
         "color": "#FFFFFF"
@@ -2694,8 +2694,8 @@
       "image": "raven-shadows-3.png",
       "team": "raven-shadows",
       "driver": "raven-shadows-driver-3",
-      "paint": "#B00E22",
-      "paint2": "#0D0708",
+      "paint": "#140A0B",
+      "paint2": "#120809",
       "number": {
         "plate": "#FFFFFF",
         "color": "#770001"
@@ -2706,8 +2706,8 @@
       "image": "raven-shadows-4.png",
       "team": "raven-shadows",
       "driver": "raven-shadows-driver-4",
-      "paint": "#770001",
-      "paint2": "#0D0708",
+      "paint": "#7A0004",
+      "paint2": "#C0142A",
       "number": {
         "plate": "#0D0708",
         "color": "#FF2400"
