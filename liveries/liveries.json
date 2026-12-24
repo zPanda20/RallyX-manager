@@ -3461,6 +3461,102 @@
         "plate": "#FBEFD9",
         "color": "#5E2413"
       }
+    },
+    {
+      "id": "red-lantern-racing-1",
+      "image": "red-lantern-racing-1.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-1",
+      "paint": "#0B4A3C",
+      "paint2": "#E3242B",
+      "number": {
+        "plate": "#E9F514",
+        "color": "#12161F"
+      }
+    },
+    {
+      "id": "red-lantern-racing-2",
+      "image": "red-lantern-racing-2.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-2",
+      "paint": "#E9F514",
+      "paint2": "#12161F",
+      "number": {
+        "plate": "#F0479B",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "red-lantern-racing-3",
+      "image": "red-lantern-racing-3.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-3",
+      "paint": "#F0479B",
+      "paint2": "#2A1A6B",
+      "number": {
+        "plate": "#2A1A6B",
+        "color": "#E9F514"
+      }
+    },
+    {
+      "id": "red-lantern-racing-4",
+      "image": "red-lantern-racing-4.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-4",
+      "paint": "#E3242B",
+      "paint2": "#0B4A3C",
+      "number": {
+        "plate": "#F2B632",
+        "color": "#5B0B12"
+      }
+    },
+    {
+      "id": "mayura-racing-1",
+      "image": "mayura-racing-1.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-1",
+      "paint": "#131316",
+      "paint2": "#D3202E",
+      "number": {
+        "plate": "#F3E6C8",
+        "color": "#131316"
+      }
+    },
+    {
+      "id": "mayura-racing-2",
+      "image": "mayura-racing-2.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-2",
+      "paint": "#6E1423",
+      "paint2": "#F28C1E",
+      "number": {
+        "plate": "#F28C1E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mayura-racing-3",
+      "image": "mayura-racing-3.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-3",
+      "paint": "#0F5E78",
+      "paint2": "#E0367E",
+      "number": {
+        "plate": "#E0367E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mayura-racing-4",
+      "image": "mayura-racing-4.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-4",
+      "paint": "#F6E7C6",
+      "paint2": "#0E6B4E",
+      "number": {
+        "plate": "#0E6B4E",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }

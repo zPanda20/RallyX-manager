@@ -69,7 +69,9 @@
     { "id": "trident", "name": "Trident Racing", "short": "TRI", "car": "volvo-480", "colours": ["#1C3F94", "#D2AE38"] },
     { "id": "sauber-racing", "name": "Sauber Racing", "short": "SAU", "car": "alfa-giulietta", "colours": ["#C8102E", "#F5F6F7"] },
     { "id": "mercedes-motorsport", "name": "Mercedes Motorsport", "short": "MER", "car": "mercedes-190e", "colours": ["#008080", "#9CA4AB"] },
-    { "id": "al-saqr-racing", "name": "Al Saqr Racing", "short": "SAQ", "car": "toyota-celica", "colours": ["#C6AE82", "#14233C"] }
+    { "id": "al-saqr-racing", "name": "Al Saqr Racing", "short": "SAQ", "car": "toyota-celica", "colours": ["#C6AE82", "#14233C"] },
+    { "id": "red-lantern-racing", "name": "Red Lantern Racing", "short": "RLR", "car": "byd-flyer", "colours": ["#E3242B", "#E9F514"] },
+    { "id": "mayura-racing", "name": "Mayura Racing", "short": "MAY", "car": "volvo-480", "colours": ["#0F5E78", "#E8B73C"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -623,6 +625,22 @@
     { "id": "al-saqr-racing-driver-3", "team": "al-saqr-racing", "name": "Saif Al Muhairbi", "nationality": "United Arab Emirates", "code": "MUH", "number": "0028",
       "ratings": { "pace": 86, "racecraft": 79, "aggression": 88, "consistency": 71, "starts": 89, "gravel": 92, "tarmac": 76, "jumps": 89 } },
     { "id": "al-saqr-racing-driver-4", "team": "al-saqr-racing", "name": "Zayed Al Ketbi", "nationality": "United Arab Emirates", "code": "KET", "number": "0038",
-      "ratings": { "pace": 82, "racecraft": 87, "aggression": 69, "consistency": 88, "starts": 78, "gravel": 88, "tarmac": 82, "jumps": 81 } }
+      "ratings": { "pace": 82, "racecraft": 87, "aggression": 69, "consistency": 88, "starts": 78, "gravel": 88, "tarmac": 82, "jumps": 81 } },
+    { "id": "red-lantern-racing-driver-1", "team": "red-lantern-racing", "name": "Fabian Souza-Lei", "nationality": "Macau", "code": "SZL", "number": "0026",
+      "ratings": { "pace": 87, "racecraft": 84, "aggression": 76, "consistency": 79, "starts": 86, "gravel": 77, "tarmac": 90, "jumps": 82 } },
+    { "id": "red-lantern-racing-driver-2", "team": "red-lantern-racing", "name": "Yutong Shen", "nationality": "China", "code": "SHE", "number": "0072",
+      "ratings": { "pace": 88, "racecraft": 82, "aggression": 69, "consistency": 85, "starts": 81, "gravel": 80, "tarmac": 89, "jumps": 76 } },
+    { "id": "red-lantern-racing-driver-3", "team": "red-lantern-racing", "name": "Jiahao Qiu", "nationality": "China", "code": "QIU", "number": "0088",
+      "ratings": { "pace": 84, "racecraft": 79, "aggression": 90, "consistency": 70, "starts": 91, "gravel": 85, "tarmac": 81, "jumps": 87 } },
+    { "id": "red-lantern-racing-driver-4", "team": "red-lantern-racing", "name": "Xinyi Bai", "nationality": "China", "code": "BAI", "number": "0888",
+      "ratings": { "pace": 85, "racecraft": 89, "aggression": 61, "consistency": 89, "starts": 79, "gravel": 83, "tarmac": 86, "jumps": 80 } },
+    { "id": "mayura-racing-driver-1", "team": "mayura-racing", "name": "Vikram Rathore", "nationality": "India", "code": "RTH", "number": "0177",
+      "ratings": { "pace": 87, "racecraft": 83, "aggression": 79, "consistency": 80, "starts": 85, "gravel": 91, "tarmac": 78, "jumps": 85 } },
+    { "id": "mayura-racing-driver-2", "team": "mayura-racing", "name": "Ishita Deshpande", "nationality": "India", "code": "DES", "number": "0277",
+      "ratings": { "pace": 85, "racecraft": 88, "aggression": 63, "consistency": 88, "starts": 80, "gravel": 86, "tarmac": 83, "jumps": 81 } },
+    { "id": "mayura-racing-driver-3", "team": "mayura-racing", "name": "Kabir Ahluwalia", "nationality": "India", "code": "AHL", "number": "0377",
+      "ratings": { "pace": 86, "racecraft": 79, "aggression": 87, "consistency": 72, "starts": 90, "gravel": 84, "tarmac": 84, "jumps": 88 } },
+    { "id": "mayura-racing-driver-4", "team": "mayura-racing", "name": "Meenakshi Iyer", "nationality": "India", "code": "IYE", "number": "0477",
+      "ratings": { "pace": 83, "racecraft": 87, "aggression": 67, "consistency": 90, "starts": 78, "gravel": 89, "tarmac": 81, "jumps": 79 } }
   ]
 }
