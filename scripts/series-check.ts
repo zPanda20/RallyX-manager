@@ -6,7 +6,7 @@
  *   3. a full regional season through the real race sim (--quick stops after the first event)
  * Exits with an error if anything is wrong.
  */
-import { DRIVERS, TEAMS } from '../src/sim/field';
+import { DRIVERS, FREE_AGENTS, TEAMS } from '../src/sim/field';
 import { KNOBS } from '../src/sim/knobs';
 import { initPhysics } from '../src/sim/physics';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
@@ -219,6 +219,10 @@ function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
 // Every team and track is in exactly one region, and each region can fill an event.
 check(sameSet(REGIONS.flatMap((r) => r.teams), TEAMS.map((t) => t.id)), 'the regions don\'t have every team exactly once');
 check(sameSet(REGIONS.flatMap((r) => r.tracks), TRACKS.map((t) => t.id)), 'the regions don\'t have every track exactly once');
+const everyone = [...DRIVERS, ...FREE_AGENTS];
+for (const key of ['id', 'name', 'code', 'number'] as const) check(new Set(everyone.map((d) => String(d[key]))).size === everyone.length, `two drivers have the same ${key}`);
+for (const d of everyone) check(d.age !== undefined && d.age >= 16 && d.age < 70, `${d.id}: no sensible age`);
+for (const d of FREE_AGENTS) check(!('team' in d) && !('seat' in d) && REGIONS.some((r) => r.id === d.region), `${d.id}: a free agent needs a region and no team`);
 for (const r of REGIONS) check(DRIVERS.filter((d) => r.teams.includes(d.team)).length >= FORMAT.regional!.entry, `${r.id}: too few drivers to fill an event`);
 
 function madeUpSeason(n: number): SeasonRecord {
