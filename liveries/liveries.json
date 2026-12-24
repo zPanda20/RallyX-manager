@@ -1791,6 +1791,42 @@
       }
     },
     {
+      "id": "insurgent-motorsport-splash-white",
+      "image": "insurgent-motorsport-splash-white.png",
+      "team": "insurgent-motorsport",
+      "oneOff": true,
+      "paint": "#F7F7F5",
+      "paint2": "#FFE600",
+      "number": {
+        "plate": "#FF2D92",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "insurgent-motorsport-splash-black",
+      "image": "insurgent-motorsport-splash-black.png",
+      "team": "insurgent-motorsport",
+      "oneOff": true,
+      "paint": "#0E0F12",
+      "paint2": "#FFE600",
+      "number": {
+        "plate": "#FFE600",
+        "color": "#101114"
+      }
+    },
+    {
+      "id": "insurgent-motorsport-red",
+      "image": "insurgent-motorsport-red.png",
+      "team": "insurgent-motorsport",
+      "oneOff": true,
+      "paint": "#C80E1B",
+      "paint2": "#A80C18",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#C80E1B"
+      }
+    },
+    {
       "id": "test-arrows",
       "image": "test-arrows.png",
       "team": "test-team",
