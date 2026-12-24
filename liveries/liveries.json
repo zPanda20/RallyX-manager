@@ -234,11 +234,11 @@
       "id": "torque-union-racing-1",
       "image": "torque-union-racing-1.png",
       "team": "torque-union-racing",
-      "paint": "#182B68",
-      "paint2": "#FF902B",
+      "paint": "#ff8a1c",
+      "paint2": "#101f5c",
       "number": {
-        "plate": "#F7F4E9",
-        "color": "#182B68"
+        "plate": "#F6F5F1",
+        "color": "#101f5c"
       }
     },
     {
@@ -246,11 +246,11 @@
       "image": "torque-union-racing-2.png",
       "team": "torque-union-racing",
       "seat": 2,
-      "paint": "#FF902B",
-      "paint2": "#182B68",
+      "paint": "#1c3a94",
+      "paint2": "#101f5c",
       "number": {
-        "plate": "#182B68",
-        "color": "#F7F4E9"
+        "plate": "#ff8a1c",
+        "color": "#101f5c"
       }
     },
     {
@@ -395,11 +395,11 @@
       "id": "halcyon-racing-1",
       "image": "halcyon-racing-1.png",
       "team": "halcyon-racing",
-      "paint": "#81C9ED",
-      "paint2": "#FFF4DD",
+      "paint": "#a6d3e8",
+      "paint2": "#ff5f14",
       "number": {
-        "plate": "#FFF4DD",
-        "color": "#173D57"
+        "plate": "#ff5f14",
+        "color": "#FFFFFF"
       }
     },
     {
@@ -407,11 +407,11 @@
       "image": "halcyon-racing-2.png",
       "team": "halcyon-racing",
       "seat": 2,
-      "paint": "#FFF4DD",
-      "paint2": "#81C9ED",
+      "paint": "#eef3f5",
+      "paint2": "#6fb4dc",
       "number": {
-        "plate": "#173D57",
-        "color": "#FFF4DD"
+        "plate": "#8CCAEA",
+        "color": "#0A2A6B"
       }
     },
     {
@@ -866,11 +866,11 @@
       "image": "torque-union-racing-3.png",
       "team": "torque-union-racing",
       "seat": 3,
-      "paint": "#182B68",
-      "paint2": "#FF902B",
+      "paint": "#f6f5f1",
+      "paint2": "#101f5c",
       "number": {
-        "plate": "#C91629",
-        "color": "#F7F4E9"
+        "plate": "#F6F5F1",
+        "color": "#101f5c"
       }
     },
     {
@@ -878,11 +878,11 @@
       "image": "torque-union-racing-4.png",
       "team": "torque-union-racing",
       "seat": 4,
-      "paint": "#FF902B",
-      "paint2": "#182B68",
+      "paint": "#ff8a1c",
+      "paint2": "#101f5c",
       "number": {
-        "plate": "#FF902B",
-        "color": "#182B68"
+        "plate": "#101f5c",
+        "color": "#FFFFFF"
       }
     },
     {
@@ -1034,11 +1034,11 @@
       "image": "halcyon-racing-3.png",
       "team": "halcyon-racing",
       "seat": 3,
-      "paint": "#81C9ED",
-      "paint2": "#FFF4DD",
+      "paint": "#eef3f5",
+      "paint2": "#0b3f96",
       "number": {
-        "plate": "#F36B28",
-        "color": "#0E2230"
+        "plate": "#0B3F96",
+        "color": "#FFFFFF"
       }
     },
     {
@@ -1046,11 +1046,11 @@
       "image": "halcyon-racing-4.png",
       "team": "halcyon-racing",
       "seat": 4,
-      "paint": "#FFF4DD",
-      "paint2": "#81C9ED",
+      "paint": "#eef3f5",
+      "paint2": "#e8400c",
       "number": {
-        "plate": "#B3263A",
-        "color": "#FFF4DD"
+        "plate": "#0A2A6B",
+        "color": "#FFFFFF"
       }
     },
     {
@@ -3642,6 +3642,18 @@
       "seat": 4,
       "paint": "#AEB6BC",
       "paint2": "#D9DDE0",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "palanca-negra-taxi",
+      "image": "palanca-negra-taxi.png",
+      "team": "palanca-negra",
+      "oneOff": true,
+      "paint": "#2277CB",
+      "paint2": "#F6F7F5",
       "number": {
         "plate": "#15171A",
         "color": "#FFFFFF"
