@@ -602,11 +602,11 @@
       "id": "outlaw-performance-1",
       "image": "outlaw-performance-1.png",
       "team": "outlaw-performance",
-      "paint": "#181717",
-      "paint2": "#F0E6CB",
+      "paint": "#171516",
+      "paint2": "#F0DFC0",
       "number": {
-        "plate": "#F0E6CB",
-        "color": "#181717"
+        "plate": "#F0DFC0",
+        "color": "#171516"
       }
     },
     {
@@ -614,11 +614,11 @@
       "image": "outlaw-performance-2.png",
       "team": "outlaw-performance",
       "driver": "outlaw-performance-driver-2",
-      "paint": "#F0E6CB",
-      "paint2": "#181717",
+      "paint": "#F0DFC0",
+      "paint2": "#171516",
       "number": {
-        "plate": "#181717",
-        "color": "#F0E6CB"
+        "plate": "#171516",
+        "color": "#F0DFC0"
       }
     },
     {
@@ -1250,11 +1250,11 @@
       "image": "outlaw-performance-3.png",
       "team": "outlaw-performance",
       "driver": "outlaw-performance-driver-3",
-      "paint": "#181717",
-      "paint2": "#F0E6CB",
+      "paint": "#DB6228",
+      "paint2": "#171516",
       "number": {
-        "plate": "#E0622E",
-        "color": "#181717"
+        "plate": "#171516",
+        "color": "#F0DFC0"
       }
     },
     {
@@ -1262,11 +1262,11 @@
       "image": "outlaw-performance-4.png",
       "team": "outlaw-performance",
       "driver": "outlaw-performance-driver-4",
-      "paint": "#F0E6CB",
-      "paint2": "#181717",
+      "paint": "#D9A441",
+      "paint2": "#171516",
       "number": {
-        "plate": "#F2C230",
-        "color": "#181717"
+        "plate": "#F0DFC0",
+        "color": "#171516"
       }
     },
     {
@@ -2695,7 +2695,7 @@
       "team": "raven-shadows",
       "driver": "raven-shadows-driver-3",
       "paint": "#B00E22",
-      "paint2": "#770001",
+      "paint2": "#0D0708",
       "number": {
         "plate": "#FFFFFF",
         "color": "#770001"
@@ -2707,7 +2707,7 @@
       "team": "raven-shadows",
       "driver": "raven-shadows-driver-4",
       "paint": "#770001",
-      "paint2": "#770001",
+      "paint2": "#0D0708",
       "number": {
         "plate": "#0D0708",
         "color": "#FF2400"
