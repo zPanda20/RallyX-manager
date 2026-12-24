@@ -535,6 +535,8 @@ export interface Circuit {
   green: boolean;
   kerbs: boolean;
   walls: boolean;
+  /** A public road: white dashes down the middle. */
+  dashes: boolean;
 }
 
 export interface Building extends Rect {
@@ -560,7 +562,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -604,6 +606,21 @@ export interface KerbRun {
   colours?: string[];
   /** Length of each stripe (m). */
   stripe?: number;
+}
+
+/** Raised kerbstones painted black and white beside a road, just inside its wall (luandaStreet.ts). */
+export interface CurbRun {
+  /** A route, or the id of a decorative circuit. */
+  path: PathId | string;
+  /** Default: the whole path. */
+  from?: number;
+  to?: number;
+  /** Default: both sides. */
+  side?: 'left' | 'right';
+  /** Length of each painted stone (m). */
+  block?: number;
+  /** Leave out stones closer than this to a drivable road's edge (m). */
+  clear?: number;
 }
 
 export interface GroundPatch {
@@ -792,6 +809,7 @@ export interface Scenery {
   landmarks: Landmark[];
   barriers: Barrier[];
   kerbs: KerbRun[];
+  curbs: CurbRun[];
   patches: GroundPatch[];
   mountain: MountainTag | null;
   peaks: PeaksTag | null;
@@ -832,7 +850,7 @@ export function readScenery(def: TrackDef): Scenery {
       .filter((t) => t.type === 'circuit')
       .map((t) => {
         const c = t as unknown as Partial<Circuit>;
-        return { id: c.id ?? 'circuit', points: c.points ?? [], width: c.width ?? 12, runoff: c.runoff ?? 0, green: c.green ?? false, kerbs: c.kerbs ?? false, walls: c.walls ?? false };
+        return { id: c.id ?? 'circuit', points: c.points ?? [], width: c.width ?? 12, runoff: c.runoff ?? 0, green: c.green ?? false, kerbs: c.kerbs ?? false, walls: c.walls ?? false, dashes: c.dashes ?? false };
       }),
     buildings: tags
       .filter((t) => t.type === 'building')
@@ -840,6 +858,7 @@ export function readScenery(def: TrackDef): Scenery {
     landmarks: all<Landmark>('landmark'),
     barriers: all<Barrier>('barrier'),
     kerbs: all<KerbRun>('kerb'),
+    curbs: all<CurbRun>('curb'),
     patches: all<GroundPatch>('ground'),
     mountain: all<MountainTag>('mountain')[0] ?? null,
     peaks: all<PeaksTag>('peaks')[0] ?? null,

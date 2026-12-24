@@ -615,6 +615,10 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
           fb.quad([a[0], y(a, lift), a[1]], [b[0], y(b, lift), b[1]], [d[0], y(d, lift), d[1]], [e[0], y(e, lift), e[1]], col);
         }
       }
+      if (c.dashes && k % 6 < 2 && rxDist(...path.pointAt(s0)) > 1) {
+        const [a, b, d, e] = [path.pointAt(s0, -0.09), path.pointAt(s1, -0.09), path.pointAt(s1, 0.09), path.pointAt(s0, 0.09)];
+        fb.quad([a[0], y(a, 0.06), a[1]], [b[0], y(b, 0.06), b[1]], [d[0], y(d, 0.06), d[1]], [e[0], y(e, 0.06), e[1]], COL.line);
+      }
       // Kerbs on both edges through the corners.
       const p = path.sample(s0);
       if (c.kerbs && Math.abs(p.k) > 1 / 130) {

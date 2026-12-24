@@ -15,13 +15,14 @@ import { cableCar, church, cows, swissChalet, swissFlags } from './alps';
 import { argentinaFlags, markerPosts } from './argentina';
 import { FlatBuilder } from './flatBuilder';
 import { angolaFlags, baobabs, beachBoats, jango, parasols } from './luanda';
+import { buildCurbs, cucaBar, pitHouse } from './luandaStreet';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import { ferrisWheel } from './hongkong';
 import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
 import { icelandLandmark } from './iceland';
 import { mexicoLandmarks } from './mexico';
 import { outbackLandmarks } from './outback';
-import type { Barrier, Frame, KerbRun, Landmark } from './scenery';
+import type { Barrier, CurbRun, Frame, KerbRun, Landmark } from './scenery';
 import type { TrackPath } from './trackPath';
 import { usaLandmarks } from './usa';
 import { apexBlocks, yasBridge, yasHotel, yasStand, type NightKit } from './yas';
@@ -106,7 +107,7 @@ export class Site {
 /** Build every landmark, barrier and kerb. Spectators are added to `crowd`; returns circles to keep trees out of. */
 export function buildLandmarks(
   group: THREE.Group,
-  tags: { landmarks: Landmark[]; barriers: Barrier[]; kerbs: KerbRun[] },
+  tags: { landmarks: Landmark[]; barriers: Barrier[]; kerbs: KerbRun[]; curbs: CurbRun[] },
   ctx: LandmarkContext,
   crowd: CrowdSpot[],
 ): { x: number; z: number; r: number }[] {
@@ -174,6 +175,8 @@ export function buildLandmarks(
       baobabs(group, l.points ?? [], l.length, ctx);
       for (const [x, z] of l.points ?? []) clear.push({ x, z, r: l.length * 0.5 });
     } else if (l.style === 'angola-flags') angolaFlags(site, l.length, ctx);
+    else if (l.style === 'pit-house') pitHouse(group, site, l.length, depth, ground, crowd, rng);
+    else if (l.style === 'cuca-bar') cucaBar(group, site, l.length, depth, ground, ctx, crowd, rng);
     else if (l.style === 'beach-boats') beachBoats(fb, l.points ?? [], ctx);
     else if (l.style === 'parasols') parasols(fb, l.points ?? [], ctx);
     else if (l.style === 'stepwell') stepwell(site, l.length, depth, ctx);
@@ -282,6 +285,9 @@ export function buildLandmarks(
 
   buildBarriers(group, tags.barriers, ctx, add);
   buildKerbs(tags.kerbs, ctx, add);
+  const curbs = new FlatBuilder();
+  buildCurbs(curbs, tags.curbs, ctx);
+  add(curbs, 'Curbs');
   return clear;
 }
 
