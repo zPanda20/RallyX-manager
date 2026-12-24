@@ -3646,6 +3646,18 @@
         "plate": "#15171A",
         "color": "#FFFFFF"
       }
+    },
+    {
+      "id": "palanca-negra-taxi",
+      "image": "palanca-negra-taxi.png",
+      "team": "palanca-negra",
+      "oneOff": true,
+      "paint": "#2277CB",
+      "paint2": "#F6F7F5",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }
