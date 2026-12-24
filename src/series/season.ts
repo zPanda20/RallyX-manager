@@ -14,6 +14,7 @@ import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
 import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
+import { regionById } from './regions';
 import { seedFrom, shuffled } from './seeds';
 
 export interface CalendarEntry {
@@ -27,6 +28,8 @@ export interface SeasonRecord {
   seed: number;
   /** The player's team, or null in spectator mode. */
   teamId: string | null;
+  /** The region whose championship this is. Missing for a single event and in seasons from before regions. */
+  region?: string;
   calendar: CalendarEntry[];
   /** Events started so far. The next one is added when one finishes. */
   events: EventRecord[];
@@ -42,6 +45,8 @@ export interface SeasonRecord {
 export interface SeasonOptions {
   seed: number;
   teamId: string | null;
+  /** A regional season: only this region's teams, one round on each of its tracks. */
+  region?: string;
   /** Leave out for a full season drawn from the seed. */
   calendar?: CalendarEntry[];
   drivers?: DriverDef[];
@@ -70,18 +75,27 @@ export function drawCalendar(seed: number, format: FormatConfig = FORMAT, trackI
 }
 
 export function createSeason(o: SeasonOptions): SeasonRecord {
-  const drivers = o.drivers ?? DRIVERS;
-  const format = o.format ?? FORMAT;
+  const region = o.region === undefined ? null : regionById(o.region);
+  const inRegion = (teamId: string) => !region || region.teams.includes(teamId);
+  const drivers = (o.drivers ?? DRIVERS).filter((d) => inRegion(d.team));
+  const base = o.format ?? FORMAT;
+  const entry = base.regional?.entry;
+  const format: FormatConfig = !region ? base : {
+    ...base,
+    entry: entry === undefined ? base.entry : { ...base.entry, min: entry, max: entry },
+    season: { ...base.season, events: region.tracks.length },
+  };
   const id = `s${(o.seed >>> 0).toString(36)}`;
   const season: SeasonRecord = {
     id,
     seed: o.seed,
     teamId: o.teamId,
-    calendar: o.calendar ?? drawCalendar(o.seed, format),
+    ...(region ? { region: region.id } : {}),
+    calendar: o.calendar ?? drawCalendar(o.seed, format, region?.tracks),
     events: [],
     calls: {},
     drivers,
-    teams: o.teams ?? TEAMS,
+    teams: (o.teams ?? TEAMS).filter((t) => inRegion(t.id)),
     format,
     points: o.points ?? POINTS,
   };
@@ -250,6 +264,11 @@ export function seasonState(s: SeasonRecord): SeasonState {
 }
 
 // --- Races ---------------------------------------------------------------------------------------
+
+/** "Europe Championship", or null for a single event or a season from before regions. */
+export function championshipName(s: SeasonRecord): string | null {
+  return s.region === undefined ? null : `${regionById(s.region).name} Championship`;
+}
 
 export function eventName(s: SeasonRecord, index: number): string {
   const track = trackName(trackDef(s.calendar[index].trackId));

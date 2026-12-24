@@ -47,16 +47,18 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 
 ## Season
 
-`src/series/season.ts` runs a season of 8 events (`season.events` in `config/format.json`).
+You pick a team, and its region's championship is your season: 24 teams, 96 drivers and six rounds, one on each of the region's tracks. `src/series/season.ts` runs it.
 
-- **Calendar:** drawn from the season seed. Every track comes up before any is repeated, and never twice running. New tracks join the next season you start on their own.
-- **Entries:** each event draws a field size from 60 to 75. The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
+- **Regions:** Europe, the Americas, and Africa, Asia and Pacific. `config/regions.json` says which teams and tracks belong to each. Luke settled the split, so ask before moving a team.
+- **Calendar:** the region's tracks in an order drawn from the season seed.
+- **Entries:** 75 cars at every event (`regional.entry` in `config/format.json`). The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
 - **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. Half of all events are dry. Rain is rare at the desert tracks (Abu Dhabi, Australia and India), where 9 in 10 are dry; `season.desert` lists them. It changes the grip and which tyres are quicker (`docs/race-sim.md`). The calls screen says what it means, and each of the player's cars starts on the usual tyres for the conditions. On a damp track a changed tyre call is kept for the rest of the event.
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
 - **Teams' standings:** the points of all its drivers added together.
 - **One-off liveries:** a team with one-offs in `liveries.json` (Monster Energy and Red Bull for now) has a 1 in 4 chance per event (`oneOffLiveries.chance`) of running one on one of its cars. It's drawn from the season seed, kept for the whole event and saved with it (`oneOffs.ts`). It never changes a race.
-- **A single event** is a season with one entry in its calendar.
+- **A single event** is a season with one entry in its calendar and no region. Its field is drawn from all 288 drivers, 60 to 75 of them.
+- **Seasons from before regions** have no `region` in their save. They carry on as they were, with every team and 8 events.
 
 ## Saves
 
@@ -71,9 +73,9 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 | Page | What it does |
 |---|---|
 | `index.html` | Main menu, saved seasons and dev tools |
-| `new-season.html` | Team picker, with the car in its livery |
+| `new-season.html` | Team picker by region, with the car in its livery |
 | `season.html?slot=1` | Event hub, pre-race calls, race results and standings |
-| `spectator.html` | Quick race, full event or random season, with no team |
+| `spectator.html` | Quick race, full event or regional season, with no team |
 | `credits.html` | Credits. The car's credit must stay. Add new ones as another `<article>` |
 
 - **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
@@ -94,6 +96,7 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 
 - **`format.ts`** is the engine. An `EventRecord` holds the seeding and the results so far. `eventState()` works out everything else from it: grids, rankings, the next race and the final classification. Only the record needs saving.
 - **`races.ts`** turns a planned race into a `RaceSpec` (`buildSpec`) and simulates one without showing it (`runSpec`). A skipped race gives exactly the result the broadcast would have shown.
+- **`regions.ts`** reads `config/regions.json`.
 - **`season.ts`** and **`saves.ts`** are described above. `specFor()` builds the `RaceSpec` for a race in the season, and `applyOutcome()` records what comes back. It ignores a race it already has, so a reload can't count twice.
 - **`seeds.ts`** makes each race's seed from the season seed and the race id. Each AI driver's calls have their own seed, so changing your calls never changes theirs.
 
@@ -104,8 +107,8 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 `npm run series-check` takes about 50 seconds. It runs:
 
 1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
-2. 6 made-up seasons, saved and reloaded after every race
-3. a full season through the real sim
+2. that every team and track is in exactly one region, and 9 made-up seasons (3 of them regional), saved and reloaded after every race
+3. a full regional season through the real sim
 4. the one-off liveries over 400 seasons: how often, and only on the team's own cars
 
-It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. Real races are spread over threads by `scripts/series-pool.ts`, and stand-ins fill the pool up to 108 drivers when `data/teams.json` has fewer.
+It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. The region goes by the seed, so three seeds in a row cover all three. Real races are spread over threads by `scripts/series-pool.ts`.

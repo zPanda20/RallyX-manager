@@ -1,0 +1,44 @@
+{
+  "note": "The regional championships. Luke settled which team races where on 2026-12-24. Every team and every track is in exactly one region (npm run series-check makes sure).",
+  "regions": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "tracks": ["track-01", "track-02", "track-03", "track-04", "track-06", "track-11"],
+      "teams": [
+        "kavant-works-racing", "solvane-motorsport", "ironmile-racing", "aureline-motorsport",
+        "riftline-motorsport", "vantor-racing", "halcyon-racing", "kingswood-motorsport",
+        "overvolt-motorsport", "imperial-racing", "scalextric", "danseker-racing",
+        "minardi-motorsport", "audi-sport", "jagermeister-racing", "hesketh",
+        "artemis-racing", "manor", "raven-shadows", "manthey-racing",
+        "catalunya-racing", "oakspeed", "sauber-racing", "mercedes-motorsport"
+      ]
+    },
+    {
+      "id": "americas",
+      "name": "Americas",
+      "tracks": ["track-07", "track-08", "track-15", "track-16", "track-17", "track-18"],
+      "teams": [
+        "veyra-motorsport", "toxiforge-racing", "nulltrace-motorsport", "starforge-racing",
+        "torque-union-racing", "phantom-circuit-racing", "outlaw-performance", "monster-energy",
+        "north-face", "backpocket", "jf-design", "muc-off",
+        "red-bull", "shadow-racing", "joest-racing", "puma-racing",
+        "oakley-racing", "peak-racing", "escuderia-grifo", "mobil-1-racing",
+        "cobra-jet", "kodak", "silver-bullet", "trident"
+      ]
+    },
+    {
+      "id": "africa-asia-pacific",
+      "name": "Africa, Asia and Pacific",
+      "tracks": ["track-05", "track-09", "track-10", "track-12", "track-13", "track-14"],
+      "teams": [
+        "chromapunk-racing", "prismarc-racing", "tideglass-racing", "insurgent-motorsport",
+        "paxon-racing", "monarch-works", "bluebolt-racing", "duneforge-rally",
+        "sakura-works-racing", "jadewing-racing", "ctic-team", "strakka-racing",
+        "hyundai-n-motorsport", "shell-racing", "nvidia-racing", "sugar-rush",
+        "mugen", "ralliart", "mazda-motorsports", "kyalami-racing",
+        "al-saqr-racing", "red-lantern-racing", "mayura-racing", "palanca-negra"
+      ]
+    }
+  ]
+}

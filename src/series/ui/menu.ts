@@ -1,7 +1,7 @@
 /** index.html: the main menu and the save slots. */
 import './series.css';
 import { clearSlot, listSlots, type SlotContents } from '../saves';
-import { eventName, seasonState, seasonTeam } from '../season';
+import { championshipName, eventName, seasonState, seasonTeam } from '../season';
 import { button, h, logo } from './dom';
 
 const menu = document.getElementById('menu')!;
@@ -19,7 +19,7 @@ function render() {
   const link = (label: string, sub: string, href: string, cls = '') => h('a', { class: `menu-item ${cls}`, href }, h('b', {}, label), h('span', {}, sub));
   menu.replaceChildren(
     ...(last ? [link('Continue', describe(last), `./season.html?slot=${last.slot}`, 'main')] : []),
-    link('New season', 'Pick a team and race for the title', './new-season.html', last ? '' : 'main'),
+    link('New season', 'Pick a team and race for your region’s title', './new-season.html', last ? '' : 'main'),
     link('Spectator', 'Watch a race, an event or a whole season', './spectator.html'),
     link('Credits', 'Who made what', './credits.html'));
   const used = slots.filter((s) => s.status !== 'empty');
@@ -30,8 +30,8 @@ function render() {
 function describe(s: Extract<SlotContents, { status: 'ok' }>): string {
   const st = seasonState(s.season);
   const who = s.season.teamId === null ? 'Spectator' : seasonTeam(s.season, s.season.teamId).name;
-  if (st.current === null) return `${who} · finished`;
-  return `${who} · ${eventName(s.season, st.current)}`;
+  const where = championshipName(s.season) ?? '';
+  return [who, where, st.current === null ? 'finished' : eventName(s.season, st.current)].filter(Boolean).join(' · ');
 }
 
 function row(s: SlotContents) {
