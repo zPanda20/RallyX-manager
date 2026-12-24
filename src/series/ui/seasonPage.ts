@@ -1,4 +1,7 @@
-/** season.html?slot=1: the event hub, the pre-race calls and the results. */
+/**
+ * season.html?slot=1: the event hub, the pre-race calls and the results. Once the
+ * World Championship has started it shows that; &show=region goes back to the region.
+ */
 import './series.css';
 import { sendRaceToBroadcast, takeRaceOutcome } from '../../contracts/raceSpec';
 import type { RaceCalls } from '../../sim/types';
@@ -7,9 +10,10 @@ import type { RacePlan, Stage } from '../format';
 import { readSlot, writeSlot } from '../saves';
 import { addPlayerCar, applyOutcome, callsFor, championshipName, entryChoice, eventName, findRace, playerDrivers, seasonDriver, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
 import { regionById } from '../regions';
-import { simulateInWorker } from '../simClient';
-import { joinWorld, roundUnderWay } from '../world';
-import { runWorld } from '../worldRunner';
+import { simulateInWorker, simulateTogether } from '../simClient';
+import { joinOthers, roundUnderWay } from '../others';
+import { runOtherRegions } from '../othersRunner';
+import { placesPerRegion, qualifiers, startWorld } from '../world';
 import { callsCards, trackFacts } from './callsView';
 import { conditionsAt } from '../conditions';
 import { button, h, logo, weatherChip, WEATHER_NOTE } from './dom';
@@ -32,10 +36,11 @@ if (loaded.status !== 'ok') {
   const why = { empty: 'There is no season in this slot.', newer: 'This save is from a newer version of the game.', broken: 'This save can’t be read.' }[loaded.status];
   root.append(h('main', { class: 'narrow' }, h('h1', {}, 'No season here'), h('p', {}, why), h('p', {}, h('a', { class: 'btn primary', href: './index.html' }, 'Main menu'))));
 } else {
-  run(loaded.season);
+  run(loaded.season, params.get('show') === 'region' ? loaded.season : loaded.season.world ?? loaded.season);
 }
 
-function run(season: SeasonRecord) {
+/** `saved` is what the slot holds: `season` itself, or the regional season its World Championship belongs to. */
+function run(saved: SeasonRecord, season: SeasonRecord) {
   const mine = new Set(playerDrivers(season));
   const championship = championshipName(season);
   let view: View = { kind: 'hub' };
@@ -51,7 +56,7 @@ function run(season: SeasonRecord) {
 
   function save() {
     try {
-      writeSlot(slot, season);
+      writeSlot(slot, saved);
       problem = null;
     } catch {
       problem = 'The browser would not save your season. Free some storage or delete an old save, or this progress is lost when you close the page.';
@@ -73,22 +78,28 @@ function run(season: SeasonRecord) {
     shown = findRace(season, outcome.specId)!.event;
     view = { kind: 'result', raceId: outcome.specId };
   }
-  if (joinWorld(season)) save();
+  if (joinOthers(season)) save();
   render();
 
   /** Races of the other regions since the last save. */
   let unsaved = 0;
-  const openRounds = runWorld(season, (roundDone) => {
+  const openRounds = runOtherRegions(season, (roundDone) => {
     unsaved++;
-    if (roundDone || unsaved >= 8) saveWorld();
+    if (roundDone || unsaved >= 8) saveOthers();
     if (roundDone && view.kind === 'hub') render();
-    else for (const o of season.others ?? []) document.getElementById(`world-${o.region}`)?.replaceChildren(...worldNews(o));
+    else for (const o of season.others ?? []) document.getElementById(`region-${o.region}`)?.replaceChildren(...othersNews(o));
   });
-  function saveWorld() {
+  function saveOthers() {
     if (unsaved) save();
     unsaved = 0;
   }
-  addEventListener('pagehide', saveWorld);
+  addEventListener('pagehide', saveOthers);
+
+  // The player chose to sim through the World Championship. Only once, not again on a reload.
+  if (params.has('sim')) {
+    history.replaceState(null, '', `./season.html?slot=${slot}`);
+    void skipSeason();
+  }
 
   function start(race: RacePlan, how: 'watch' | 'skip') {
     if (isMine(race) && view.kind !== 'calls') return openCalls(race);
@@ -126,6 +137,24 @@ function run(season: SeasonRecord) {
         if (stop(race)) return stop === isMine ? openCalls(race) : go({ kind: 'hub' });
         await simulate(race.id);
       }
+    });
+  }
+
+  /** Run everything that's left of the season. */
+  async function skipSeason() {
+    await working(async () => {
+      for (;;) {
+        const { current, events } = seasonState(season);
+        if (current === null) break;
+        shown = current;
+        const stage = events[current].stages.find((x) => !x.done)!;
+        busy = `Simulating ${eventName(season, current)}, ${stage.name}`;
+        render();
+        await simulateTogether(stage.races.filter((r) => !r.result).map((r) => specFor(season, r.id, './')), (o) => applyOutcome(season, o));
+        save();
+      }
+      tab = 'drivers';
+      go({ kind: 'hub' });
     });
   }
 
@@ -198,6 +227,7 @@ function run(season: SeasonRecord) {
         h('div', {}, h('p', { class: 'kicker' }, 'Next race'), h('h1', {}, next.name),
           h('p', {}, isMine(next) ? next.grid!.filter((id) => mine.has(id)).map((id) => seasonDriver(season, id).name).join(' and ') + ' on the grid' : `${next.laps} laps · ${next.size} cars`)),
         h('span', { class: 'spacer' }),
+        ...(season.level === 'world' ? [button('Sim through to the end', () => void skipSeason())] : []),
         button('Skip rest of event', () => void skipUntil(() => false)),
         ...(next.round === 'heat' || next.round === 'quarter' ? [button('Skip round', () => void skipUntil((r) => r.id.replace(/-r\d+$|\d+$/, '') !== next.id.replace(/-r\d+$|\d+$/, '')))] : []),
         ...(entered.length && !isMine(next) ? [button('Skip to my next race', () => void skipUntil(isMine))] : []),
@@ -217,11 +247,11 @@ function run(season: SeasonRecord) {
         h('span', { class: 'spacer' }),
         shown < season.events.length - 1
           ? button(`Go to ${eventName(season, shown + 1)}`, () => { shown++; tab = 'event'; table = season; go({ kind: 'hub' }); }, 'primary')
-          : h('a', { class: 'btn primary', href: './index.html' }, 'Main menu'));
+          : h('a', { class: `btn ${season.region === undefined ? 'primary' : ''}`, href: './index.html' }, 'Main menu'));
     }
     const tabs: [Tab, string][] = [['event', e.classification ? 'Event result' : 'Event points'], ['drivers', 'Drivers'], ['teams', 'Teams'], ['calendar', 'Calendar']];
     const available = season.calendar.length > 1 ? tabs : tabs.slice(0, 1);
-    return h('main', {}, actions, entryPanel(e.stages, entered), worldPanel(),
+    return h('main', {}, actions, entryPanel(e.stages, entered), worldPanel(st), othersPanel(),
       h('div', { class: 'columns' },
         h('div', { class: 'schedule' }, e.stages.map((x) => stagePanel(x, next))),
         h('section', { class: 'panel side', id: 'standings' },
@@ -234,13 +264,49 @@ function run(season: SeasonRecord) {
             : tab === 'calendar' ? calendar(season, st) : standingsTable(season, st, tab))));
   }
 
+  /** The way from the regional season to the World Championship, and back. */
+  function worldPanel(st: ReturnType<typeof seasonState>) {
+    const card = (title: string, text: string, ...more: (HTMLElement | null)[]) =>
+      h('section', { class: 'panel entry', id: 'world' }, h('div', {}, h('h2', {}, title), h('p', {}, text)), more);
+    if (season.level === 'world') {
+      const region = championshipName(saved)!;
+      if (shown > 0 && st.current !== null) return null;
+      return card(st.current === null ? 'The season is complete' : `The best ${placesPerRegion(saved)} drivers of each region`,
+        st.current === null ? 'Start a new season from the main menu.' : 'One round in each region. Everyone starts on zero points and races in every round.',
+        h('div', { class: 'add' }, h('a', { class: 'btn', href: `./season.html?slot=${slot}&show=region` }, `Look back at the ${region}`)));
+    }
+    if (season.region === undefined || st.current !== null) return null;
+    if (season.world) {
+      const now = seasonState(season.world);
+      return card('World Championship', now.current === null ? `${seasonDriver(season.world, now.drivers[0].id).name} is world champion.` : `${eventName(season.world, now.current)} is under way.`,
+        h('div', { class: 'add' }, h('a', { class: 'btn primary', href: `./season.html?slot=${slot}` }, 'Go to the World Championship')));
+    }
+    const through = qualifiers(season);
+    if (!through) return card('World Championship', 'It starts as soon as the other regions finish their last round. Keep this page open.');
+    const ours = through.flatMap((q) => q.drivers).filter((id) => mine.has(id));
+    const text = !mine.size ? `The top ${placesPerRegion(season)} of each region are through to three more rounds, one per region.`
+      : ours.length ? `${ours.length === 1 ? 'One of your drivers is' : `${ours.length} of your drivers are`} through to three more rounds, one per region.`
+      : `None of your drivers made the top ${placesPerRegion(season)}, but you can still follow it.`;
+    const begin = (sim: boolean) => {
+      startWorld(season);
+      save();
+      // Without a save the next page would not find it. The problem is on screen.
+      if (problem) return render();
+      location.href = `./season.html?slot=${slot}${sim ? '&sim=1' : ''}`;
+    };
+    const names = h('div', { class: 'names' }, ours.map((id) => driverCell(season, id)));
+    return h('section', { class: 'panel entry needs', id: 'world' },
+      h('div', {}, h('h2', {}, 'World Championship'), h('p', {}, text), ours.length ? names : null),
+      h('div', { class: 'add' }, button('Sim through it', () => begin(true)), button(ours.length ? 'Race in it' : 'Watch it', () => begin(false), 'primary')));
+  }
+
   /** What the other regions are up to. */
-  function worldPanel() {
+  function othersPanel() {
     if (!season.others) return null;
-    return h('section', { class: 'world', 'aria-label': 'The other regions' }, season.others.map((o) =>
+    return h('section', { class: 'others', 'aria-label': 'The other regions' }, season.others.map((o) =>
       h('div', { class: 'panel' },
         h('h2', {}, championshipName(o)),
-        h('div', { class: 'news', id: `world-${o.region}` }, worldNews(o)),
+        h('div', { class: 'news', id: `region-${o.region}` }, othersNews(o)),
         button('Standings', () => {
           table = o;
           tab = 'drivers';
@@ -249,7 +315,7 @@ function run(season: SeasonRecord) {
         }, 'small', { 'aria-label': `${championshipName(o)} standings` }))));
   }
 
-  function worldNews(o: SeasonRecord): HTMLElement[] {
+  function othersNews(o: SeasonRecord): HTMLElement[] {
     const st = seasonState(o);
     const last = st.events.filter((x) => x.classification).length - 1;
     const now = roundUnderWay(season, o);

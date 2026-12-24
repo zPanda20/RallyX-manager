@@ -2,6 +2,7 @@
 import { pointsFor } from '../config';
 import type { Classified, EventState, RacePlan, RaceRow, Reached } from '../format';
 import { playerDrivers, seasonDriver, seasonTeam, type SeasonRecord, type SeasonState, type Standing } from '../season';
+import { placesPerRegion } from '../world';
 import { flag, h, logo, seconds } from './dom';
 
 type Cell = Node | string | number;
@@ -59,8 +60,11 @@ export function standingsTable(s: SeasonRecord, st: SeasonState, kind: 'drivers'
   const mine = new Set(kind === 'drivers' ? playerDrivers(s) : s.teamId === null ? [] : [s.teamId]);
   const name = (x: Standing) => (kind === 'drivers' ? driverCell(s, x.id) : teamCell(s, x.id));
   const lead = st[kind][0].points;
+  // Who would go through to the World Championship as things stand.
+  const places = kind === 'drivers' && s.region !== undefined && lead > 0 ? placesPerRegion(s) : null;
   return table([POS, { label: kind === 'drivers' ? 'Driver' : 'Team' }, { label: 'Wins', cls: NUM }, { label: 'Gap', cls: NUM }, { label: 'Pts', cls: NUM }], st[kind].map((x) => ({
     mine: mine.has(x.id),
+    cut: places === null ? undefined : x.position === 1 ? 'To the World Championship' : cutAfter(places, x.position, 'Out'),
     cells: [x.position, name(x), x.wins || '–', x.points === lead ? '–' : `-${lead - x.points}`, h('b', {}, x.points)],
   })));
 }

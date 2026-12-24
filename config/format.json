@@ -12,5 +12,6 @@
     "desert": { "tracks": ["track-10", "track-13", "track-14"], "weather": { "dry": 0.9, "damp": 0.05, "wet": 0.05 } }
   },
   "regional": { "entry": 75 },
+  "world": { "perRegion": 24 },
   "oneOffLiveries": { "chance": 0.25 }
 }

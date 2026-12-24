@@ -40,8 +40,12 @@ export interface SeasonRecord {
   teams: TeamDef[];
   format: FormatConfig;
   points: PointsConfig;
-  /** The other regions' seasons, which run alongside this one (world.ts). */
+  /** The other regions' seasons, which run alongside this one (others.ts). */
   others?: SeasonRecord[];
+  /** The World Championship that follows a regional season, once it has started (world.ts). */
+  world?: SeasonRecord;
+  /** Set on the World Championship itself. */
+  level?: 'world';
 }
 
 export interface SeasonOptions {
@@ -267,8 +271,9 @@ export function seasonState(s: SeasonRecord): SeasonState {
 
 // --- Races ---------------------------------------------------------------------------------------
 
-/** "Europe Championship", or null for a single event or a season from before regions. */
+/** "Europe Championship", "World Championship", or null for a single event or a season from before regions. */
 export function championshipName(s: SeasonRecord): string | null {
+  if (s.level === 'world') return 'World Championship';
   return s.region === undefined ? null : `${regionById(s.region).name} Championship`;
 }
 

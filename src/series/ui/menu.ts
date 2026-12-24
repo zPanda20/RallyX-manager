@@ -27,11 +27,12 @@ function render() {
   else if (slots.length) saves.replaceChildren();
 }
 
-function describe(s: Extract<SlotContents, { status: 'ok' }>): string {
-  const st = seasonState(s.season);
-  const who = s.season.teamId === null ? 'Spectator' : seasonTeam(s.season, s.season.teamId).name;
-  const where = championshipName(s.season) ?? '';
-  return [who, where, st.current === null ? 'finished' : eventName(s.season, st.current)].filter(Boolean).join(' · ');
+function describe({ season: saved }: Extract<SlotContents, { status: 'ok' }>): string {
+  const season = saved.world ?? saved;
+  const st = seasonState(season);
+  const who = season.teamId === null ? 'Spectator' : seasonTeam(season, season.teamId).name;
+  const where = championshipName(season) ?? '';
+  return [who, where, st.current !== null ? eventName(season, st.current) : season.region === undefined ? 'finished' : 'finished, World Championship next'].filter(Boolean).join(' · ');
 }
 
 function row(s: SlotContents) {
