@@ -71,3 +71,7 @@ The layout lives in one file, `src/livery/layout.ts`. The shader, the template g
 ## Checking orientation
 
 `npm run test-livery` writes `liveries/test-arrows.png`: a different colour per panel (left red, right blue, top green, front yellow, rear purple), the panel's name, arrows pointing to the front, and L/R marks. Screenshots from every side are in `docs/screenshots/`. In the dev preview, `await preview.captureAll('<name>')` in the console saves fresh ones.
+
+## The livery garage
+
+The [livery garage](https://zpanda20.github.io/livery-garage/garage.html) shows every car and livery of Luke's games. `npm run build` ends with `scripts/garage.ts`, which writes `garage.json` (the cars, teams and liveries, and where their files are) and a small picture of every livery into `dist/`. They are published with the game, so a new livery shows up in the garage by itself. Nothing needs to be run or committed. A livery without a team isn't listed.
