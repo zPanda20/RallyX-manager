@@ -173,12 +173,12 @@ const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng
 
 // --- The field ---------------------------------------------------------------------------------
 
-/** A driver as shown and raced: today's name and number, the ratings and team the season started with. */
+/** A driver as shown and raced: today's name and number, the ratings, team and seat the season started with. */
 export function seasonDriver(s: SeasonRecord, id: string): DriverDef {
   const saved = s.drivers.find((d) => d.id === id);
   if (!saved) throw new Error(`driver "${id}" isn't in this season`);
   const live = DRIVERS.find((d) => d.id === id);
-  return live ? { ...live, team: saved.team, ratings: saved.ratings } : saved;
+  return live ? { ...live, team: saved.team, seat: saved.seat, ratings: saved.ratings } : saved;
 }
 
 export function seasonTeam(s: SeasonRecord, id: string): TeamDef {

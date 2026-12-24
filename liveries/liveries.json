@@ -15,7 +15,7 @@
       "id": "veyra-motorsport-2",
       "image": "veyra-motorsport-2.png",
       "team": "veyra-motorsport",
-      "driver": "veyra-driver-2",
+      "seat": 2,
       "paint": "#F7F5F0",
       "paint2": "#FF5024",
       "number": {
@@ -38,7 +38,7 @@
       "id": "toxiforge-racing-2",
       "image": "toxiforge-racing-2.png",
       "team": "toxiforge-racing",
-      "driver": "toxiforge-driver-2",
+      "seat": 2,
       "paint": "#79ED18",
       "paint2": "#532099",
       "number": {
@@ -61,7 +61,7 @@
       "id": "kavant-works-racing-2",
       "image": "kavant-works-racing-2.png",
       "team": "kavant-works-racing",
-      "driver": "kavant-driver-2",
+      "seat": 2,
       "paint": "#484D5B",
       "paint2": "#F5F5F5",
       "number": {
@@ -84,7 +84,7 @@
       "id": "nulltrace-motorsport-2",
       "image": "nulltrace-motorsport-2.png",
       "team": "nulltrace-motorsport",
-      "driver": "nulltrace-driver-2",
+      "seat": 2,
       "paint": "#333638",
       "paint2": "#C5F52D",
       "number": {
@@ -107,7 +107,7 @@
       "id": "starforge-racing-2",
       "image": "starforge-racing-2.png",
       "team": "starforge-racing",
-      "driver": "starforge-driver-2",
+      "seat": 2,
       "paint": "#F5F3EB",
       "paint2": "#10246F",
       "number": {
@@ -130,7 +130,7 @@
       "id": "solvane-motorsport-2",
       "image": "solvane-motorsport-2.png",
       "team": "solvane-motorsport",
-      "driver": "solvane-motorsport-driver-2",
+      "seat": 2,
       "paint": "#FAF2DF",
       "paint2": "#691B32",
       "number": {
@@ -153,7 +153,7 @@
       "id": "ironmile-racing-2",
       "image": "ironmile-racing-2.png",
       "team": "ironmile-racing",
-      "driver": "ironmile-racing-driver-2",
+      "seat": 2,
       "paint": "#111318",
       "paint2": "#ABB3BE",
       "number": {
@@ -176,7 +176,7 @@
       "id": "chromapunk-racing-2",
       "image": "chromapunk-racing-2.png",
       "team": "chromapunk-racing",
-      "driver": "chromapunk-racing-driver-2",
+      "seat": 2,
       "paint": "#191B20",
       "paint2": "#C9FA20",
       "number": {
@@ -199,7 +199,7 @@
       "id": "prismarc-racing-2",
       "image": "prismarc-racing-2.png",
       "team": "prismarc-racing",
-      "driver": "prismarc-racing-driver-2",
+      "seat": 2,
       "paint": "#0D1118",
       "paint2": "#F8F8F5",
       "number": {
@@ -222,7 +222,7 @@
       "id": "aureline-motorsport-2",
       "image": "aureline-motorsport-2.png",
       "team": "aureline-motorsport",
-      "driver": "aureline-motorsport-driver-2",
+      "seat": 2,
       "paint": "#F0EDE7",
       "paint2": "#17171B",
       "number": {
@@ -245,7 +245,7 @@
       "id": "torque-union-racing-2",
       "image": "torque-union-racing-2.png",
       "team": "torque-union-racing",
-      "driver": "torque-union-racing-driver-2",
+      "seat": 2,
       "paint": "#FF902B",
       "paint2": "#182B68",
       "number": {
@@ -268,7 +268,7 @@
       "id": "riftline-motorsport-2",
       "image": "riftline-motorsport-2.png",
       "team": "riftline-motorsport",
-      "driver": "riftline-motorsport-driver-2",
+      "seat": 2,
       "paint": "#101112",
       "paint2": "#F5F5F5",
       "number": {
@@ -291,7 +291,7 @@
       "id": "tideglass-racing-2",
       "image": "tideglass-racing-2.png",
       "team": "tideglass-racing",
-      "driver": "tideglass-racing-driver-2",
+      "seat": 2,
       "paint": "#159D9B",
       "paint2": "#073D43",
       "number": {
@@ -314,7 +314,7 @@
       "id": "vantor-racing-2",
       "image": "vantor-racing-2.png",
       "team": "vantor-racing",
-      "driver": "vantor-racing-driver-2",
+      "seat": 2,
       "paint": "#E2202E",
       "paint2": "#14171C",
       "number": {
@@ -337,7 +337,7 @@
       "id": "insurgent-motorsport-2",
       "image": "insurgent-motorsport-2.png",
       "team": "insurgent-motorsport",
-      "driver": "insurgent-motorsport-driver-2",
+      "seat": 2,
       "paint": "#D9DDE0",
       "paint2": "#14171C",
       "number": {
@@ -360,7 +360,7 @@
       "id": "paxon-racing-2",
       "image": "paxon-racing-2.png",
       "team": "paxon-racing",
-      "driver": "paxon-racing-driver-2",
+      "seat": 2,
       "paint": "#F8F8F5",
       "paint2": "#FFD128",
       "number": {
@@ -383,7 +383,7 @@
       "id": "monarch-works-2",
       "image": "monarch-works-2.png",
       "team": "monarch-works",
-      "driver": "monarch-works-driver-2",
+      "seat": 2,
       "paint": "#14171C",
       "paint2": "#F8F8F5",
       "number": {
@@ -406,7 +406,7 @@
       "id": "halcyon-racing-2",
       "image": "halcyon-racing-2.png",
       "team": "halcyon-racing",
-      "driver": "halcyon-racing-driver-2",
+      "seat": 2,
       "paint": "#FFF4DD",
       "paint2": "#81C9ED",
       "number": {
@@ -429,7 +429,7 @@
       "id": "kingswood-motorsport-2",
       "image": "kingswood-motorsport-2.png",
       "team": "kingswood-motorsport",
-      "driver": "kingswood-motorsport-driver-2",
+      "seat": 2,
       "paint": "#F3E8CE",
       "paint2": "#123F30",
       "number": {
@@ -452,7 +452,7 @@
       "id": "bluebolt-racing-2",
       "image": "bluebolt-racing-2.png",
       "team": "bluebolt-racing",
-      "driver": "bluebolt-racing-driver-2",
+      "seat": 2,
       "paint": "#F3FAFF",
       "paint2": "#1054ED",
       "number": {
@@ -475,7 +475,7 @@
       "id": "duneforge-rally-2",
       "image": "duneforge-rally-2.png",
       "team": "duneforge-rally",
-      "driver": "duneforge-rally-driver-2",
+      "seat": 2,
       "paint": "#A8462E",
       "paint2": "#E7C58D",
       "number": {
@@ -498,7 +498,7 @@
       "id": "sakura-works-racing-2",
       "image": "sakura-works-racing-2.png",
       "team": "sakura-works-racing",
-      "driver": "sakura-works-racing-driver-2",
+      "seat": 2,
       "paint": "#F4AFCB",
       "paint2": "#F8F2EE",
       "number": {
@@ -521,7 +521,7 @@
       "id": "jadewing-racing-2",
       "image": "jadewing-racing-2.png",
       "team": "jadewing-racing",
-      "driver": "jadewing-racing-driver-2",
+      "seat": 2,
       "paint": "#C4F5DE",
       "paint2": "#086652",
       "number": {
@@ -544,7 +544,7 @@
       "id": "overvolt-motorsport-2",
       "image": "overvolt-motorsport-2.png",
       "team": "overvolt-motorsport",
-      "driver": "overvolt-motorsport-driver-2",
+      "seat": 2,
       "paint": "#202329",
       "paint2": "#FF841A",
       "number": {
@@ -567,7 +567,7 @@
       "id": "phantom-circuit-racing-2",
       "image": "phantom-circuit-racing-2.png",
       "team": "phantom-circuit-racing",
-      "driver": "phantom-circuit-racing-driver-2",
+      "seat": 2,
       "paint": "#BB9CEB",
       "paint2": "#211435",
       "number": {
@@ -590,7 +590,7 @@
       "id": "imperial-racing-2",
       "image": "imperial-racing-2.png",
       "team": "imperial-racing",
-      "driver": "imperial-racing-driver-2",
+      "seat": 2,
       "paint": "#161416",
       "paint2": "#641B35",
       "number": {
@@ -613,7 +613,7 @@
       "id": "outlaw-performance-2",
       "image": "outlaw-performance-2.png",
       "team": "outlaw-performance",
-      "driver": "outlaw-performance-driver-2",
+      "seat": 2,
       "paint": "#F4E6CC",
       "paint2": "#CE6529",
       "number": {
@@ -625,7 +625,7 @@
       "id": "veyra-motorsport-3",
       "image": "veyra-motorsport-3.png",
       "team": "veyra-motorsport",
-      "driver": "veyra-driver-3",
+      "seat": 3,
       "paint": "#F7F5F0",
       "paint2": "#6026A0",
       "number": {
@@ -637,7 +637,7 @@
       "id": "veyra-motorsport-4",
       "image": "veyra-motorsport-4.png",
       "team": "veyra-motorsport",
-      "driver": "veyra-driver-4",
+      "seat": 4,
       "paint": "#F7F5F0",
       "paint2": "#FF5024",
       "number": {
@@ -649,7 +649,7 @@
       "id": "toxiforge-racing-3",
       "image": "toxiforge-racing-3.png",
       "team": "toxiforge-racing",
-      "driver": "toxiforge-driver-3",
+      "seat": 3,
       "paint": "#532099",
       "paint2": "#79ED18",
       "number": {
@@ -661,7 +661,7 @@
       "id": "toxiforge-racing-4",
       "image": "toxiforge-racing-4.png",
       "team": "toxiforge-racing",
-      "driver": "toxiforge-driver-4",
+      "seat": 4,
       "paint": "#79ED18",
       "paint2": "#532099",
       "number": {
@@ -673,7 +673,7 @@
       "id": "kavant-works-racing-3",
       "image": "kavant-works-racing-3.png",
       "team": "kavant-works-racing",
-      "driver": "kavant-driver-3",
+      "seat": 3,
       "paint": "#F5F5F5",
       "paint2": "#484D5B",
       "number": {
@@ -685,7 +685,7 @@
       "id": "kavant-works-racing-4",
       "image": "kavant-works-racing-4.png",
       "team": "kavant-works-racing",
-      "driver": "kavant-driver-4",
+      "seat": 4,
       "paint": "#484D5B",
       "paint2": "#F5F5F5",
       "number": {
@@ -697,7 +697,7 @@
       "id": "nulltrace-motorsport-3",
       "image": "nulltrace-motorsport-3.png",
       "team": "nulltrace-motorsport",
-      "driver": "nulltrace-driver-3",
+      "seat": 3,
       "paint": "#151719",
       "paint2": "#C5F52D",
       "number": {
@@ -709,7 +709,7 @@
       "id": "nulltrace-motorsport-4",
       "image": "nulltrace-motorsport-4.png",
       "team": "nulltrace-motorsport",
-      "driver": "nulltrace-driver-4",
+      "seat": 4,
       "paint": "#333638",
       "paint2": "#C5F52D",
       "number": {
@@ -721,7 +721,7 @@
       "id": "starforge-racing-3",
       "image": "starforge-racing-3.png",
       "team": "starforge-racing",
-      "driver": "starforge-driver-3",
+      "seat": 3,
       "paint": "#10246F",
       "paint2": "#F5F3EB",
       "number": {
@@ -733,7 +733,7 @@
       "id": "starforge-racing-4",
       "image": "starforge-racing-4.png",
       "team": "starforge-racing",
-      "driver": "starforge-driver-4",
+      "seat": 4,
       "paint": "#F5F3EB",
       "paint2": "#10246F",
       "number": {
@@ -745,7 +745,7 @@
       "id": "solvane-motorsport-3",
       "image": "solvane-motorsport-3.png",
       "team": "solvane-motorsport",
-      "driver": "solvane-motorsport-driver-3",
+      "seat": 3,
       "paint": "#691B32",
       "paint2": "#FAF2DF",
       "number": {
@@ -757,7 +757,7 @@
       "id": "solvane-motorsport-4",
       "image": "solvane-motorsport-4.png",
       "team": "solvane-motorsport",
-      "driver": "solvane-motorsport-driver-4",
+      "seat": 4,
       "paint": "#FAF2DF",
       "paint2": "#691B32",
       "number": {
@@ -769,7 +769,7 @@
       "id": "ironmile-racing-3",
       "image": "ironmile-racing-3.png",
       "team": "ironmile-racing",
-      "driver": "ironmile-racing-driver-3",
+      "seat": 3,
       "paint": "#ABB3BE",
       "paint2": "#111318",
       "number": {
@@ -781,7 +781,7 @@
       "id": "ironmile-racing-4",
       "image": "ironmile-racing-4.png",
       "team": "ironmile-racing",
-      "driver": "ironmile-racing-driver-4",
+      "seat": 4,
       "paint": "#111318",
       "paint2": "#ABB3BE",
       "number": {
@@ -793,7 +793,7 @@
       "id": "chromapunk-racing-3",
       "image": "chromapunk-racing-3.png",
       "team": "chromapunk-racing",
-      "driver": "chromapunk-racing-driver-3",
+      "seat": 3,
       "paint": "#191B20",
       "paint2": "#FF267D",
       "number": {
@@ -805,7 +805,7 @@
       "id": "chromapunk-racing-4",
       "image": "chromapunk-racing-4.png",
       "team": "chromapunk-racing",
-      "driver": "chromapunk-racing-driver-4",
+      "seat": 4,
       "paint": "#191B20",
       "paint2": "#C9FA20",
       "number": {
@@ -817,7 +817,7 @@
       "id": "prismarc-racing-3",
       "image": "prismarc-racing-3.png",
       "team": "prismarc-racing",
-      "driver": "prismarc-racing-driver-3",
+      "seat": 3,
       "paint": "#F8F8F5",
       "paint2": "#0D1118",
       "number": {
@@ -829,7 +829,7 @@
       "id": "prismarc-racing-4",
       "image": "prismarc-racing-4.png",
       "team": "prismarc-racing",
-      "driver": "prismarc-racing-driver-4",
+      "seat": 4,
       "paint": "#0D1118",
       "paint2": "#F8F8F5",
       "number": {
@@ -841,7 +841,7 @@
       "id": "aureline-motorsport-3",
       "image": "aureline-motorsport-3.png",
       "team": "aureline-motorsport",
-      "driver": "aureline-motorsport-driver-3",
+      "seat": 3,
       "paint": "#17171B",
       "paint2": "#F0EDE7",
       "number": {
@@ -853,7 +853,7 @@
       "id": "aureline-motorsport-4",
       "image": "aureline-motorsport-4.png",
       "team": "aureline-motorsport",
-      "driver": "aureline-motorsport-driver-4",
+      "seat": 4,
       "paint": "#F0EDE7",
       "paint2": "#17171B",
       "number": {
@@ -865,7 +865,7 @@
       "id": "torque-union-racing-3",
       "image": "torque-union-racing-3.png",
       "team": "torque-union-racing",
-      "driver": "torque-union-racing-driver-3",
+      "seat": 3,
       "paint": "#182B68",
       "paint2": "#FF902B",
       "number": {
@@ -877,7 +877,7 @@
       "id": "torque-union-racing-4",
       "image": "torque-union-racing-4.png",
       "team": "torque-union-racing",
-      "driver": "torque-union-racing-driver-4",
+      "seat": 4,
       "paint": "#FF902B",
       "paint2": "#182B68",
       "number": {
@@ -889,7 +889,7 @@
       "id": "riftline-motorsport-3",
       "image": "riftline-motorsport-3.png",
       "team": "riftline-motorsport",
-      "driver": "riftline-motorsport-driver-3",
+      "seat": 3,
       "paint": "#F5F5F5",
       "paint2": "#101112",
       "number": {
@@ -901,7 +901,7 @@
       "id": "riftline-motorsport-4",
       "image": "riftline-motorsport-4.png",
       "team": "riftline-motorsport",
-      "driver": "riftline-motorsport-driver-4",
+      "seat": 4,
       "paint": "#101112",
       "paint2": "#F5F5F5",
       "number": {
@@ -913,7 +913,7 @@
       "id": "tideglass-racing-3",
       "image": "tideglass-racing-3.png",
       "team": "tideglass-racing",
-      "driver": "tideglass-racing-driver-3",
+      "seat": 3,
       "paint": "#073D43",
       "paint2": "#159D9B",
       "number": {
@@ -925,7 +925,7 @@
       "id": "tideglass-racing-4",
       "image": "tideglass-racing-4.png",
       "team": "tideglass-racing",
-      "driver": "tideglass-racing-driver-4",
+      "seat": 4,
       "paint": "#159D9B",
       "paint2": "#073D43",
       "number": {
@@ -937,7 +937,7 @@
       "id": "vantor-racing-3",
       "image": "vantor-racing-3.png",
       "team": "vantor-racing",
-      "driver": "vantor-racing-driver-3",
+      "seat": 3,
       "paint": "#14171C",
       "paint2": "#E2202E",
       "number": {
@@ -949,7 +949,7 @@
       "id": "vantor-racing-4",
       "image": "vantor-racing-4.png",
       "team": "vantor-racing",
-      "driver": "vantor-racing-driver-4",
+      "seat": 4,
       "paint": "#E2202E",
       "paint2": "#14171C",
       "number": {
@@ -961,7 +961,7 @@
       "id": "insurgent-motorsport-3",
       "image": "insurgent-motorsport-3.png",
       "team": "insurgent-motorsport",
-      "driver": "insurgent-motorsport-driver-3",
+      "seat": 3,
       "paint": "#14171C",
       "paint2": "#D9DDE0",
       "number": {
@@ -973,7 +973,7 @@
       "id": "insurgent-motorsport-4",
       "image": "insurgent-motorsport-4.png",
       "team": "insurgent-motorsport",
-      "driver": "insurgent-motorsport-driver-4",
+      "seat": 4,
       "paint": "#D9DDE0",
       "paint2": "#14171C",
       "number": {
@@ -985,7 +985,7 @@
       "id": "paxon-racing-3",
       "image": "paxon-racing-3.png",
       "team": "paxon-racing",
-      "driver": "paxon-racing-driver-3",
+      "seat": 3,
       "paint": "#FFD128",
       "paint2": "#F8F8F5",
       "number": {
@@ -997,7 +997,7 @@
       "id": "paxon-racing-4",
       "image": "paxon-racing-4.png",
       "team": "paxon-racing",
-      "driver": "paxon-racing-driver-4",
+      "seat": 4,
       "paint": "#F8F8F5",
       "paint2": "#FFD128",
       "number": {
@@ -1009,7 +1009,7 @@
       "id": "monarch-works-3",
       "image": "monarch-works-3.png",
       "team": "monarch-works",
-      "driver": "monarch-works-driver-3",
+      "seat": 3,
       "paint": "#14171C",
       "paint2": "#F8F8F5",
       "number": {
@@ -1021,7 +1021,7 @@
       "id": "monarch-works-4",
       "image": "monarch-works-4.png",
       "team": "monarch-works",
-      "driver": "monarch-works-driver-4",
+      "seat": 4,
       "paint": "#14171C",
       "paint2": "#F8F8F5",
       "number": {
@@ -1033,7 +1033,7 @@
       "id": "halcyon-racing-3",
       "image": "halcyon-racing-3.png",
       "team": "halcyon-racing",
-      "driver": "halcyon-racing-driver-3",
+      "seat": 3,
       "paint": "#81C9ED",
       "paint2": "#FFF4DD",
       "number": {
@@ -1045,7 +1045,7 @@
       "id": "halcyon-racing-4",
       "image": "halcyon-racing-4.png",
       "team": "halcyon-racing",
-      "driver": "halcyon-racing-driver-4",
+      "seat": 4,
       "paint": "#FFF4DD",
       "paint2": "#81C9ED",
       "number": {
@@ -1057,7 +1057,7 @@
       "id": "kingswood-motorsport-3",
       "image": "kingswood-motorsport-3.png",
       "team": "kingswood-motorsport",
-      "driver": "kingswood-motorsport-driver-3",
+      "seat": 3,
       "paint": "#123F30",
       "paint2": "#F3E8CE",
       "number": {
@@ -1069,7 +1069,7 @@
       "id": "kingswood-motorsport-4",
       "image": "kingswood-motorsport-4.png",
       "team": "kingswood-motorsport",
-      "driver": "kingswood-motorsport-driver-4",
+      "seat": 4,
       "paint": "#F3E8CE",
       "paint2": "#123F30",
       "number": {
@@ -1081,7 +1081,7 @@
       "id": "bluebolt-racing-3",
       "image": "bluebolt-racing-3.png",
       "team": "bluebolt-racing",
-      "driver": "bluebolt-racing-driver-3",
+      "seat": 3,
       "paint": "#1054ED",
       "paint2": "#F3FAFF",
       "number": {
@@ -1093,7 +1093,7 @@
       "id": "bluebolt-racing-4",
       "image": "bluebolt-racing-4.png",
       "team": "bluebolt-racing",
-      "driver": "bluebolt-racing-driver-4",
+      "seat": 4,
       "paint": "#F3FAFF",
       "paint2": "#1054ED",
       "number": {
@@ -1105,7 +1105,7 @@
       "id": "duneforge-rally-3",
       "image": "duneforge-rally-3.png",
       "team": "duneforge-rally",
-      "driver": "duneforge-rally-driver-3",
+      "seat": 3,
       "paint": "#E7C58D",
       "paint2": "#A8462E",
       "number": {
@@ -1117,7 +1117,7 @@
       "id": "duneforge-rally-4",
       "image": "duneforge-rally-4.png",
       "team": "duneforge-rally",
-      "driver": "duneforge-rally-driver-4",
+      "seat": 4,
       "paint": "#A8462E",
       "paint2": "#E7C58D",
       "number": {
@@ -1129,7 +1129,7 @@
       "id": "sakura-works-racing-3",
       "image": "sakura-works-racing-3.png",
       "team": "sakura-works-racing",
-      "driver": "sakura-works-racing-driver-3",
+      "seat": 3,
       "paint": "#F8F2EE",
       "paint2": "#F4AFCB",
       "number": {
@@ -1141,7 +1141,7 @@
       "id": "sakura-works-racing-4",
       "image": "sakura-works-racing-4.png",
       "team": "sakura-works-racing",
-      "driver": "sakura-works-racing-driver-4",
+      "seat": 4,
       "paint": "#F4AFCB",
       "paint2": "#F8F2EE",
       "number": {
@@ -1153,7 +1153,7 @@
       "id": "jadewing-racing-3",
       "image": "jadewing-racing-3.png",
       "team": "jadewing-racing",
-      "driver": "jadewing-racing-driver-3",
+      "seat": 3,
       "paint": "#086652",
       "paint2": "#C4F5DE",
       "number": {
@@ -1165,7 +1165,7 @@
       "id": "jadewing-racing-4",
       "image": "jadewing-racing-4.png",
       "team": "jadewing-racing",
-      "driver": "jadewing-racing-driver-4",
+      "seat": 4,
       "paint": "#C4F5DE",
       "paint2": "#086652",
       "number": {
@@ -1177,7 +1177,7 @@
       "id": "overvolt-motorsport-3",
       "image": "overvolt-motorsport-3.png",
       "team": "overvolt-motorsport",
-      "driver": "overvolt-motorsport-driver-3",
+      "seat": 3,
       "paint": "#FF841A",
       "paint2": "#202329",
       "number": {
@@ -1189,7 +1189,7 @@
       "id": "overvolt-motorsport-4",
       "image": "overvolt-motorsport-4.png",
       "team": "overvolt-motorsport",
-      "driver": "overvolt-motorsport-driver-4",
+      "seat": 4,
       "paint": "#202329",
       "paint2": "#FF841A",
       "number": {
@@ -1201,7 +1201,7 @@
       "id": "phantom-circuit-racing-3",
       "image": "phantom-circuit-racing-3.png",
       "team": "phantom-circuit-racing",
-      "driver": "phantom-circuit-racing-driver-3",
+      "seat": 3,
       "paint": "#211435",
       "paint2": "#BB9CEB",
       "number": {
@@ -1213,7 +1213,7 @@
       "id": "phantom-circuit-racing-4",
       "image": "phantom-circuit-racing-4.png",
       "team": "phantom-circuit-racing",
-      "driver": "phantom-circuit-racing-driver-4",
+      "seat": 4,
       "paint": "#BB9CEB",
       "paint2": "#211435",
       "number": {
@@ -1225,7 +1225,7 @@
       "id": "imperial-racing-3",
       "image": "imperial-racing-3.png",
       "team": "imperial-racing",
-      "driver": "imperial-racing-driver-3",
+      "seat": 3,
       "paint": "#641B35",
       "paint2": "#161416",
       "number": {
@@ -1237,7 +1237,7 @@
       "id": "imperial-racing-4",
       "image": "imperial-racing-4.png",
       "team": "imperial-racing",
-      "driver": "imperial-racing-driver-4",
+      "seat": 4,
       "paint": "#161416",
       "paint2": "#641B35",
       "number": {
@@ -1249,7 +1249,7 @@
       "id": "outlaw-performance-3",
       "image": "outlaw-performance-3.png",
       "team": "outlaw-performance",
-      "driver": "outlaw-performance-driver-3",
+      "seat": 3,
       "paint": "#EE7A35",
       "paint2": "#17110F",
       "number": {
@@ -1261,7 +1261,7 @@
       "id": "outlaw-performance-4",
       "image": "outlaw-performance-4.png",
       "team": "outlaw-performance",
-      "driver": "outlaw-performance-driver-4",
+      "seat": 4,
       "paint": "#E3AE4C",
       "paint2": "#F4E8D0",
       "number": {
@@ -1284,7 +1284,7 @@
       "id": "monster-energy-2",
       "image": "monster-energy-1.png",
       "team": "monster-energy",
-      "driver": "monster-energy-driver-2",
+      "seat": 2,
       "paint": "#0b0c0b",
       "paint2": "#a6cc14",
       "number": {
@@ -1296,7 +1296,7 @@
       "id": "monster-energy-3",
       "image": "monster-energy-1.png",
       "team": "monster-energy",
-      "driver": "monster-energy-driver-3",
+      "seat": 3,
       "paint": "#0b0c0b",
       "paint2": "#a6cc14",
       "number": {
@@ -1308,7 +1308,7 @@
       "id": "monster-energy-4",
       "image": "monster-energy-1.png",
       "team": "monster-energy",
-      "driver": "monster-energy-driver-4",
+      "seat": 4,
       "paint": "#0b0c0b",
       "paint2": "#a6cc14",
       "number": {
@@ -1331,7 +1331,7 @@
       "id": "scalextric-2",
       "image": "scalextric-2.png",
       "team": "scalextric",
-      "driver": "scalextric-driver-2",
+      "seat": 2,
       "paint": "#e2231a",
       "paint2": "#0c0d0f",
       "number": {
@@ -1343,7 +1343,7 @@
       "id": "scalextric-3",
       "image": "scalextric-3.png",
       "team": "scalextric",
-      "driver": "scalextric-driver-3",
+      "seat": 3,
       "paint": "#f2f3f4",
       "paint2": "#0c0d0f",
       "number": {
@@ -1355,7 +1355,7 @@
       "id": "scalextric-4",
       "image": "scalextric-4.png",
       "team": "scalextric",
-      "driver": "scalextric-driver-4",
+      "seat": 4,
       "paint": "#ffe11a",
       "paint2": "#0c0d0f",
       "number": {
@@ -1378,7 +1378,7 @@
       "id": "north-face-2",
       "image": "north-face-2.png",
       "team": "north-face",
-      "driver": "north-face-driver-2",
+      "seat": 2,
       "paint": "#e5232e",
       "paint2": "#121210",
       "number": {
@@ -1390,7 +1390,7 @@
       "id": "north-face-3",
       "image": "north-face-3.png",
       "team": "north-face",
-      "driver": "north-face-driver-3",
+      "seat": 3,
       "paint": "#f4f4f2",
       "paint2": "#121210",
       "number": {
@@ -1402,7 +1402,7 @@
       "id": "north-face-4",
       "image": "north-face-4.png",
       "team": "north-face",
-      "driver": "north-face-driver-4",
+      "seat": 4,
       "paint": "#2bc4b6",
       "paint2": "#121210",
       "number": {
@@ -1425,7 +1425,7 @@
       "id": "backpocket-2",
       "image": "backpocket-2.png",
       "team": "backpocket",
-      "driver": "backpocket-driver-2",
+      "seat": 2,
       "paint": "#0d0e11",
       "paint2": "#f3f3f1",
       "number": {
@@ -1437,7 +1437,7 @@
       "id": "backpocket-3",
       "image": "backpocket-3.png",
       "team": "backpocket",
-      "driver": "backpocket-driver-3",
+      "seat": 3,
       "paint": "#0d0e11",
       "paint2": "#f3f3f1",
       "number": {
@@ -1449,7 +1449,7 @@
       "id": "backpocket-4",
       "image": "backpocket-4.png",
       "team": "backpocket",
-      "driver": "backpocket-driver-4",
+      "seat": 4,
       "paint": "#0d0e11",
       "paint2": "#ffc21a",
       "number": {
@@ -1472,7 +1472,7 @@
       "id": "jf-design-2",
       "image": "jf-design-2.png",
       "team": "jf-design",
-      "driver": "jf-design-driver-2",
+      "seat": 2,
       "paint": "#26282d",
       "paint2": "#dfe3ea",
       "number": {
@@ -1484,7 +1484,7 @@
       "id": "jf-design-3",
       "image": "jf-design-3.png",
       "team": "jf-design",
-      "driver": "jf-design-driver-3",
+      "seat": 3,
       "paint": "#26282d",
       "paint2": "#dfe3ea",
       "number": {
@@ -1496,7 +1496,7 @@
       "id": "jf-design-4",
       "image": "jf-design-4.png",
       "team": "jf-design",
-      "driver": "jf-design-driver-4",
+      "seat": 4,
       "paint": "#26282d",
       "paint2": "#ffd873",
       "number": {
@@ -1519,7 +1519,7 @@
       "id": "muc-off-2",
       "image": "muc-off-2.png",
       "team": "muc-off",
-      "driver": "muc-off-driver-2",
+      "seat": 2,
       "paint": "#f0149a",
       "paint2": "#141416",
       "number": {
@@ -1531,7 +1531,7 @@
       "id": "muc-off-3",
       "image": "muc-off-3.png",
       "team": "muc-off",
-      "driver": "muc-off-driver-3",
+      "seat": 3,
       "paint": "#f7f7f7",
       "paint2": "#f0149a",
       "number": {
@@ -1543,7 +1543,7 @@
       "id": "muc-off-4",
       "image": "muc-off-4.png",
       "team": "muc-off",
-      "driver": "muc-off-driver-4",
+      "seat": 4,
       "paint": "#f0149a",
       "paint2": "#ffd21f",
       "number": {
@@ -1662,7 +1662,7 @@
       "id": "red-bull-2",
       "image": "red-bull-1.png",
       "team": "red-bull",
-      "driver": "red-bull-driver-2",
+      "seat": 2,
       "paint": "#14246e",
       "paint2": "#dfe4e9",
       "number": {
@@ -1674,7 +1674,7 @@
       "id": "red-bull-3",
       "image": "red-bull-1.png",
       "team": "red-bull",
-      "driver": "red-bull-driver-3",
+      "seat": 3,
       "paint": "#14246e",
       "paint2": "#dfe4e9",
       "number": {
@@ -1686,7 +1686,7 @@
       "id": "red-bull-4",
       "image": "red-bull-1.png",
       "team": "red-bull",
-      "driver": "red-bull-driver-4",
+      "seat": 4,
       "paint": "#14246e",
       "paint2": "#dfe4e9",
       "number": {
@@ -1812,7 +1812,6 @@
     },
     {
       "id": "fallback-navy-orange",
-      "driver": "demo-driver-07",
       "paint": "#0b2a6b",
       "paint2": "#ff6a13",
       "number": {
@@ -1835,7 +1834,7 @@
       "id": "danseker-racing-2",
       "image": "danseker-racing-2.png",
       "team": "danseker-racing",
-      "driver": "danseker-racing-driver-2",
+      "seat": 2,
       "paint": "#F58A1F",
       "paint2": "#2A2D31",
       "number": {
@@ -1847,7 +1846,7 @@
       "id": "danseker-racing-3",
       "image": "danseker-racing-3.png",
       "team": "danseker-racing",
-      "driver": "danseker-racing-driver-3",
+      "seat": 3,
       "paint": "#17305E",
       "paint2": "#F58A1F",
       "number": {
@@ -1859,7 +1858,7 @@
       "id": "danseker-racing-4",
       "image": "danseker-racing-4.png",
       "team": "danseker-racing",
-      "driver": "danseker-racing-driver-4",
+      "seat": 4,
       "paint": "#2F9BDB",
       "paint2": "#17305E",
       "number": {
@@ -1882,7 +1881,7 @@
       "id": "shadow-racing-2",
       "image": "shadow-racing-2.png",
       "team": "shadow-racing",
-      "driver": "shadow-racing-driver-2",
+      "seat": 2,
       "paint": "#F3F4F5",
       "paint2": "#F3F4F5",
       "number": {
@@ -1894,7 +1893,7 @@
       "id": "shadow-racing-3",
       "image": "shadow-racing-3.png",
       "team": "shadow-racing",
-      "driver": "shadow-racing-driver-3",
+      "seat": 3,
       "paint": "#3A3E43",
       "paint2": "#111214",
       "number": {
@@ -1906,7 +1905,7 @@
       "id": "shadow-racing-4",
       "image": "shadow-racing-4.png",
       "team": "shadow-racing",
-      "driver": "shadow-racing-driver-4",
+      "seat": 4,
       "paint": "#111214",
       "paint2": "#F3F4F5",
       "number": {
@@ -1929,7 +1928,7 @@
       "id": "ctic-team-2",
       "image": "ctic-team-2.png",
       "team": "ctic-team",
-      "driver": "ctic-team-driver-2",
+      "seat": 2,
       "paint": "#C3CBD1",
       "paint2": "#C8EE1E",
       "number": {
@@ -1941,7 +1940,7 @@
       "id": "ctic-team-3",
       "image": "ctic-team-3.png",
       "team": "ctic-team",
-      "driver": "ctic-team-driver-3",
+      "seat": 3,
       "paint": "#15181B",
       "paint2": "#C8EE1E",
       "number": {
@@ -1953,7 +1952,7 @@
       "id": "ctic-team-4",
       "image": "ctic-team-4.png",
       "team": "ctic-team",
-      "driver": "ctic-team-driver-4",
+      "seat": 4,
       "paint": "#C8EE1E",
       "paint2": "#fff",
       "number": {
@@ -1976,7 +1975,7 @@
       "id": "minardi-motorsport-2",
       "image": "minardi-motorsport-2.png",
       "team": "minardi-motorsport",
-      "driver": "minardi-motorsport-driver-2",
+      "seat": 2,
       "paint": "#F5C21B",
       "paint2": "#0C1730",
       "number": {
@@ -1988,7 +1987,7 @@
       "id": "minardi-motorsport-3",
       "image": "minardi-motorsport-3.png",
       "team": "minardi-motorsport",
-      "driver": "minardi-motorsport-driver-3",
+      "seat": 3,
       "paint": "#0C1730",
       "paint2": "#F5C21B",
       "number": {
@@ -2000,7 +1999,7 @@
       "id": "minardi-motorsport-4",
       "image": "minardi-motorsport-4.png",
       "team": "minardi-motorsport",
-      "driver": "minardi-motorsport-driver-4",
+      "seat": 4,
       "paint": "#F5C21B",
       "paint2": "#0C1730",
       "number": {
@@ -2023,7 +2022,7 @@
       "id": "strakka-racing-2",
       "image": "strakka-racing-2.png",
       "team": "strakka-racing",
-      "driver": "strakka-racing-driver-2",
+      "seat": 2,
       "paint": "#0E0F12",
       "paint2": "#F3F4F5",
       "number": {
@@ -2035,7 +2034,7 @@
       "id": "strakka-racing-3",
       "image": "strakka-racing-3.png",
       "team": "strakka-racing",
-      "driver": "strakka-racing-driver-3",
+      "seat": 3,
       "paint": "#0E0F12",
       "paint2": "#F3F4F5",
       "number": {
@@ -2047,7 +2046,7 @@
       "id": "strakka-racing-4",
       "image": "strakka-racing-4.png",
       "team": "strakka-racing",
-      "driver": "strakka-racing-driver-4",
+      "seat": 4,
       "paint": "#F3F4F5",
       "paint2": "#0E0F12",
       "number": {
@@ -2070,7 +2069,7 @@
       "id": "audi-sport-2",
       "image": "audi-sport-2.png",
       "team": "audi-sport",
-      "driver": "audi-sport-driver-2",
+      "seat": 2,
       "paint": "#0E0F12",
       "paint2": "#23262B",
       "number": {
@@ -2082,7 +2081,7 @@
       "id": "audi-sport-3",
       "image": "audi-sport-3.png",
       "team": "audi-sport",
-      "driver": "audi-sport-driver-3",
+      "seat": 3,
       "paint": "#D8101F",
       "paint2": "#0E0F12",
       "number": {
@@ -2094,7 +2093,7 @@
       "id": "audi-sport-4",
       "image": "audi-sport-4.png",
       "team": "audi-sport",
-      "driver": "audi-sport-driver-4",
+      "seat": 4,
       "paint": "#8D959D",
       "paint2": "#D8101F",
       "number": {
@@ -2117,7 +2116,7 @@
       "id": "jagermeister-racing-2",
       "image": "jagermeister-racing-2.png",
       "team": "jagermeister-racing",
-      "driver": "jagermeister-racing-driver-2",
+      "seat": 2,
       "paint": "#121314",
       "paint2": "#F37021",
       "number": {
@@ -2129,7 +2128,7 @@
       "id": "jagermeister-racing-3",
       "image": "jagermeister-racing-3.png",
       "team": "jagermeister-racing",
-      "driver": "jagermeister-racing-driver-3",
+      "seat": 3,
       "paint": "#F4EFE2",
       "paint2": "#F37021",
       "number": {
@@ -2141,7 +2140,7 @@
       "id": "jagermeister-racing-4",
       "image": "jagermeister-racing-4.png",
       "team": "jagermeister-racing",
-      "driver": "jagermeister-racing-driver-4",
+      "seat": 4,
       "paint": "#123D2C",
       "paint2": "#121314",
       "number": {
@@ -2164,7 +2163,7 @@
       "id": "hesketh-2",
       "image": "hesketh-2.png",
       "team": "hesketh",
-      "driver": "hesketh-driver-2",
+      "seat": 2,
       "paint": "#14264A",
       "paint2": "#14264A",
       "number": {
@@ -2176,7 +2175,7 @@
       "id": "hesketh-3",
       "image": "hesketh-3.png",
       "team": "hesketh",
-      "driver": "hesketh-driver-3",
+      "seat": 3,
       "paint": "#F6F3EA",
       "paint2": "#14264A",
       "number": {
@@ -2188,7 +2187,7 @@
       "id": "hesketh-4",
       "image": "hesketh-4.png",
       "team": "hesketh",
-      "driver": "hesketh-driver-4",
+      "seat": 4,
       "paint": "#C8202F",
       "paint2": "#C8202F",
       "number": {
@@ -2211,7 +2210,7 @@
       "id": "joest-racing-2",
       "image": "joest-racing-2.png",
       "team": "joest-racing",
-      "driver": "joest-racing-driver-2",
+      "seat": 2,
       "paint": "#B3BAC2",
       "paint2": "#F6CB1D",
       "number": {
@@ -2223,7 +2222,7 @@
       "id": "joest-racing-3",
       "image": "joest-racing-3.png",
       "team": "joest-racing",
-      "driver": "joest-racing-driver-3",
+      "seat": 3,
       "paint": "#B3BAC2",
       "paint2": "#1E62AC",
       "number": {
@@ -2235,7 +2234,7 @@
       "id": "joest-racing-4",
       "image": "joest-racing-4.png",
       "team": "joest-racing",
-      "driver": "joest-racing-driver-4",
+      "seat": 4,
       "paint": "#B3BAC2",
       "paint2": "#15171A",
       "number": {
@@ -2258,7 +2257,7 @@
       "id": "hyundai-n-motorsport-2",
       "image": "hyundai-n-motorsport-2.png",
       "team": "hyundai-n-motorsport",
-      "driver": "hyundai-n-motorsport-driver-2",
+      "seat": 2,
       "paint": "#A7C4DC",
       "paint2": "#17191D",
       "number": {
@@ -2270,7 +2269,7 @@
       "id": "hyundai-n-motorsport-3",
       "image": "hyundai-n-motorsport-3.png",
       "team": "hyundai-n-motorsport",
-      "driver": "hyundai-n-motorsport-driver-3",
+      "seat": 3,
       "paint": "#A7C4DC",
       "paint2": "#E2231A",
       "number": {
@@ -2282,7 +2281,7 @@
       "id": "hyundai-n-motorsport-4",
       "image": "hyundai-n-motorsport-4.png",
       "team": "hyundai-n-motorsport",
-      "driver": "hyundai-n-motorsport-driver-4",
+      "seat": 4,
       "paint": "#A7C4DC",
       "paint2": "#14264A",
       "number": {
@@ -2305,7 +2304,7 @@
       "id": "artemis-racing-2",
       "image": "artemis-racing-2.png",
       "team": "artemis-racing",
-      "driver": "artemis-racing-driver-2",
+      "seat": 2,
       "paint": "#C4C9D4",
       "paint2": "#1D2358",
       "number": {
@@ -2317,7 +2316,7 @@
       "id": "artemis-racing-3",
       "image": "artemis-racing-3.png",
       "team": "artemis-racing",
-      "driver": "artemis-racing-driver-3",
+      "seat": 3,
       "paint": "#F4F3EF",
       "paint2": "#1D2358",
       "number": {
@@ -2329,7 +2328,7 @@
       "id": "artemis-racing-4",
       "image": "artemis-racing-4.png",
       "team": "artemis-racing",
-      "driver": "artemis-racing-driver-4",
+      "seat": 4,
       "paint": "#12163A",
       "paint2": "#B8935A",
       "number": {
@@ -2352,7 +2351,7 @@
       "id": "puma-racing-2",
       "image": "puma-racing-2.png",
       "team": "puma-racing",
-      "driver": "puma-racing-driver-2",
+      "seat": 2,
       "paint": "#C9CED2",
       "paint2": "#1B1D20",
       "number": {
@@ -2364,7 +2363,7 @@
       "id": "puma-racing-3",
       "image": "puma-racing-3.png",
       "team": "puma-racing",
-      "driver": "puma-racing-driver-3",
+      "seat": 3,
       "paint": "#F5F6F6",
       "paint2": "#E1251B",
       "number": {
@@ -2376,7 +2375,7 @@
       "id": "puma-racing-4",
       "image": "puma-racing-4.png",
       "team": "puma-racing",
-      "driver": "puma-racing-driver-4",
+      "seat": 4,
       "paint": "#1B1D20",
       "paint2": "#E1251B",
       "number": {
@@ -2399,7 +2398,7 @@
       "id": "oakley-racing-2",
       "image": "oakley-racing-2.png",
       "team": "oakley-racing",
-      "driver": "oakley-racing-driver-2",
+      "seat": 2,
       "paint": "#1B2C52",
       "paint2": "#BF6634",
       "number": {
@@ -2411,7 +2410,7 @@
       "id": "oakley-racing-3",
       "image": "oakley-racing-3.png",
       "team": "oakley-racing",
-      "driver": "oakley-racing-driver-3",
+      "seat": 3,
       "paint": "#F5F3EE",
       "paint2": "#1B2C52",
       "number": {
@@ -2423,7 +2422,7 @@
       "id": "oakley-racing-4",
       "image": "oakley-racing-4.png",
       "team": "oakley-racing",
-      "driver": "oakley-racing-driver-4",
+      "seat": 4,
       "paint": "#8C959B",
       "paint2": "#1B2C52",
       "number": {
@@ -2446,7 +2445,7 @@
       "id": "manor-2",
       "image": "manor-2.png",
       "team": "manor",
-      "driver": "manor-driver-2",
+      "seat": 2,
       "paint": "#FF7900",
       "paint2": "#FBF7EC",
       "number": {
@@ -2458,7 +2457,7 @@
       "id": "manor-3",
       "image": "manor-3.png",
       "team": "manor",
-      "driver": "manor-driver-3",
+      "seat": 3,
       "paint": "#F3E3C3",
       "paint2": "#E58538",
       "number": {
@@ -2470,7 +2469,7 @@
       "id": "manor-4",
       "image": "manor-4.png",
       "team": "manor",
-      "driver": "manor-driver-4",
+      "seat": 4,
       "paint": "#D9480F",
       "paint2": "#E58538",
       "number": {
@@ -2493,7 +2492,7 @@
       "id": "peak-racing-2",
       "image": "peak-racing-2.png",
       "team": "peak-racing",
-      "driver": "peak-racing-driver-2",
+      "seat": 2,
       "paint": "#F7FAFC",
       "paint2": "#8FD6F2",
       "number": {
@@ -2505,7 +2504,7 @@
       "id": "peak-racing-3",
       "image": "peak-racing-3.png",
       "team": "peak-racing",
-      "driver": "peak-racing-driver-3",
+      "seat": 3,
       "paint": "#F7FAFC",
       "paint2": "#8FD6F2",
       "number": {
@@ -2517,7 +2516,7 @@
       "id": "peak-racing-4",
       "image": "peak-racing-4.png",
       "team": "peak-racing",
-      "driver": "peak-racing-driver-4",
+      "seat": 4,
       "paint": "#8FD6F2",
       "paint2": "#0E63B5",
       "number": {
@@ -2540,7 +2539,7 @@
       "id": "shell-racing-2",
       "image": "shell-racing-2.png",
       "team": "shell-racing",
-      "driver": "shell-racing-driver-2",
+      "seat": 2,
       "paint": "#0E0F12",
       "paint2": "#FBCE07",
       "number": {
@@ -2552,7 +2551,7 @@
       "id": "shell-racing-3",
       "image": "shell-racing-3.png",
       "team": "shell-racing",
-      "driver": "shell-racing-driver-3",
+      "seat": 3,
       "paint": "#0E0F12",
       "paint2": "#DD1D21",
       "number": {
@@ -2564,7 +2563,7 @@
       "id": "shell-racing-4",
       "image": "shell-racing-4.png",
       "team": "shell-racing",
-      "driver": "shell-racing-driver-4",
+      "seat": 4,
       "paint": "#FBCE07",
       "paint2": "#0E0F12",
       "number": {
@@ -2587,7 +2586,7 @@
       "id": "escuderia-grifo-2",
       "image": "escuderia-grifo-2.png",
       "team": "escuderia-grifo",
-      "driver": "escuderia-grifo-driver-2",
+      "seat": 2,
       "paint": "#F8F6EE",
       "paint2": "#14296B",
       "number": {
@@ -2599,7 +2598,7 @@
       "id": "escuderia-grifo-3",
       "image": "escuderia-grifo-3.png",
       "team": "escuderia-grifo",
-      "driver": "escuderia-grifo-driver-3",
+      "seat": 3,
       "paint": "#F2B632",
       "paint2": "#F2B632",
       "number": {
@@ -2611,7 +2610,7 @@
       "id": "escuderia-grifo-4",
       "image": "escuderia-grifo-4.png",
       "team": "escuderia-grifo",
-      "driver": "escuderia-grifo-driver-4",
+      "seat": 4,
       "paint": "#1F4FB0",
       "paint2": "#F8F6EE",
       "number": {
@@ -2634,7 +2633,7 @@
       "id": "nvidia-racing-2",
       "image": "nvidia-racing-2.png",
       "team": "nvidia-racing",
-      "driver": "nvidia-racing-driver-2",
+      "seat": 2,
       "paint": "#76E01C",
       "paint2": "#0E0F12",
       "number": {
@@ -2646,7 +2645,7 @@
       "id": "nvidia-racing-3",
       "image": "nvidia-racing-3.png",
       "team": "nvidia-racing",
-      "driver": "nvidia-racing-driver-3",
+      "seat": 3,
       "paint": "#0E0F12",
       "paint2": "#76E01C",
       "number": {
@@ -2658,7 +2657,7 @@
       "id": "nvidia-racing-4",
       "image": "nvidia-racing-4.png",
       "team": "nvidia-racing",
-      "driver": "nvidia-racing-driver-4",
+      "seat": 4,
       "paint": "#6E1030",
       "paint2": "#0E0F12",
       "number": {
@@ -2681,7 +2680,7 @@
       "id": "raven-shadows-2",
       "image": "raven-shadows-2.png",
       "team": "raven-shadows",
-      "driver": "raven-shadows-driver-2",
+      "seat": 2,
       "paint": "#140A0B",
       "paint2": "#FF2A08",
       "number": {
@@ -2693,7 +2692,7 @@
       "id": "raven-shadows-3",
       "image": "raven-shadows-3.png",
       "team": "raven-shadows",
-      "driver": "raven-shadows-driver-3",
+      "seat": 3,
       "paint": "#140A0B",
       "paint2": "#120809",
       "number": {
@@ -2705,7 +2704,7 @@
       "id": "raven-shadows-4",
       "image": "raven-shadows-4.png",
       "team": "raven-shadows",
-      "driver": "raven-shadows-driver-4",
+      "seat": 4,
       "paint": "#7A0004",
       "paint2": "#C0142A",
       "number": {
@@ -2728,7 +2727,7 @@
       "id": "mobil-1-racing-2",
       "image": "mobil-1-racing-2.png",
       "team": "mobil-1-racing",
-      "driver": "mobil-1-racing-driver-2",
+      "seat": 2,
       "paint": "#F3F4F5",
       "paint2": "#F3F4F5",
       "number": {
@@ -2740,7 +2739,7 @@
       "id": "mobil-1-racing-3",
       "image": "mobil-1-racing-3.png",
       "team": "mobil-1-racing",
-      "driver": "mobil-1-racing-driver-3",
+      "seat": 3,
       "paint": "#0E0F12",
       "paint2": "#0E0F12",
       "number": {
@@ -2752,7 +2751,7 @@
       "id": "mobil-1-racing-4",
       "image": "mobil-1-racing-4.png",
       "team": "mobil-1-racing",
-      "driver": "mobil-1-racing-driver-4",
+      "seat": 4,
       "paint": "#8FA0B3",
       "paint2": "#0C1F4F",
       "number": {
@@ -2775,7 +2774,7 @@
       "id": "manthey-racing-2",
       "image": "manthey-racing-2.png",
       "team": "manthey-racing",
-      "driver": "manthey-racing-driver-2",
+      "seat": 2,
       "paint": "#23B24E",
       "paint2": "#E4F222",
       "number": {
@@ -2787,7 +2786,7 @@
       "id": "manthey-racing-3",
       "image": "manthey-racing-3.png",
       "team": "manthey-racing",
-      "driver": "manthey-racing-driver-3",
+      "seat": 3,
       "paint": "#14171A",
       "paint2": "#E4F222",
       "number": {
@@ -2799,7 +2798,7 @@
       "id": "manthey-racing-4",
       "image": "manthey-racing-4.png",
       "team": "manthey-racing",
-      "driver": "manthey-racing-driver-4",
+      "seat": 4,
       "paint": "#F4F7EE",
       "paint2": "#1FA84A",
       "number": {
@@ -2822,7 +2821,7 @@
       "id": "cobra-jet-2",
       "image": "cobra-jet-2.png",
       "team": "cobra-jet",
-      "driver": "cobra-jet-driver-2",
+      "seat": 2,
       "paint": "#E3342F",
       "paint2": "#14161A",
       "number": {
@@ -2834,7 +2833,7 @@
       "id": "cobra-jet-3",
       "image": "cobra-jet-3.png",
       "team": "cobra-jet",
-      "driver": "cobra-jet-driver-3",
+      "seat": 3,
       "paint": "#1F5FB4",
       "paint2": "#F4F5F6",
       "number": {
@@ -2846,7 +2845,7 @@
       "id": "cobra-jet-4",
       "image": "cobra-jet-4.png",
       "team": "cobra-jet",
-      "driver": "cobra-jet-driver-4",
+      "seat": 4,
       "paint": "#F4F5F6",
       "paint2": "#0C1F4F",
       "number": {
@@ -2869,7 +2868,7 @@
       "id": "sugar-rush-2",
       "image": "sugar-rush-2.png",
       "team": "sugar-rush",
-      "driver": "sugar-rush-driver-2",
+      "seat": 2,
       "paint": "#F2A7BB",
       "paint2": "#111114",
       "number": {
@@ -2881,7 +2880,7 @@
       "id": "sugar-rush-3",
       "image": "sugar-rush-3.png",
       "team": "sugar-rush",
-      "driver": "sugar-rush-driver-3",
+      "seat": 3,
       "paint": "#DADBD8",
       "paint2": "#9A6AD6",
       "number": {
@@ -2893,7 +2892,7 @@
       "id": "sugar-rush-4",
       "image": "sugar-rush-4.png",
       "team": "sugar-rush",
-      "driver": "sugar-rush-driver-4",
+      "seat": 4,
       "paint": "#F4F5F6",
       "paint2": "#EF5FA0",
       "number": {
@@ -2916,7 +2915,7 @@
       "id": "mugen-2",
       "image": "mugen-2.png",
       "team": "mugen",
-      "driver": "mugen-driver-2",
+      "seat": 2,
       "paint": "#F6F6F4",
       "paint2": "#0C0D0F",
       "number": {
@@ -2928,7 +2927,7 @@
       "id": "mugen-3",
       "image": "mugen-3.png",
       "team": "mugen",
-      "driver": "mugen-driver-3",
+      "seat": 3,
       "paint": "#D62027",
       "paint2": "#0C0D0F",
       "number": {
@@ -2940,7 +2939,7 @@
       "id": "mugen-4",
       "image": "mugen-4.png",
       "team": "mugen",
-      "driver": "mugen-driver-4",
+      "seat": 4,
       "paint": "#3A3D42",
       "paint2": "#0C0D0F",
       "number": {
@@ -2963,7 +2962,7 @@
       "id": "ralliart-2",
       "image": "ralliart-2.png",
       "team": "ralliart",
-      "driver": "ralliart-driver-2",
+      "seat": 2,
       "paint": "#D9101E",
       "paint2": "#F6F6F4",
       "number": {
@@ -2975,7 +2974,7 @@
       "id": "ralliart-3",
       "image": "ralliart-3.png",
       "team": "ralliart",
-      "driver": "ralliart-driver-3",
+      "seat": 3,
       "paint": "#F6F6F4",
       "paint2": "#D9101E",
       "number": {
@@ -2987,7 +2986,7 @@
       "id": "ralliart-4",
       "image": "ralliart-4.png",
       "team": "ralliart",
-      "driver": "ralliart-driver-4",
+      "seat": 4,
       "paint": "#D9101E",
       "paint2": "#F6F6F4",
       "number": {
@@ -3010,7 +3009,7 @@
       "id": "mazda-motorsports-2",
       "image": "mazda-motorsports-2.png",
       "team": "mazda-motorsports",
-      "driver": "mazda-motorsports-driver-2",
+      "seat": 2,
       "paint": "#F26522",
       "paint2": "#0B8A4B",
       "number": {
@@ -3022,7 +3021,7 @@
       "id": "mazda-motorsports-3",
       "image": "mazda-motorsports-3.png",
       "team": "mazda-motorsports",
-      "driver": "mazda-motorsports-driver-3",
+      "seat": 3,
       "paint": "#C8102E",
       "paint2": "#F6F6F4",
       "number": {
@@ -3034,7 +3033,7 @@
       "id": "mazda-motorsports-4",
       "image": "mazda-motorsports-4.png",
       "team": "mazda-motorsports",
-      "driver": "mazda-motorsports-driver-4",
+      "seat": 4,
       "paint": "#F6F6F4",
       "paint2": "#C8102E",
       "number": {
@@ -3057,7 +3056,7 @@
       "id": "kodak-2",
       "image": "kodak-2.png",
       "team": "kodak",
-      "driver": "kodak-driver-2",
+      "seat": 2,
       "paint": "#E1141D",
       "paint2": "#17181B",
       "number": {
@@ -3069,7 +3068,7 @@
       "id": "kodak-3",
       "image": "kodak-3.png",
       "team": "kodak",
-      "driver": "kodak-driver-3",
+      "seat": 3,
       "paint": "#17181B",
       "paint2": "#FFC20E",
       "number": {
@@ -3081,7 +3080,7 @@
       "id": "kodak-4",
       "image": "kodak-4.png",
       "team": "kodak",
-      "driver": "kodak-driver-4",
+      "seat": 4,
       "paint": "#C3C8CD",
       "paint2": "#E1141D",
       "number": {
@@ -3104,7 +3103,7 @@
       "id": "catalunya-racing-2",
       "image": "catalunya-racing-2.png",
       "team": "catalunya-racing",
-      "driver": "catalunya-racing-driver-2",
+      "seat": 2,
       "paint": "#14227A",
       "paint2": "#5C646D",
       "number": {
@@ -3116,7 +3115,7 @@
       "id": "catalunya-racing-3",
       "image": "catalunya-racing-3.png",
       "team": "catalunya-racing",
-      "driver": "catalunya-racing-driver-3",
+      "seat": 3,
       "paint": "#FFD21F",
       "paint2": "#14227A",
       "number": {
@@ -3128,7 +3127,7 @@
       "id": "catalunya-racing-4",
       "image": "catalunya-racing-4.png",
       "team": "catalunya-racing",
-      "driver": "catalunya-racing-driver-4",
+      "seat": 4,
       "paint": "#D3202E",
       "paint2": "#14227A",
       "number": {
@@ -3151,7 +3150,7 @@
       "id": "oakspeed-2",
       "image": "oakspeed-2.png",
       "team": "oakspeed",
-      "driver": "oakspeed-driver-2",
+      "seat": 2,
       "paint": "#F2B744",
       "paint2": "#4A3630",
       "number": {
@@ -3163,7 +3162,7 @@
       "id": "oakspeed-3",
       "image": "oakspeed-3.png",
       "team": "oakspeed",
-      "driver": "oakspeed-driver-3",
+      "seat": 3,
       "paint": "#F4E8CF",
       "paint2": "#F2B744",
       "number": {
@@ -3175,7 +3174,7 @@
       "id": "oakspeed-4",
       "image": "oakspeed-4.png",
       "team": "oakspeed",
-      "driver": "oakspeed-driver-4",
+      "seat": 4,
       "paint": "#A06A3C",
       "paint2": "#2F1C14",
       "number": {
@@ -3198,7 +3197,7 @@
       "id": "silver-bullet-2",
       "image": "silver-bullet-2.png",
       "team": "silver-bullet",
-      "driver": "silver-bullet-driver-2",
+      "seat": 2,
       "paint": "#A3ACB2",
       "paint2": "#1B4FA0",
       "number": {
@@ -3210,7 +3209,7 @@
       "id": "silver-bullet-3",
       "image": "silver-bullet-3.png",
       "team": "silver-bullet",
-      "driver": "silver-bullet-driver-3",
+      "seat": 3,
       "paint": "#A3ACB2",
       "paint2": "#121316",
       "number": {
@@ -3222,7 +3221,7 @@
       "id": "silver-bullet-4",
       "image": "silver-bullet-4.png",
       "team": "silver-bullet",
-      "driver": "silver-bullet-driver-4",
+      "seat": 4,
       "paint": "#A3ACB2",
       "paint2": "#D9A21B",
       "number": {
@@ -3245,7 +3244,7 @@
       "id": "kyalami-racing-2",
       "image": "kyalami-racing-2.png",
       "team": "kyalami-racing",
-      "driver": "kyalami-racing-driver-2",
+      "seat": 2,
       "paint": "#131417",
       "paint2": "#7446C4",
       "number": {
@@ -3257,7 +3256,7 @@
       "id": "kyalami-racing-3",
       "image": "kyalami-racing-3.png",
       "team": "kyalami-racing",
-      "driver": "kyalami-racing-driver-3",
+      "seat": 3,
       "paint": "#131417",
       "paint2": "#F2C61B",
       "number": {
@@ -3269,7 +3268,7 @@
       "id": "kyalami-racing-4",
       "image": "kyalami-racing-4.png",
       "team": "kyalami-racing",
-      "driver": "kyalami-racing-driver-4",
+      "seat": 4,
       "paint": "#131417",
       "paint2": "#E5321F",
       "number": {
@@ -3292,7 +3291,7 @@
       "id": "trident-2",
       "image": "trident-2.png",
       "team": "trident",
-      "driver": "trident-driver-2",
+      "seat": 2,
       "paint": "#F4F5F6",
       "paint2": "#1C3F94",
       "number": {
@@ -3304,7 +3303,7 @@
       "id": "trident-3",
       "image": "trident-3.png",
       "team": "trident",
-      "driver": "trident-driver-3",
+      "seat": 3,
       "paint": "#0FA3A0",
       "paint2": "#0B2A4A",
       "number": {
@@ -3316,7 +3315,7 @@
       "id": "trident-4",
       "image": "trident-4.png",
       "team": "trident",
-      "driver": "trident-driver-4",
+      "seat": 4,
       "paint": "#D2AE38",
       "paint2": "#1C3F94",
       "number": {
@@ -3328,7 +3327,7 @@
       "id": "sauber-racing-1",
       "image": "sauber-racing-1.png",
       "team": "sauber-racing",
-      "driver": "sauber-racing-driver-1",
+      "seat": 1,
       "paint": "#F5F6F7",
       "paint2": "#C8102E",
       "number": {
@@ -3340,7 +3339,7 @@
       "id": "sauber-racing-2",
       "image": "sauber-racing-2.png",
       "team": "sauber-racing",
-      "driver": "sauber-racing-driver-2",
+      "seat": 2,
       "paint": "#C8102E",
       "paint2": "#F5F6F7",
       "number": {
@@ -3352,7 +3351,7 @@
       "id": "sauber-racing-3",
       "image": "sauber-racing-3.png",
       "team": "sauber-racing",
-      "driver": "sauber-racing-driver-3",
+      "seat": 3,
       "paint": "#F5F6F7",
       "paint2": "#0B7A43",
       "number": {
@@ -3364,7 +3363,7 @@
       "id": "sauber-racing-4",
       "image": "sauber-racing-4.png",
       "team": "sauber-racing",
-      "driver": "sauber-racing-driver-4",
+      "seat": 4,
       "paint": "#14234B",
       "paint2": "#C8102E",
       "number": {
@@ -3376,7 +3375,7 @@
       "id": "mercedes-motorsport-1",
       "image": "mercedes-motorsport-1.png",
       "team": "mercedes-motorsport",
-      "driver": "mercedes-motorsport-driver-1",
+      "seat": 1,
       "paint": "#9CA4AB",
       "paint2": "#008080",
       "number": {
@@ -3388,7 +3387,7 @@
       "id": "mercedes-motorsport-2",
       "image": "mercedes-motorsport-2.png",
       "team": "mercedes-motorsport",
-      "driver": "mercedes-motorsport-driver-2",
+      "seat": 2,
       "paint": "#008080",
       "paint2": "#9CA4AB",
       "number": {
@@ -3400,7 +3399,7 @@
       "id": "mercedes-motorsport-3",
       "image": "mercedes-motorsport-3.png",
       "team": "mercedes-motorsport",
-      "driver": "mercedes-motorsport-driver-3",
+      "seat": 3,
       "paint": "#F7C61A",
       "paint2": "#008080",
       "number": {
@@ -3412,7 +3411,7 @@
       "id": "mercedes-motorsport-4",
       "image": "mercedes-motorsport-4.png",
       "team": "mercedes-motorsport",
-      "driver": "mercedes-motorsport-driver-4",
+      "seat": 4,
       "paint": "#3B4147",
       "paint2": "#F7C61A",
       "number": {
@@ -3424,7 +3423,7 @@
       "id": "al-saqr-racing-1",
       "image": "al-saqr-racing-1.png",
       "team": "al-saqr-racing",
-      "driver": "al-saqr-racing-driver-1",
+      "seat": 1,
       "paint": "#C6AE82",
       "paint2": "#F1E6A6",
       "number": {
@@ -3436,7 +3435,7 @@
       "id": "al-saqr-racing-2",
       "image": "al-saqr-racing-2.png",
       "team": "al-saqr-racing",
-      "driver": "al-saqr-racing-driver-2",
+      "seat": 2,
       "paint": "#17294A",
       "paint2": "#D9BC7C",
       "number": {
@@ -3448,7 +3447,7 @@
       "id": "al-saqr-racing-3",
       "image": "al-saqr-racing-3.png",
       "team": "al-saqr-racing",
-      "driver": "al-saqr-racing-driver-3",
+      "seat": 3,
       "paint": "#F6F3EA",
       "paint2": "#E4CF9A",
       "number": {
@@ -3460,7 +3459,7 @@
       "id": "al-saqr-racing-4",
       "image": "al-saqr-racing-4.png",
       "team": "al-saqr-racing",
-      "driver": "al-saqr-racing-driver-4",
+      "seat": 4,
       "paint": "#8E3B1F",
       "paint2": "#D98A4A",
       "number": {
@@ -3472,7 +3471,7 @@
       "id": "red-lantern-racing-1",
       "image": "red-lantern-racing-1.png",
       "team": "red-lantern-racing",
-      "driver": "red-lantern-racing-driver-1",
+      "seat": 1,
       "paint": "#0B4A3C",
       "paint2": "#E3242B",
       "number": {
@@ -3484,7 +3483,7 @@
       "id": "red-lantern-racing-2",
       "image": "red-lantern-racing-2.png",
       "team": "red-lantern-racing",
-      "driver": "red-lantern-racing-driver-2",
+      "seat": 2,
       "paint": "#E9F514",
       "paint2": "#12161F",
       "number": {
@@ -3496,7 +3495,7 @@
       "id": "red-lantern-racing-3",
       "image": "red-lantern-racing-3.png",
       "team": "red-lantern-racing",
-      "driver": "red-lantern-racing-driver-3",
+      "seat": 3,
       "paint": "#F0479B",
       "paint2": "#2A1A6B",
       "number": {
@@ -3508,7 +3507,7 @@
       "id": "red-lantern-racing-4",
       "image": "red-lantern-racing-4.png",
       "team": "red-lantern-racing",
-      "driver": "red-lantern-racing-driver-4",
+      "seat": 4,
       "paint": "#E3242B",
       "paint2": "#0B4A3C",
       "number": {
@@ -3520,7 +3519,7 @@
       "id": "mayura-racing-1",
       "image": "mayura-racing-1.png",
       "team": "mayura-racing",
-      "driver": "mayura-racing-driver-1",
+      "seat": 1,
       "paint": "#131316",
       "paint2": "#D3202E",
       "number": {
@@ -3532,7 +3531,7 @@
       "id": "mayura-racing-2",
       "image": "mayura-racing-2.png",
       "team": "mayura-racing",
-      "driver": "mayura-racing-driver-2",
+      "seat": 2,
       "paint": "#6E1423",
       "paint2": "#F28C1E",
       "number": {
@@ -3544,7 +3543,7 @@
       "id": "mayura-racing-3",
       "image": "mayura-racing-3.png",
       "team": "mayura-racing",
-      "driver": "mayura-racing-driver-3",
+      "seat": 3,
       "paint": "#0F5E78",
       "paint2": "#E0367E",
       "number": {
@@ -3556,7 +3555,7 @@
       "id": "mayura-racing-4",
       "image": "mayura-racing-4.png",
       "team": "mayura-racing",
-      "driver": "mayura-racing-driver-4",
+      "seat": 4,
       "paint": "#F6E7C6",
       "paint2": "#0E6B4E",
       "number": {
@@ -3568,7 +3567,7 @@
       "id": "palanca-negra-1",
       "image": "palanca-negra-1.png",
       "team": "palanca-negra",
-      "driver": "palanca-negra-driver-1",
+      "seat": 1,
       "paint": "#59626B",
       "paint2": "#2C3137",
       "number": {
@@ -3580,7 +3579,7 @@
       "id": "palanca-negra-2",
       "image": "palanca-negra-2.png",
       "team": "palanca-negra",
-      "driver": "palanca-negra-driver-2",
+      "seat": 2,
       "paint": "#15171A",
       "paint2": "#59626B",
       "number": {
@@ -3592,7 +3591,7 @@
       "id": "palanca-negra-3",
       "image": "palanca-negra-3.png",
       "team": "palanca-negra",
-      "driver": "palanca-negra-driver-3",
+      "seat": 3,
       "paint": "#C8141E",
       "paint2": "#15171A",
       "number": {
@@ -3604,7 +3603,7 @@
       "id": "palanca-negra-4",
       "image": "palanca-negra-4.png",
       "team": "palanca-negra",
-      "driver": "palanca-negra-driver-4",
+      "seat": 4,
       "paint": "#AEB6BC",
       "paint2": "#D9DDE0",
       "number": {

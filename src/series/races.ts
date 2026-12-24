@@ -10,6 +10,7 @@ import type { DriverDef, RaceCalls } from '../sim/types';
 import { Track } from '../track/track';
 import { trackDef } from '../track/tracks';
 import { conditionsAt } from './conditions';
+import { seedName } from './driverIds';
 import type { RacePlan } from './format';
 import { seedFrom } from './seeds';
 
@@ -41,7 +42,7 @@ export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
       const driver = drivers.find((d) => d.id === id);
       if (!driver) throw new Error(`${race.id}: unknown driver "${id}"`);
       // A generator per driver: one driver's calls never change what the others pick.
-      const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${id}`)), on);
+      const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${seedName(id)}`)), on);
       const livery = o.liveries?.[id];
       return livery ? { driver, calls, livery } : { driver, calls };
     }),

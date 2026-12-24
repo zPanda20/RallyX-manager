@@ -46,14 +46,15 @@ Drop the PNG on the livery preview page (`npm run dev`, then `/livery-preview.ht
 |---|---|
 | `id` | Unique name. |
 | `image` | PNG in `liveries/`. Optional: without it the game draws the two-colour fallback. |
-| `team` / `driver` | Who it belongs to. A driver's own livery wins over their team's. |
+| `team` | The team whose cars wear it. |
+| `seat` | Only this one of the team's cars, 1 to 4. It wins over the team's standard livery, which has no seat. A livery is never tied to a driver. |
 | `paint`, `paint2` | Fallback colours: shown through transparent pixels, and the two colours of the generated design. |
 | `number.plate` | `white`, `black`, `yellow`, `none` (number straight on the paint, with a dark outline), or a hex colour such as `#F7F5F0`. |
 | `number.color` | Number colour. Defaults to black on white/yellow plates, white otherwise. |
 
 The race number itself isn't in the livery. It's drawn at runtime, so one livery can carry any number.
 
-**Fallback:** a driver with no matching entry gets a generated design from their team colours: the first colour as the base, the second as a side swoosh and twin stripes over the model's own stripe faces. The grid is never blank.
+**Fallback:** a car with no matching entry gets a generated design from the team colours: the first colour as the base, the second as a side swoosh and twin stripes over the model's own stripe faces. The grid is never blank.
 
 ## How the projection works
 

@@ -14,6 +14,7 @@ import { createRng } from '../src/sim/rng';
 import { Track } from '../src/track/track';
 import { TRACKS, trackDef } from '../src/track/tracks';
 import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
+import driverIds from '../data/driverIds.json';
 import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
@@ -191,6 +192,22 @@ class MemoryStore {
   removeItem(k: string) { this.data.delete(k); }
 }
 
+/** A save as version 1 made it, with drivers' old ids and no seats, comes back as the season it was. */
+function checkVersion1(s: SeasonRecord, store: MemoryStore) {
+  const oldIds = new Map(Object.entries(driverIds).map(([old, id]) => [id, old]));
+  const load = (season: SeasonRecord) => {
+    const old = JSON.stringify(season).replace(/"seat":\d,/g, '').replace(/"([^"]*)"/g, (text, id: string) => (oldIds.has(id) ? `"${oldIds.get(id)}"` : text));
+    check(old.includes('-driver-1"') && !old.includes('"seat"') && !old.includes(`"${season.drivers[0].id}"`), `${s.id}: the version 1 save was not made right`);
+    store.setItem('rx.save.5', `{"version":1,"savedAt":"","season":${old}}`);
+    const slot = readSlot(5, store);
+    return slot.status === 'ok' && JSON.stringify(slot.season) === JSON.stringify(season);
+  };
+  check(load(s), `${s.id}: a version 1 save came back different`);
+  // Drivers keep their seats when their teammates aren't all there.
+  check(load({ ...s, drivers: s.drivers.filter((_, i) => i % 3 === 0) }), `${s.id}: part of a team came back in other seats`);
+  clearSlot(5, store);
+}
+
 function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
   const results: CarResult[] = shuffled(Array.from({ length: cars }, (_, i) => i), rng).map((car, i) => ({
     car, position: i + 1, finishTime: 200 + i, penalty: 0, totalTime: 200 + i, lapTimes: [], bestLap: 45 + rng(), jokerLap: 1, gridPosition: car + 1, status: 'finished',
@@ -310,6 +327,7 @@ for (let s of madeUp) {
   store.setItem('rx.save.3', '{oops');
   store.setItem('rx.save.4', JSON.stringify({ version: SAVE_VERSION + 1, season: {} }));
   check(readSlot(3, store).status === 'broken' && readSlot(4, store).status === 'newer', 'a bad save was not spotted');
+  if (s.region) checkVersion1(s, store);
   clearSlot(2, store);
   check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
 }
