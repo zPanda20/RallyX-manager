@@ -6,7 +6,7 @@ Read this first. It records the decisions already made. Ask before changing anyt
 
 ## The game in one paragraph
 
-A browser rallycross series sim with huge fields (60–75-car events from 72 four-car teams), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Teams run cars from multiple manufacturers, in liveries that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
+A browser rallycross series sim with huge fields (75-car events, and 72 four-car teams split over three regional championships), mixed tarmac/gravel tracks, jumps, a mandatory joker lap, contact and mechanical drama. **Management mode:** you pick a team, make pre-race calls, then watch the race play out on an AI-directed TV broadcast. **Spectator mode:** just watch. Teams run cars from multiple manufacturers, in liveries that Luke paints himself. **The goal is entertainment:** every race should be fun to watch.
 
 ## Decided
 
@@ -14,15 +14,16 @@ A browser rallycross series sim with huge fields (60–75-car events from 72 fou
 |---|---|
 | Player role | Management mode: **pre-race calls only, then watch**. Spectator mode: watch only. No live input during a race. |
 | Players | **Single-player first.** Structure everything so a shared multiplayer room can be added later without a rewrite (see Architecture). |
-| Event format | **60–75-car events:** 4 heat rounds, quarter-finals, semi-finals, a Last Chance Qualifier and a 13-car final (see Event format). Races of up to 15 cars. |
+| Season | **Regional championships** (`config/regions.json`): Europe, the Americas, and Africa, Asia and Pacific. Each has 24 teams, 96 drivers and six rounds, one on each of its own tracks. You race in your team's region. Still to build: the other two regions running in the background, then a World Championship. |
+| Event format | **75-car events:** 4 heat rounds, quarter-finals, semi-finals, a Last Chance Qualifier and a 13-car final (see Event format). Races of up to 15 cars. |
 | Excitement | All of: **contact and bumping, joker lap drama, jumps and big slides, mechanical failures.** |
 | Simulation | **Hybrid:** scripted racing lines and pace, plus a light physics layer for contact, spins, slides and jumps. |
 | Pre-race calls | **Joker lap timing, driver aggression, car setup/tyres, start strategy.** |
 | Management depth | **Light:** pick a team, make race calls, watch, score points. Seasons only. No budget, upgrades or contracts in v1. |
-| Field | **72 teams × 4 cars = 288 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Another 38 are heritage teams from Luke's sheets, mostly real brands, with only one factory team per car make. Their race numbers start with a 0 (035), so a number can be text. 60–75 of them enter each event. |
+| Field | **72 teams × 4 cars = 288 drivers**, all fictional, with ratings (`data/teams.json`). Seven of the teams are real sponsor brands: Monster Energy, Red Bull, Scalextric, The North Face, BackPocket, JF Design and Muc-Off. Another 38 are heritage teams from Luke's sheets, mostly real brands, with only one factory team per car make. Their race numbers start with a 0 (035), so a number can be text. 75 of a region's 96 drivers enter each event. |
 | Cars | **Multiple manufacturers** (`data/cars.json`; each team's car is `car` in `data/teams.json`). All cars drive the same, so the racing is close. Teams will be able to swap manufacturers in the off-season (not built yet). |
 | Liveries | **Luke paints images** on a template PNG. The game projects them onto the car. Race numbers are added at runtime. |
-| Tracks | **3–4 hand-designed** fictional circuits, defined as data. |
+| Tracks | **18 hand-designed** circuits, six per region, defined as data. |
 | Cameras | **AI TV director:** automatic broadcast cuts to the action, with replays. |
 | Pacing | **Every race is watchable**, at 1×/2×/4× speed or skipped to the result. |
 | Damage | **Effects only:** smoke, sparks, a puncture wobble and lost pace. The car model never changes. No rollovers, no parts falling off. |
@@ -140,7 +141,7 @@ No rubber-banding. The drama comes from close car parity (all cars drive the sam
 
 ## Event format (tunable numbers in `config/format.json` and `config/points.json`)
 
-Full details: `docs/series.md` (the Series lane owns the format). In short, for 60–75 cars:
+Full details: `docs/series.md` (the Series lane owns the format). In short, for the 75 cars of a regional event:
 
 | Stage | Races | Who goes through |
 |---|---|---|
@@ -150,15 +151,16 @@ Full details: `docs/series.md` (the Series lane owns the format). In short, for 
 | Last Chance Qualifier | 14 cars (next 5 from each semi + 4 best on event points not yet through), 4 laps | Top 3 |
 | Final | 13 cars, 6 laps | — |
 
+- **Heat grids:** heat 1 is a random draw, heat 2 reverses the start positions against new opponents, heat 3 goes by championship order (a draw for drivers without points), and heat 4 by event points so far. This stops a lucky first draw deciding the event.
 - **Entries:** the top 30 in season points are in automatically. The rest are drawn at random from the remaining drivers. A team can have anywhere from none to all four of its cars at an event. The player follows the same rules, but can bring their team up to 2 cars if fewer get in. Later, richer teams will be more likely to be drawn.
 - **Event points** come from the heats (top 10 in each heat race score). **Championship points** come from the semis and the final.
-- That's 24–28 races per event. Races are capped at each track's `grid.slots`. Tracks have 12 today (World is raising them to 15), so for now heats run at up to 12 cars and the final has 12.
+- That's 28 races per event with 75 cars. Races are capped at each track's `grid.slots`, which is 15 on every track.
 - The engine works for any field from 16 cars upwards.
-- A season is 8 events across the available tracks (tracks repeat, in different weather).
+- A season is your team's regional championship: six rounds, one on each of the region's tracks, in a random order. Single events in spectator mode draw 60–75 cars from all 72 teams. Seasons saved before regions carry on with all the teams and 8 events.
 
 ## Management mode (light)
 
-- New season: pick one of the 72 teams. You manage all four of its cars.
+- New season: pick one of the 72 teams, listed by region. You manage all four of its cars.
 - Before each of your drivers' races, set:
   - **Joker plan:** early / mid / late / reactive (take it when it gains clear air or covers a rival).
   - **Aggression:** clean / balanced / elbows-out.
@@ -171,9 +173,9 @@ Full details: `docs/series.md` (the Series lane owns the format). In short, for 
 
 ## Spectator mode
 
-Pick a track (or a full event), pick the weather, and watch. You can also pick "random season" and watch a whole championship unfold.
+Pick a track (or a full event), pick the weather, and watch. You can also pick "random season", choose a region and watch a whole championship unfold.
 
-## Tracks (3–4, data-driven)
+## Tracks (18, data-driven)
 
 - Each is a JSON file with:
   - centreline points
@@ -202,7 +204,7 @@ Pick a track (or a full event), pick the weather, and watch. You can also pick "
 2. **First track + core sim.** Track data format and one track. Scripted racing lines, 10 AI cars, laps, joker, timeline output and a simple chase cam for playback.
 3. **Physics and drama.** Rapier contact, spins, jumps, slides, failures, starts and effects. Build the `npm run drama` harness and tune to the targets.
 4. **Broadcast.** AI director, camera set, replays, overlays, playback speeds.
-5. **The series.** Event format (60–75-car events), 72 four-car teams with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
+5. **The series.** Event format (75-car events), 72 four-car teams in three regional championships with fictional drivers and ratings, a season, management calls, spectator mode, save/load.
 6. **Content and polish.** Tracks 2–4, weather, scenery, sound (engine drone, crowd, impacts), the credits screen.
 
 After each milestone, commit and push. Post screenshots or a short clip of the race view where you can.
