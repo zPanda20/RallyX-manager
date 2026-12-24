@@ -28,8 +28,12 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 
 ### Grids
 
-- **Heat 1** goes by the event's seeding, and later heats by event points so far.
-- **Heats, quarters and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
+- **Heat 1** is a random draw.
+- **Heat 2** mixes up the opponents and turns the start positions round: first in heat 1 starts last in heat 2. When the races aren't all the same size it can be one place out.
+- **Heat 3** goes by the championship. Drivers without points are drawn at random behind those who have some, so at the first event it's a random draw.
+- **Heat 4** goes by event points so far.
+- `heats.grids` in `config/format.json` sets these. A season started before it existed keeps its old grids (every heat by the ranking so far).
+- **Heats 3 and 4, quarters and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
 - **Quarters** are seeded on event points.
 - **Semis** are seeded on quarter-final finishes: the winners first, then the second places. Event points split equal finishes.
 - **Last Chance Qualifier:** the 10 from the semis start ahead of the 4 on event points.
@@ -85,7 +89,7 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 
 ## Config
 
-- **`config/format.json`**: race sizes, laps, heat rounds and how many go through at each stage. `entry` is the field size and how many get in on season points.
+- **`config/format.json`**: race sizes, laps, heat rounds, how each heat's grids are set, and how many go through at each stage. `entry` is the field size and how many get in on season points.
 - **`config/points.json`**: event points for the heats, and championship points for the semis and the final. A driver can score in both. `dnfScores` says whether a retired car keeps the points for its position.
 
 ## Code

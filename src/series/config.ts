@@ -3,6 +3,15 @@ import type { Weather } from '../contracts/raceSpec';
 import formatJson from '../../config/format.json';
 import pointsJson from '../../config/points.json';
 
+/**
+ * How a heat round's grids are set:
+ * - draw: at random
+ * - reverse: new opponents, and the start positions of the round before turned round
+ * - championship: championship order, with a random draw for everyone without points
+ * - event: event points so far
+ */
+export type HeatGrid = 'draw' | 'reverse' | 'championship' | 'event';
+
 export interface FormatConfig {
   /**
    * Cars per event (drawn between min and max), and how many get in on season points.
@@ -10,7 +19,13 @@ export interface FormatConfig {
    */
   entry: { min: number; max: number; automatic: number; playerMinimum: number };
   /** Everyone races once per round, in as few races as `maxRaceSize` allows. */
-  heats: { rounds: number; maxRaceSize: number; laps: number };
+  heats: {
+    rounds: number;
+    maxRaceSize: number;
+    laps: number;
+    /** How each round's grids are set. Missing in older saved seasons, which keep the grids they started with. */
+    grids?: HeatGrid[];
+  };
   /** The top races x size on event points get in. `advance` is per race. */
   quarters: { races: number; size: number; advance: number; laps: number };
   /** `advance` is how many go straight to the final from each semi. */
@@ -44,7 +59,7 @@ export interface PointsConfig {
   championship: { semi: PointsTable; final: PointsTable };
 }
 
-export const FORMAT: FormatConfig = formatJson;
+export const FORMAT: FormatConfig = formatJson as FormatConfig;
 export const POINTS: PointsConfig = pointsJson;
 
 export function pointsFor(table: PointsTable, position: number, dnf: boolean): number {

@@ -15,7 +15,7 @@ import { eventState, recordResult, rowsFromResults, type EventRecord, type Event
 import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
 import { regionById } from './regions';
-import { seedFrom } from './seeds';
+import { seedFrom, shuffled } from './seeds';
 
 export interface CalendarEntry {
   trackId: string;
@@ -53,15 +53,6 @@ export interface SeasonOptions {
   teams?: TeamDef[];
   format?: FormatConfig;
   points?: PointsConfig;
-}
-
-export function shuffled<T>(list: readonly T[], rng: () => number): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
 }
 
 /** Every track comes up before any is repeated, and never twice running. */
@@ -130,7 +121,13 @@ function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
   for (const d of shuffled(s.drivers.map((x) => x.id), rng)) if (entered.size < size) entered.add(d);
   const order = standings.length ? standings : draw(s);
   const seeding = order.filter((d) => entered.has(d));
-  return { id, seeding, gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {}, liveries: oneOffs(s, id, seeding) };
+  return { id, seeding, scorers: scorers(s, seeding), gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {}, liveries: oneOffs(s, id, seeding) };
+}
+
+/** How many of these drivers have championship points. They come first in the seeding. */
+function scorers(s: SeasonRecord, seeding: string[]): number {
+  const scored = new Set(s.events.flatMap((ev) => eventState(ev, s.format, s.points).classification ?? []).filter((c) => c.points > 0).map((c) => c.driverId));
+  return seeding.filter((id) => scored.has(id)).length;
 }
 
 /** Seasons started before one-off liveries use today's chance. */
@@ -165,6 +162,7 @@ export function addPlayerCar(s: SeasonRecord, driverId: string): void {
   const out = [...ev.seeding].reverse().find((id) => !automatic.has(id) && s.drivers.find((d) => d.id === id)!.team !== s.teamId);
   const entered = new Set([...ev.seeding.filter((id) => id !== out), driverId]);
   ev.seeding = order.filter((id) => entered.has(id));
+  ev.scorers = scorers(s, ev.seeding);
   // The car that made way may have had one.
   ev.liveries = oneOffs(s, ev.id, ev.seeding);
 }
