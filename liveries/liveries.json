@@ -3365,6 +3365,102 @@
         "plate": "#FFFFFF",
         "color": "#14234B"
       }
+    },
+    {
+      "id": "mercedes-motorsport-1",
+      "image": "mercedes-motorsport-1.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-1",
+      "paint": "#9CA4AB",
+      "paint2": "#008080",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#101214"
+      }
+    },
+    {
+      "id": "mercedes-motorsport-2",
+      "image": "mercedes-motorsport-2.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-2",
+      "paint": "#008080",
+      "paint2": "#9CA4AB",
+      "number": {
+        "plate": "#101214",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mercedes-motorsport-3",
+      "image": "mercedes-motorsport-3.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-3",
+      "paint": "#F7C61A",
+      "paint2": "#008080",
+      "number": {
+        "plate": "#008080",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mercedes-motorsport-4",
+      "image": "mercedes-motorsport-4.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-4",
+      "paint": "#3B4147",
+      "paint2": "#F7C61A",
+      "number": {
+        "plate": "#F7C61A",
+        "color": "#101214"
+      }
+    },
+    {
+      "id": "al-saqr-racing-1",
+      "image": "al-saqr-racing-1.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-1",
+      "paint": "#C6AE82",
+      "paint2": "#F1E6A6",
+      "number": {
+        "plate": "#14233C",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "al-saqr-racing-2",
+      "image": "al-saqr-racing-2.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-2",
+      "paint": "#17294A",
+      "paint2": "#D9BC7C",
+      "number": {
+        "plate": "#F4ECD6",
+        "color": "#14233C"
+      }
+    },
+    {
+      "id": "al-saqr-racing-3",
+      "image": "al-saqr-racing-3.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-3",
+      "paint": "#F6F3EA",
+      "paint2": "#E4CF9A",
+      "number": {
+        "plate": "#A8803F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "al-saqr-racing-4",
+      "image": "al-saqr-racing-4.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-4",
+      "paint": "#8E3B1F",
+      "paint2": "#D98A4A",
+      "number": {
+        "plate": "#FBEFD9",
+        "color": "#5E2413"
+      }
     }
   ]
 }

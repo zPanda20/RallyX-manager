@@ -67,7 +67,9 @@
     { "id": "silver-bullet", "name": "Silver Bullet Racing", "short": "SBR", "car": "mercedes-190e", "colours": ["#B4BCC1", "#D0202E"] },
     { "id": "kyalami-racing", "name": "Kyalami Racing", "short": "KYA", "car": "wuling", "colours": ["#1FA893", "#F2402B"] },
     { "id": "trident", "name": "Trident Racing", "short": "TRI", "car": "volvo-480", "colours": ["#1C3F94", "#D2AE38"] },
-    { "id": "sauber-racing", "name": "Sauber Racing", "short": "SAU", "car": "alfa-giulietta", "colours": ["#C8102E", "#F5F6F7"] }
+    { "id": "sauber-racing", "name": "Sauber Racing", "short": "SAU", "car": "alfa-giulietta", "colours": ["#C8102E", "#F5F6F7"] },
+    { "id": "mercedes-motorsport", "name": "Mercedes Motorsport", "short": "MER", "car": "mercedes-190e", "colours": ["#008080", "#9CA4AB"] },
+    { "id": "al-saqr-racing", "name": "Al Saqr Racing", "short": "SAQ", "car": "toyota-celica", "colours": ["#C6AE82", "#14233C"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -605,6 +607,22 @@
     { "id": "sauber-racing-driver-3", "team": "sauber-racing", "name": "Anouk Zellweger", "nationality": "Switzerland", "code": "ZWG", "number": "0024",
       "ratings": { "pace": 82, "racecraft": 90, "aggression": 55, "consistency": 91, "starts": 79, "gravel": 80, "tarmac": 86, "jumps": 77 } },
     { "id": "sauber-racing-driver-4", "team": "sauber-racing", "name": "Tommaso Valtorta", "nationality": "Italy", "code": "VTA", "number": "0044",
-      "ratings": { "pace": 88, "racecraft": 79, "aggression": 83, "consistency": 71, "starts": 89, "gravel": 82, "tarmac": 84, "jumps": 80 } }
+      "ratings": { "pace": 88, "racecraft": 79, "aggression": 83, "consistency": 71, "starts": 89, "gravel": 82, "tarmac": 84, "jumps": 80 } },
+    { "id": "mercedes-motorsport-driver-1", "team": "mercedes-motorsport", "name": "Leonhard Brandstetter", "nationality": "Germany", "code": "BDT", "number": "0148",
+      "ratings": { "pace": 88, "racecraft": 85, "aggression": 66, "consistency": 84, "starts": 82, "gravel": 76, "tarmac": 91, "jumps": 78 } },
+    { "id": "mercedes-motorsport-driver-2", "team": "mercedes-motorsport", "name": "Theresia Kaltenbrunn", "nationality": "Austria", "code": "KAL", "number": "0190",
+      "ratings": { "pace": 85, "racecraft": 88, "aggression": 58, "consistency": 90, "starts": 80, "gravel": 81, "tarmac": 86, "jumps": 79 } },
+    { "id": "mercedes-motorsport-driver-3", "team": "mercedes-motorsport", "name": "Jasper Holloway", "nationality": "United Kingdom", "code": "HOW", "number": "0300",
+      "ratings": { "pace": 87, "racecraft": 80, "aggression": 84, "consistency": 73, "starts": 90, "gravel": 83, "tarmac": 85, "jumps": 82 } },
+    { "id": "mercedes-motorsport-driver-4", "team": "mercedes-motorsport", "name": "Zara Qureshi", "nationality": "Pakistan", "code": "QRS", "number": "0722",
+      "ratings": { "pace": 84, "racecraft": 83, "aggression": 77, "consistency": 78, "starts": 86, "gravel": 87, "tarmac": 80, "jumps": 88 } },
+    { "id": "al-saqr-racing-driver-1", "team": "al-saqr-racing", "name": "Matteo Schmid", "nationality": "Switzerland", "code": "SMD", "number": "0008",
+      "ratings": { "pace": 87, "racecraft": 82, "aggression": 71, "consistency": 83, "starts": 85, "gravel": 79, "tarmac": 89, "jumps": 78 } },
+    { "id": "al-saqr-racing-driver-2", "team": "al-saqr-racing", "name": "Hessa Al Ramsi", "nationality": "United Arab Emirates", "code": "RAM", "number": "0018",
+      "ratings": { "pace": 85, "racecraft": 86, "aggression": 64, "consistency": 86, "starts": 81, "gravel": 90, "tarmac": 80, "jumps": 84 } },
+    { "id": "al-saqr-racing-driver-3", "team": "al-saqr-racing", "name": "Saif Al Muhairbi", "nationality": "United Arab Emirates", "code": "MUH", "number": "0028",
+      "ratings": { "pace": 86, "racecraft": 79, "aggression": 88, "consistency": 71, "starts": 89, "gravel": 92, "tarmac": 76, "jumps": 89 } },
+    { "id": "al-saqr-racing-driver-4", "team": "al-saqr-racing", "name": "Zayed Al Ketbi", "nationality": "United Arab Emirates", "code": "KET", "number": "0038",
+      "ratings": { "pace": 82, "racecraft": 87, "aggression": 69, "consistency": 88, "starts": 78, "gravel": 88, "tarmac": 82, "jumps": 81 } }
   ]
 }
