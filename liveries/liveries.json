@@ -3365,6 +3365,246 @@
         "plate": "#FFFFFF",
         "color": "#14234B"
       }
+    },
+    {
+      "id": "mercedes-motorsport-1",
+      "image": "mercedes-motorsport-1.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-1",
+      "paint": "#9CA4AB",
+      "paint2": "#008080",
+      "number": {
+        "plate": "#FFFFFF",
+        "color": "#101214"
+      }
+    },
+    {
+      "id": "mercedes-motorsport-2",
+      "image": "mercedes-motorsport-2.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-2",
+      "paint": "#008080",
+      "paint2": "#9CA4AB",
+      "number": {
+        "plate": "#101214",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mercedes-motorsport-3",
+      "image": "mercedes-motorsport-3.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-3",
+      "paint": "#F7C61A",
+      "paint2": "#008080",
+      "number": {
+        "plate": "#008080",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mercedes-motorsport-4",
+      "image": "mercedes-motorsport-4.png",
+      "team": "mercedes-motorsport",
+      "driver": "mercedes-motorsport-driver-4",
+      "paint": "#3B4147",
+      "paint2": "#F7C61A",
+      "number": {
+        "plate": "#F7C61A",
+        "color": "#101214"
+      }
+    },
+    {
+      "id": "al-saqr-racing-1",
+      "image": "al-saqr-racing-1.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-1",
+      "paint": "#C6AE82",
+      "paint2": "#F1E6A6",
+      "number": {
+        "plate": "#14233C",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "al-saqr-racing-2",
+      "image": "al-saqr-racing-2.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-2",
+      "paint": "#17294A",
+      "paint2": "#D9BC7C",
+      "number": {
+        "plate": "#F4ECD6",
+        "color": "#14233C"
+      }
+    },
+    {
+      "id": "al-saqr-racing-3",
+      "image": "al-saqr-racing-3.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-3",
+      "paint": "#F6F3EA",
+      "paint2": "#E4CF9A",
+      "number": {
+        "plate": "#A8803F",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "al-saqr-racing-4",
+      "image": "al-saqr-racing-4.png",
+      "team": "al-saqr-racing",
+      "driver": "al-saqr-racing-driver-4",
+      "paint": "#8E3B1F",
+      "paint2": "#D98A4A",
+      "number": {
+        "plate": "#FBEFD9",
+        "color": "#5E2413"
+      }
+    },
+    {
+      "id": "red-lantern-racing-1",
+      "image": "red-lantern-racing-1.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-1",
+      "paint": "#0B4A3C",
+      "paint2": "#E3242B",
+      "number": {
+        "plate": "#E9F514",
+        "color": "#12161F"
+      }
+    },
+    {
+      "id": "red-lantern-racing-2",
+      "image": "red-lantern-racing-2.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-2",
+      "paint": "#E9F514",
+      "paint2": "#12161F",
+      "number": {
+        "plate": "#F0479B",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "red-lantern-racing-3",
+      "image": "red-lantern-racing-3.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-3",
+      "paint": "#F0479B",
+      "paint2": "#2A1A6B",
+      "number": {
+        "plate": "#2A1A6B",
+        "color": "#E9F514"
+      }
+    },
+    {
+      "id": "red-lantern-racing-4",
+      "image": "red-lantern-racing-4.png",
+      "team": "red-lantern-racing",
+      "driver": "red-lantern-racing-driver-4",
+      "paint": "#E3242B",
+      "paint2": "#0B4A3C",
+      "number": {
+        "plate": "#F2B632",
+        "color": "#5B0B12"
+      }
+    },
+    {
+      "id": "mayura-racing-1",
+      "image": "mayura-racing-1.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-1",
+      "paint": "#131316",
+      "paint2": "#D3202E",
+      "number": {
+        "plate": "#F3E6C8",
+        "color": "#131316"
+      }
+    },
+    {
+      "id": "mayura-racing-2",
+      "image": "mayura-racing-2.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-2",
+      "paint": "#6E1423",
+      "paint2": "#F28C1E",
+      "number": {
+        "plate": "#F28C1E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mayura-racing-3",
+      "image": "mayura-racing-3.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-3",
+      "paint": "#0F5E78",
+      "paint2": "#E0367E",
+      "number": {
+        "plate": "#E0367E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "mayura-racing-4",
+      "image": "mayura-racing-4.png",
+      "team": "mayura-racing",
+      "driver": "mayura-racing-driver-4",
+      "paint": "#F6E7C6",
+      "paint2": "#0E6B4E",
+      "number": {
+        "plate": "#0E6B4E",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "palanca-negra-1",
+      "image": "palanca-negra-1.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-1",
+      "paint": "#59626B",
+      "paint2": "#2C3137",
+      "number": {
+        "plate": "#D81E26",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "palanca-negra-2",
+      "image": "palanca-negra-2.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-2",
+      "paint": "#15171A",
+      "paint2": "#59626B",
+      "number": {
+        "plate": "#D9DDE0",
+        "color": "#15171A"
+      }
+    },
+    {
+      "id": "palanca-negra-3",
+      "image": "palanca-negra-3.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-3",
+      "paint": "#C8141E",
+      "paint2": "#15171A",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "palanca-negra-4",
+      "image": "palanca-negra-4.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-4",
+      "paint": "#AEB6BC",
+      "paint2": "#D9DDE0",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }
