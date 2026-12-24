@@ -2,11 +2,11 @@
  * npm run series-check -- [season seed] [--quick]
  * Checks the event format:
  *   1. field sizes from 16 to 80 with made-up results (retirements, ties), no sim
- *   2. made-up seasons: entries, standings, calendar, saving and loading after every race
- *   3. a full season through the real race sim (--quick stops after the first event)
+ *   2. the regions, and made-up seasons: entries, standings, calendar, saving and loading after every race
+ *   3. a full regional season through the real race sim (--quick stops after the first event)
  * Exits with an error if anything is wrong.
  */
-import { DRIVERS } from '../src/sim/field';
+import { DRIVERS, TEAMS } from '../src/sim/field';
 import { KNOBS } from '../src/sim/knobs';
 import { initPhysics } from '../src/sim/physics';
 import { createSimContext, simulateRace } from '../src/sim/raceSim';
@@ -17,8 +17,9 @@ import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
 import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
+import { REGIONS } from '../src/series/regions';
 import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
-import { addPlayerCar, applyOutcome, createSeason, entryChoice, eventName, playerDrivers, seasonState, shuffled, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
+import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, shuffled, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { RacePool } from './series-pool';
 import type { CarResult, DriverDef } from '../src/sim/types';
 
@@ -171,17 +172,35 @@ function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
   return { specId: id, results, skipped: true };
 }
 
-let biggestSave = 0;
-let added = 0;
-for (const n of [16, 34, 60, 72, 90, 108]) {
-  const rng = createRng(n);
+// Every team and track is in exactly one region, and each region can fill an event.
+check(sameSet(REGIONS.flatMap((r) => r.teams), TEAMS.map((t) => t.id)), 'the regions don\'t have every team exactly once');
+check(sameSet(REGIONS.flatMap((r) => r.tracks), TRACKS.map((t) => t.id)), 'the regions don\'t have every track exactly once');
+for (const r of REGIONS) check(DRIVERS.filter((d) => r.teams.includes(d.team)).length >= FORMAT.regional!.entry, `${r.id}: too few drivers to fill an event`);
+
+function madeUpSeason(n: number): SeasonRecord {
   // Teams of up to 4 cars.
   const drivers: DriverDef[] = Array.from({ length: n }, (_, i) => ({ ...DRIVERS[i % DRIVERS.length], id: `d${i}`, team: `t${i >> 2}` }));
   const teams = Array.from({ length: Math.ceil(n / 4) }, (_, i) => ({ id: `t${i}`, name: `Team ${i}`, short: `T${i}`, colours: ['#fff', '#000'] as [string, string], car: 'rally-car-01' }));
-  let s = createSeason({ seed: 100 + n, teamId: 't0', drivers, teams });
+  return createSeason({ seed: 100 + n, teamId: 't0', drivers, teams });
+}
+const madeUp = [
+  ...[16, 34, 60, 72, 90, 108].map(madeUpSeason),
+  ...REGIONS.map((r, i) => {
+    const s = createSeason({ seed: 200 + i, teamId: r.teams[i], region: r.id });
+    check(sameSet(s.teams.map((t) => t.id), r.teams) && s.drivers.every((d) => r.teams.includes(d.team)), `${r.id}: a season with teams from another region`);
+    check(sameSet(s.calendar.map((c) => c.trackId), r.tracks), `${r.id}: a season doesn't visit each of its tracks once`);
+    return s;
+  }),
+];
+
+let biggestSave = 0;
+let added = 0;
+for (let s of madeUp) {
+  const n = s.drivers.length;
+  const rng = createRng(s.seed);
   const store = new MemoryStore();
   const entries = new Set<string>();
-  check(s.calendar.length === FORMAT.season.events, `${s.id}: wrong number of events`);
+  check(s.calendar.length === s.format.season.events, `${s.id}: wrong number of events`);
   check(TRACKS.length < 2 || s.calendar.every((c, i) => i === 0 || c.trackId !== s.calendar[i - 1].trackId), `${s.id}: the same track twice running`);
   for (;;) {
     const st = seasonState(s);
@@ -190,7 +209,8 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
     const race = st.events[st.current].nextRace!;
     if (race.id.endsWith('heat1-r1')) {
       const entry = s.events[st.current].seeding;
-      const { min, max, automatic } = FORMAT.entry;
+      const { min, max, automatic } = s.format.entry;
+      check(!s.region || entry.length === FORMAT.regional!.entry, `${race.id}: ${entry.length} cars in a regional event`);
       check(new Set(entry).size === entry.length && (n < min ? entry.length === n : entry.length >= min && entry.length <= Math.min(n, max)), `${race.id}: ${entry.length} cars entered`);
       if (st.current > 0) check(st.drivers.slice(0, automatic).every((d) => entry.includes(d.id)), `${race.id}: a driver in the top ${automatic} isn't entered`);
       // Bring the player's team up to the minimum, and check who made way.
@@ -237,16 +257,15 @@ for (const n of [16, 34, 60, 72, 90, 108]) {
   check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
 }
 check(added > 0, 'no season needed the player to add a car, so that was not tested');
-console.log(`Seasons: 6 made-up seasons checked, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
+console.log(`Seasons: ${madeUp.length} made-up seasons checked, ${REGIONS.length} of them regional, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
 
 // --- 3. The real sim ---------------------------------------------------------------------------
 
-/** Until data/teams.json has enough drivers for a full field, stand-ins fill it up. */
-const drivers: DriverDef[] = [...DRIVERS];
-for (let i = 0; drivers.length < 108; i++) drivers.push({ ...DRIVERS[i % DRIVERS.length], id: `stand-in-${i + 1}`, code: `S${String(i + 1).padStart(2, '0')}` });
-const code = new Map(drivers.map((d) => [d.id, d.code]));
-const season = createSeason({ seed: seasonSeed, teamId: null, drivers });
-check(JSON.stringify(season) === JSON.stringify(createSeason({ seed: seasonSeed, teamId: null, drivers })), 'the same seed gives two different seasons');
+const code = new Map(DRIVERS.map((d) => [d.id, d.code]));
+/** Another seed, another region. */
+const region = REGIONS[seasonSeed % REGIONS.length].id;
+const season = createSeason({ seed: seasonSeed, teamId: null, region });
+check(JSON.stringify(season) === JSON.stringify(createSeason({ seed: seasonSeed, teamId: null, region })), 'the same seed gives two different seasons');
 const pool = new RacePool();
 const t0 = performance.now();
 let races = 0;
@@ -338,7 +357,7 @@ if (!quick) {
   const st = seasonState(season);
   check(st.current === null, 'the season did not finish');
   checkStandings(season, st);
-  console.log(`\nSeason of ${season.calendar.length} events, seed ${seasonSeed}: ${races} races, ${dnfs} retirements, ${penalties} time penalties, ${((performance.now() - t0) / 1000).toFixed(0)} s.`);
+  console.log(`\n${championshipName(season)}, ${season.calendar.length} events, seed ${seasonSeed}: ${races} races, ${dnfs} retirements, ${penalties} time penalties, ${((performance.now() - t0) / 1000).toFixed(0)} s.`);
   console.log(`Calendar: ${season.calendar.map((c) => `${c.trackId} ${c.weather}`).join(', ')}`);
   console.log('Drivers: ' + st.drivers.slice(0, 10).map((d) => `${code.get(d.id)} ${d.points}${d.wins ? ` (${d.wins}W)` : ''}`).join(', '));
   console.log('Teams: ' + st.teams.slice(0, 5).map((t) => `${season.teams.find((x) => x.id === t.id)!.short} ${t.points}`).join(', '));

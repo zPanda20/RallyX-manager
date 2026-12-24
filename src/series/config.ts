@@ -27,6 +27,8 @@ export interface FormatConfig {
     weather: Record<Weather, number>;
     desert?: { tracks: string[]; weather: Record<Weather, number> };
   };
+  /** Cars at every event of a regional season. Missing in older saved seasons. */
+  regional?: { entry: number };
   /** How likely a team that has one-off liveries is to run one at an event. Missing in older saved seasons. */
   oneOffLiveries?: { chance: number };
 }
