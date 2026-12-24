@@ -1,51 +1,61 @@
 /**
- * The other regions. Their seasons run alongside the player's, round for round:
- * a round's races can be run as soon as the player's season reaches that round.
- * Each one is an ordinary SeasonRecord without a player, except that a finished
- * event keeps only its classification, or a save would grow three times as big.
+ * The World Championship. When all three regions have run their seasons, the best
+ * drivers of each meet for one round per region, starting again from zero points.
+ * It is a SeasonRecord of its own, kept in the player's season as `world`, so its
+ * standings never mix with a region's.
  */
-import type { RaceOutcome, RaceSpec } from '../contracts/raceSpec';
-import { REGIONS } from './regions';
-import { applyOutcome, createSeason, findRace, seasonState, specFor, type SeasonRecord } from './season';
-import { seedFrom } from './seeds';
+import type { RaceCalls } from '../sim/types';
+import { createRng } from '../sim/rng';
+import { FORMAT } from './config';
+import { regionById } from './regions';
+import { createSeason, drawCalendar, playerDrivers, seasonState, type SeasonRecord } from './season';
+import { seedFrom, shuffled } from './seeds';
 
-/** Start the other regions' seasons if this is a regional season that doesn't have them yet. True if it did. */
-export function joinWorld(s: SeasonRecord): boolean {
-  if (s.region === undefined || s.others) return false;
-  s.others = REGIONS.filter((r) => r.id !== s.region).map((r) =>
-    createSeason({ seed: seedFrom(s.seed, r.id), teamId: null, region: r.id, format: s.format, points: s.points }));
-  return true;
-}
+/** Drivers who go through from each region. Seasons from before the World Championship use today's number. */
+export const placesPerRegion = (s: SeasonRecord): number => (s.format.world ?? FORMAT.world!).perRegion;
 
-/** Where another region is: the round its next races belong to, or null when it has caught up with the player. */
-export function roundUnderWay(s: SeasonRecord, other: SeasonRecord): { index: number; done: number; races: number } | null {
-  const st = seasonState(other);
-  if (st.current === null || st.current >= s.events.length) return null;
-  const races = st.events[st.current].stages.flatMap((x) => x.races);
-  return { index: st.current, done: races.filter((r) => r.result).length, races: races.length };
-}
-
-/** Every race of the other regions that can be run now. They don't depend on each other. */
-export function worldRaces(s: SeasonRecord): RaceSpec[] {
-  return (s.others ?? []).flatMap((other) => {
-    const round = roundUnderWay(s, other);
-    if (!round) return [];
-    const stage = seasonState(other).events[round.index].stages.find((x) => !x.done)!;
-    return stage.races.filter((r) => !r.result).map((r) => specFor(other, r.id, './'));
-  });
-}
-
-/** Put the outcome of one of worldRaces() into its season. True if that finished a round. */
-export function applyWorldOutcome(s: SeasonRecord, outcome: RaceOutcome): boolean {
-  for (const other of s.others ?? []) {
-    const found = findRace(other, outcome.specId);
-    if (!found) continue;
-    if (!applyOutcome(other, outcome)) return false;
-    const { classification } = seasonState(other).events[found.event];
-    if (!classification) return false;
-    const { id, seeding, scorers, gridSlots } = other.events[found.event];
-    other.events[found.event] = { id, seeding, scorers, gridSlots, results: {}, final: classification };
-    return true;
+/** Who goes through, region by region, or null until every region has finished. */
+export function qualifiers(s: SeasonRecord): { region: string; drivers: string[] }[] | null {
+  if (s.region === undefined || !s.others) return null;
+  const out: { region: string; drivers: string[] }[] = [];
+  for (const r of [s, ...s.others]) {
+    const st = seasonState(r);
+    if (st.current !== null) return null;
+    out.push({ region: r.region!, drivers: st.drivers.slice(0, placesPerRegion(s)).map((d) => d.id) });
   }
-  return false;
+  return out;
+}
+
+/** Start the World Championship. Everyone who qualified races in every round. */
+export function startWorld(s: SeasonRecord): SeasonRecord {
+  if (s.world) return s.world;
+  const through = qualifiers(s);
+  if (!through) throw new Error('the regions have not finished yet');
+  const ids = new Set(through.flatMap((q) => q.drivers));
+  const regions = [s, ...s.others!];
+  const seed = seedFrom(s.seed, 'world');
+  const rng = createRng(seedFrom(seed, 'tracks'));
+  const tracks = through.map((q) => shuffled(regionById(q.region).tracks, rng)[0]);
+  const format = {
+    ...s.format,
+    entry: { ...s.format.entry, min: ids.size, max: ids.size, automatic: ids.size },
+    season: { ...s.format.season, events: tracks.length },
+  };
+  const world = createSeason({
+    seed,
+    teamId: s.teamId,
+    calendar: drawCalendar(seed, format, tracks),
+    drivers: regions.flatMap((r) => r.drivers).filter((d) => ids.has(d.id)),
+    teams: regions.flatMap((r) => r.teams),
+    format,
+    points: s.points,
+  });
+  world.level = 'world';
+  // The player's calls start from what they last used in the regional season.
+  const last: Record<string, RaceCalls> = {};
+  for (const calls of Object.values(s.calls)) Object.assign(last, calls);
+  const mine = playerDrivers(world).filter((id) => last[id]);
+  if (mine.length) world.calls.regional = structuredClone(Object.fromEntries(mine.map((id) => [id, last[id]])));
+  s.world = world;
+  return world;
 }

@@ -2,7 +2,7 @@
  * npm run series-check -- [season seed] [--quick]
  * Checks the event format:
  *   1. field sizes from 16 to 80 with made-up results (retirements, ties), no sim
- *   2. the regions, and made-up seasons: entries, standings, calendar, saving and loading after every race
+ *   2. the regions, and made-up seasons with their World Championships: entries, standings, calendar, saving and loading after every race
  *   3. a full regional season through the real race sim (--quick stops after the first event)
  * Exits with an error if anything is wrong.
  */
@@ -19,7 +19,8 @@ import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { REGIONS } from '../src/series/regions';
-import { applyWorldOutcome, joinWorld, worldRaces } from '../src/series/world';
+import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
+import { placesPerRegion, qualifiers, startWorld } from '../src/series/world';
 import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
 import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { shuffled } from '../src/series/seeds';
@@ -240,17 +241,17 @@ const madeUp = [
 function runOthers(s: SeasonRecord, rng: () => number) {
   const others = s.others ?? [];
   for (;;) {
-    const open = worldRaces(s);
+    const open = otherRaces(s);
     if (!open.length) break;
     check(new Set(open.map((r) => r.id)).size === open.length, `${s.id}: the same race twice in the other regions`);
     // Any order, as the workers finish when they finish.
     for (const spec of shuffled(open, rng)) {
       const before = others.map((o) => seasonState(o).events.filter((e) => e.classification).length);
       const outcome = fakeOutcome(spec.id, spec.entries.length, rng);
-      const roundDone = applyWorldOutcome(s, outcome);
+      const roundDone = applyOtherOutcome(s, outcome);
       const after = others.map((o) => seasonState(o).events.filter((e) => e.classification).length);
       check(after.reduce((a, b) => a + b, 0) - before.reduce((a, b) => a + b, 0) === (roundDone ? 1 : 0), `${spec.id}: a round finished without saying so`);
-      check(!applyWorldOutcome(s, outcome), `${spec.id}: the same outcome was taken twice`);
+      check(!applyOtherOutcome(s, outcome), `${spec.id}: the same outcome was taken twice`);
     }
   }
   for (const o of others) {
@@ -262,12 +263,32 @@ function runOthers(s: SeasonRecord, rng: () => number) {
   }
 }
 
+/** The best of each region go through, to one round per region, from zero points. */
+function checkWorldStart(s: SeasonRecord): SeasonRecord {
+  const all = [s, ...s.others!];
+  const unfinished = JSON.parse(JSON.stringify(s)) as SeasonRecord;
+  unfinished.others![1].events.pop();
+  unfinished.others![1].events.push({ ...s.others![1].events[5], final: undefined });
+  check(qualifiers(unfinished) === null, `${s.id}: the World Championship can start before every region has finished`);
+  const world = startWorld(s);
+  const want = all.flatMap((r) => seasonState(r).drivers.slice(0, 24).map((d) => d.id));
+  check(startWorld(s) === world && s.world === world, `${s.id}: the World Championship was started twice`);
+  check(placesPerRegion(s) === 24 && sameSet(world.drivers.map((d) => d.id), want), `${world.id}: not the top 24 of each region`);
+  check(world.calendar.length === 3 && all.every((r) => world.calendar.filter((c) => REGIONS.find((x) => x.id === r.region)!.tracks.includes(c.trackId)).length === 1), `${world.id}: not one round per region`);
+  check(seasonState(world).drivers.every((d) => d.points === 0) && world.events[0].scorers === 0 && world.events[0].seeding.length === 72, `${world.id}: doesn't start from zero with 72 cars`);
+  check(sameSet(playerDrivers(world), playerDrivers(s).filter((id) => want.includes(id))), `${world.id}: wrong drivers for the player`);
+  check(championshipName(world) === 'World Championship', `${world.id}: wrong name`);
+  return world;
+}
+
 let biggestSave = 0;
 let added = 0;
+/** The World Championships join the list when their regional season ends. */
+const parents = new Map<string, SeasonRecord>();
 for (let s of madeUp) {
   const n = s.drivers.length;
   const rng = createRng(s.seed);
-  check(joinWorld(s) === !!s.region && !joinWorld(s), `${s.id}: the other regions weren't added once`);
+  check(joinOthers(s) === !!s.region && !joinOthers(s), `${s.id}: the other regions weren't added once`);
   if (s.others) check(sameSet([s, ...s.others].map((x) => x.region!), REGIONS.map((r) => r.id)), `${s.id}: wrong other regions`);
   const store = new MemoryStore();
   const entries = new Set<string>();
@@ -296,7 +317,7 @@ for (let s of madeUp) {
       }
       const now = s.events[st.current].seeding;
       check(now.length === entry.length && new Set(now).size === now.length && auto.every((id) => now.includes(id)), `${race.id}: adding a player's car broke the entry list`);
-      check(now.filter((id) => playerDrivers(s).includes(id)).length >= Math.min(FORMAT.entry.playerMinimum, n), `${race.id}: the player has too few cars`);
+      check(now.filter((id) => playerDrivers(s).includes(id)).length >= Math.min(FORMAT.entry.playerMinimum, playerDrivers(s).length), `${race.id}: the player has too few cars`);
       if (now !== entry) continue; // grids changed: read the race again
       entries.add(entry.join());
     }
@@ -323,6 +344,13 @@ for (let s of madeUp) {
   check(st.events.length === s.calendar.length, `${s.id}: the season stopped early`);
   check(entries.size === s.calendar.length, `${s.id}: two events with the same entry list`);
   biggestSave = Math.max(biggestSave, store.getItem('rx.save.2')!.length);
+  if (s.region) {
+    const world = checkWorldStart(s);
+    parents.set(world.id, s);
+    madeUp.push(world);
+  }
+  const parent = parents.get(s.id);
+  if (parent) biggestSave = Math.max(biggestSave, JSON.stringify({ ...parent, world: s }).length);
   check(listSlots(store).filter((x) => x.status === 'ok').length === 1, 'saving one slot touched another');
   store.setItem('rx.save.3', '{oops');
   store.setItem('rx.save.4', JSON.stringify({ version: SAVE_VERSION + 1, season: {} }));
@@ -332,7 +360,7 @@ for (let s of madeUp) {
   check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
 }
 check(added > 0, 'no season needed the player to add a car, so that was not tested');
-console.log(`Seasons: ${madeUp.length} made-up seasons checked, ${REGIONS.length} of them regional, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
+console.log(`Seasons: ${madeUp.length} made-up seasons checked, ${REGIONS.length} of them regional and ${parents.size} World Championships, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
 
 // --- 3. The real sim ---------------------------------------------------------------------------
 
