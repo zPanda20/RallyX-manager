@@ -71,7 +71,8 @@
     { "id": "mercedes-motorsport", "name": "Mercedes Motorsport", "short": "MER", "car": "mercedes-190e", "colours": ["#008080", "#9CA4AB"] },
     { "id": "al-saqr-racing", "name": "Al Saqr Racing", "short": "SAQ", "car": "toyota-celica", "colours": ["#C6AE82", "#14233C"] },
     { "id": "red-lantern-racing", "name": "Red Lantern Racing", "short": "RLR", "car": "byd-flyer", "colours": ["#E3242B", "#E9F514"] },
-    { "id": "mayura-racing", "name": "Mayura Racing", "short": "MAY", "car": "volvo-480", "colours": ["#0F5E78", "#E8B73C"] }
+    { "id": "mayura-racing", "name": "Mayura Racing", "short": "MAY", "car": "volvo-480", "colours": ["#0F5E78", "#E8B73C"] },
+    { "id": "palanca-negra", "name": "Palanca Negra Racing", "short": "PNR", "car": "polestar", "colours": ["#59626B", "#D81E26"] }
   ],
   "drivers": [
     { "id": "veyra-driver-1", "team": "veyra-motorsport", "name": "Thiago Vasconcelos", "nationality": "Brazil", "code": "VAS", "number": 11,
@@ -641,6 +642,14 @@
     { "id": "mayura-racing-driver-3", "team": "mayura-racing", "name": "Kabir Ahluwalia", "nationality": "India", "code": "AHL", "number": "0377",
       "ratings": { "pace": 86, "racecraft": 79, "aggression": 87, "consistency": 72, "starts": 90, "gravel": 84, "tarmac": 84, "jumps": 88 } },
     { "id": "mayura-racing-driver-4", "team": "mayura-racing", "name": "Meenakshi Iyer", "nationality": "India", "code": "IYE", "number": "0477",
-      "ratings": { "pace": 83, "racecraft": 87, "aggression": 67, "consistency": 90, "starts": 78, "gravel": 89, "tarmac": 81, "jumps": 79 } }
+      "ratings": { "pace": 83, "racecraft": 87, "aggression": 67, "consistency": 90, "starts": 78, "gravel": 89, "tarmac": 81, "jumps": 79 } },
+    { "id": "palanca-negra-driver-1", "team": "palanca-negra", "name": "Edson Kalunga", "nationality": "Angola", "code": "KLG", "number": "0244",
+      "ratings": { "pace": 88, "racecraft": 82, "aggression": 74, "consistency": 80, "starts": 86, "gravel": 92, "tarmac": 77, "jumps": 84 } },
+    { "id": "palanca-negra-driver-2", "team": "palanca-negra", "name": "Nzinga Carvalho", "nationality": "Angola", "code": "CVL", "number": "0344",
+      "ratings": { "pace": 86, "racecraft": 88, "aggression": 65, "consistency": 86, "starts": 82, "gravel": 87, "tarmac": 83, "jumps": 80 } },
+    { "id": "palanca-negra-driver-3", "team": "palanca-negra", "name": "Domingas Tchipenda", "nationality": "Angola", "code": "TCH", "number": "0444",
+      "ratings": { "pace": 83, "racecraft": 80, "aggression": 86, "consistency": 74, "starts": 90, "gravel": 89, "tarmac": 78, "jumps": 90 } },
+    { "id": "palanca-negra-driver-4", "team": "palanca-negra", "name": "Telma Macuácua", "nationality": "Mozambique", "code": "MCU", "number": "0544",
+      "ratings": { "pace": 85, "racecraft": 85, "aggression": 71, "consistency": 84, "starts": 79, "gravel": 84, "tarmac": 86, "jumps": 82 } }
   ]
 }

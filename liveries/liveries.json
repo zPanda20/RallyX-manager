@@ -3557,6 +3557,54 @@
         "plate": "#0E6B4E",
         "color": "#FFFFFF"
       }
+    },
+    {
+      "id": "palanca-negra-1",
+      "image": "palanca-negra-1.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-1",
+      "paint": "#59626B",
+      "paint2": "#2C3137",
+      "number": {
+        "plate": "#D81E26",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "palanca-negra-2",
+      "image": "palanca-negra-2.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-2",
+      "paint": "#15171A",
+      "paint2": "#59626B",
+      "number": {
+        "plate": "#D9DDE0",
+        "color": "#15171A"
+      }
+    },
+    {
+      "id": "palanca-negra-3",
+      "image": "palanca-negra-3.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-3",
+      "paint": "#C8141E",
+      "paint2": "#15171A",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "palanca-negra-4",
+      "image": "palanca-negra-4.png",
+      "team": "palanca-negra",
+      "driver": "palanca-negra-driver-4",
+      "paint": "#AEB6BC",
+      "paint2": "#D9DDE0",
+      "number": {
+        "plate": "#15171A",
+        "color": "#FFFFFF"
+      }
     }
   ]
 }
