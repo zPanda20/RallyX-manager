@@ -14,8 +14,7 @@
     "race": "tsx scripts/race.ts",
     "drama": "tsx scripts/drama.ts",
     "sound": "tsx scripts/sound.ts",
-    "series-check": "tsx scripts/series-check.ts",
-    "livery-check": "tsx scripts/livery-check.ts"
+    "series-check": "tsx scripts/series-check.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
