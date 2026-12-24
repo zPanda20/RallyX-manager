@@ -228,14 +228,14 @@ export function readWaters(pools: PoolTag[], rivers: RiverTag[]): Waters {
     terrain: (x, z, land, roadDist) => {
       let h = land;
       // Beside a road the road's own dip takes over.
-      const free = smooth(0.5, 7, roadDist);
+      const beside = (bank: number) => smooth(0.5, bank, roadDist);
       for (const p of pools) {
         const d = poolDist(p, x, z);
-        if (d < 12) h += (Math.min(h, p.level - 1.4) - h) * (1 - smooth(-1, 12, d)) * free;
+        if (d < 12) h += (Math.min(h, p.level - 1.4) - h) * (1 - smooth(-1, 12, d)) * beside(p.bank ?? 7);
       }
       for (const r of rivers) {
         const { d, level } = river(r, x, z);
-        if (d < 9) h += (Math.min(h, level - 0.9) - h) * (1 - smooth(-1.5, 9, d)) * free;
+        if (d < 9) h += (Math.min(h, level - 0.9) - h) * (1 - smooth(-1.5, 9, d)) * beside(7);
       }
       return h;
     },

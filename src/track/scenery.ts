@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" | "mexico" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" | "mexico" | "brazil" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -43,6 +43,8 @@
  *                                                                     a small lake, with ice floating in it if it has `bergs` (iceland.ts)
  *   { "type": "river", "points": [[x, z], ...], "levels": [6, .., 0.2], "width": 11 }
  *                                                                     running water; over a road it is a ford (iceland.ts)
+ *   { "type": "falls", "edge": [[x, z], ...], "top": 21.5, "lip": { "x0": .., "x1": .., "z": .., "under": 12 }, "pool": -1.3 }
+ *                                                                     a plateau north of the edge, and a waterfall off a rock ledge a road can run under (brazil.ts)
  *   { "type": "steam", "vents": [[x, z, height], ...], "geysers": [[x, z, height], ...] }
  *                                                                     rising steam, and geysers that go up every 13 s (iceland.ts)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
@@ -480,6 +482,30 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.3,
     rock: ['#a9512f', '#b9623a', '#9a4529', '#c4744a', '#a64d2e', '#d08a5c'],
   },
+  // Brazil at night: red-orange earth, dense jungle in deep greens, dark wet
+  // rock at the falls, and a warm city glow under a violet sky (track 18).
+  brazil: {
+    sky: '#120f1f',
+    bounce: '#7d6a52',
+    dirt: '#b8602f',
+    dirtLine: '#9f4f25',
+    verge: '#a8774c',
+    runoff: '#6f7a3e',
+    grassA: '#4f7a34',
+    grassB: '#456f30',
+    heather: '#3d662c',
+    heatherDark: '#335a28',
+    paddock: '#95908a',
+    trees: ['#2f6b2c', '#3c7d33', '#28592a', '#4f8f3a', '#23502a'],
+    roundTrees: 1,
+    treeDensity: 3.6,
+    scrub: ['#3f7a2f', '#4f8a35', '#326528', '#6a9a3e'],
+    farHills: ['#15151f', '#1a1926', '#12121b'],
+    hills: 0.35,
+    farHillHeight: 0.55,
+    rock: ['#5d4a40', '#6d574a', '#53423a', '#7a6353'],
+    night: { flood: '#fff4e4', ambient: '#20243a', horizon: '#2f2a45', zenith: '#060714' },
+  },
 };
 
 export interface Rect {
@@ -534,7 +560,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -545,7 +571,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall), geysers, buttes and US flags (`length` m tall): where they stand. School buses: the deck's height at each end. Fort walls (`length` m tall): their course. */
+  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall), geysers, buttes and US flags (`length` m tall): where they stand. School buses: the deck's height at each end. Carnival floats, painted houses and jungle trees (`length` m tall): where they stand. Fort walls (`length` m tall), painted steps (`length` m wide) and stone bridges (`length` m between the walls): their course. */
   points?: [number, number][];
   /** Yas stands: the colours of the light under the roof, from one end to the other. */
   colours?: string[];
@@ -680,6 +706,8 @@ export interface PoolTag {
   shore?: string;
   /** Lumps of ice floating in it. */
   bergs?: number;
+  /** How far from a road's edge the lake bed is at its full depth (m, default 7). Small under a bridge, so the water comes up to its walls. */
+  bank?: number;
 }
 
 /** A river with its own height at every point (iceland.ts). */
@@ -687,6 +715,18 @@ export interface RiverTag {
   points: [number, number][];
   levels: number[];
   width: number;
+}
+
+/** A plateau that ends in a cliff, and a waterfall off a ledge of rock (brazil.ts). */
+export interface FallsTag {
+  /** The foot of the cliff, from west to east; the plateau is north of it. */
+  edge: [number, number][];
+  /** Height of the plateau. */
+  top: number;
+  /** The ledge the water falls from, between x0 and x1, reaching out to z; `under` is the height of its underside. */
+  lip: { x0: number; x1: number; z: number; under: number };
+  /** Height of the water it falls into. */
+  pool: number;
 }
 
 /** Steam vents and geysers: x, z and how high they reach (iceland.ts). */
@@ -765,6 +805,7 @@ export interface Scenery {
   glacier: GlacierTag | null;
   pools: PoolTag[];
   rivers: RiverTag[];
+  falls: FallsTag | null;
   steam: SteamTag[];
   skyline: SkylineTag | null;
   paint: PaintTag | null;
@@ -812,6 +853,7 @@ export function readScenery(def: TrackDef): Scenery {
     glacier: all<GlacierTag>('glacier')[0] ?? null,
     pools: all<PoolTag>('pool'),
     rivers: all<RiverTag>('river'),
+    falls: all<FallsTag>('falls')[0] ?? null,
     steam: all<SteamTag>('steam'),
     skyline: all<SkylineTag>('skyline')[0] ?? null,
     paint: all<PaintTag>('paint')[0] ?? null,

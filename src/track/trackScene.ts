@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { buildBackdrop } from './backdrop';
+import { buildFalls, readFalls } from './brazil';
 import { buildBridge } from './bridge';
 import { buildSkyline } from './city';
 import { buildCoast, readCoast } from './coast';
@@ -122,6 +123,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   const coast = scenery.coast && readCoast(scenery.coast);
   const creek = scenery.creek && readCreek(scenery.creek);
   const glacier = scenery.glacier && readGlacier(scenery.glacier);
+  const falls = scenery.falls && readFalls(scenery.falls);
   const waters = scenery.pools.length || scenery.rivers.length ? readWaters(scenery.pools, scenery.rivers) : null;
   const gapAt = (x: number, z: number) => {
     const gap = track.def.gap?.main;
@@ -141,9 +143,9 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const plain = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad * level;
     const land = shelves.reduce((h, shelf) => shelf(x, z, h), plain);
     if (creek) return creek.terrain(x, z, land, rd);
-    if (glacier || waters) {
-      const iced = glacier ? glacier.terrain(x, z, land, rd) : land;
-      return waters ? waters.terrain(x, z, iced, rd) : iced;
+    if (glacier || falls || waters) {
+      const raised = glacier ? glacier.terrain(x, z, land, rd) : falls ? falls.terrain(x, z, land, rd) : land;
+      return waters ? waters.terrain(x, z, raised, rd) : raised;
     }
     return coast ? coast.terrain(x, z, land) : land;
   };
@@ -904,6 +906,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     if (cut && road) buildIceCut(group, cut, road, groundAt);
   }
   if (waters) buildWaters(group, scenery.pools, scenery.rivers);
+  if (scenery.falls) buildFalls(group, scenery.falls, kit);
   for (const s of scenery.steam) buildSteam(group, s.vents ?? [], s.geysers ?? [], groundAt);
   if (scenery.skyline) buildSkyline(group, scenery.skyline, track.heightAt(...centre));
   // --- Paint on the ground, palms, and everything that shines at night ---------------------
