@@ -456,7 +456,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     fb.box(R[0], yR - 0.3, R[1], yaw, 0.5, 6.6, 0.5, '#2c2f33');
     const top = Math.max(yL, yR) + 5.6;
     const C = main.pointAt(main.length - 1.5, 0);
-    fb.box(C[0], top, C[1], yaw + Math.PI / 2, hw * 2 + 0.6, 0.9, 0.6, '#1d2024', '#2a2e33');
+    fb.box(C[0], top, C[1], yaw, hw * 2 + 0.6, 0.9, 0.6, '#1d2024', '#2a2e33');
     for (let i = -2; i <= 2; i++) {
       const q = main.pointAt(main.length - 1.85, i * 1.1);
       fb.box(q[0], top + 0.15, q[1], yaw, 0.6, 0.6, 0.12, '#c8262c');
