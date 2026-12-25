@@ -14,6 +14,7 @@
     "race": "tsx scripts/race.ts",
     "drama": "tsx scripts/drama.ts",
     "sound": "tsx scripts/sound.ts",
+    "music": "tsx scripts/music.ts",
     "series-check": "tsx scripts/series-check.ts"
   },
   "dependencies": {

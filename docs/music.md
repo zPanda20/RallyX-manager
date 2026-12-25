@@ -1,0 +1,34 @@
+# Soundtracks
+
+Each track can have its own song. It plays behind the race sound and follows the race: calmer on the first lap, a build-up into the last one, and the drop as the leader starts the last lap. The songs are Luke's.
+
+| File | What it does |
+|---|---|
+| `assets/music/*.ogg` | The songs. |
+| `assets/music/songs.json` | Which track has which song, and which bars are for what. |
+| `src/audio/music/songs.ts` | The types for that file. |
+| `src/audio/music/conductor.ts` | Decides which bar comes next. Plain code with no browser parts. |
+| `src/audio/music/musicPlayer.ts` | Plays the bars in the browser. |
+
+## How it follows the race
+
+The song always plays at its own tempo, at any playback speed. Only the choice of bars changes, always on a bar line, so a new part starts within half a bar of the leader crossing the line (about a second).
+
+- **Grid:** the end of `grid` lands exactly on lights out.
+- **Laps before the last:** `levels`, calm to intense. A short race skips some, a long one stays on some for two laps. Each starts at `from` and then goes round in `loop`. The music also gets a little louder every lap.
+- **Build-up:** the race is simulated in advance, so the song knows when the last lap starts. `build` begins early enough to end there. At 2× and 4× there is less time, so it comes in later (`enterAt`).
+- **Last lap:** `last`, until the winner is home, then `end` once.
+- **Replays:** the music plays on. The top moments after the race have level `reel` (counted from 0). It stops with the results, and pausing holds its place.
+
+Viewers have a music slider in the sound panel (see [sound.md](sound.md)). N switches the music off and on.
+
+## Adding a song
+
+1. Turn it into Ogg Opus. MP3 and M4A files can add a short silence at the start, which would put every cut off the beat:
+   `ffmpeg -i song.m4a -vn -map_metadata -1 -c:a libopus -b:a 144k assets/music/<name>.ogg`
+2. Find the tempo and the first downbeat. `firstBeat` is where bar 0 starts in the file, in seconds, a few milliseconds before the hit. Bar n starts at `firstBeat + n × 240 / bpm`.
+3. Add the track to `songs.json`. All parts are in whole bars.
+4. `npm run music -- <track id> --laps 4` checks the entry, simulates a race and prints what plays when. Try 4, 5 and 6 laps, and `--speed 2` and `4`.
+5. Set `gainDb` so that it is as loud as the others. Redline in Luanda is 0, and its last lap measures about −11.4 LUFS.
+
+What makes a song easy to fit: one steady tempo all the way through, 4/4, and parts of 8 or 16 bars that sound right when they repeat.

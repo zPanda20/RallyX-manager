@@ -40,8 +40,18 @@
       <button id="replay" title="Replay the last incident (R)">Replay</button>
       <button id="skip">Skip to result</button>
       <span class="sep"></span>
-      <button id="mute" title="Sound on/off (M)">🔊</button>
-      <input id="volume" type="range" min="0" max="1" step="0.05" title="Volume" aria-label="Volume" />
+      <div id="sound">
+        <button id="sound-button" title="Sound" aria-expanded="false" aria-controls="sound-panel">🔊</button>
+        <div id="sound-panel" hidden>
+          <label>Engines <input type="range" min="0" max="1" step="0.05" data-volume="engines" /><output></output></label>
+          <label title="Tyres, crashes, crowd and rain">Effects <input type="range" min="0" max="1" step="0.05" data-volume="effects" /><output></output></label>
+          <label title="Music on/off (N)">Music <input type="range" min="0" max="1" step="0.05" data-volume="music" /><output></output></label>
+          <div>
+            <button id="mute" title="Sound on/off (M)">Mute all</button>
+            <button id="sound-reset" title="Engines and effects at 100%, music at 50%">Reset</button>
+          </div>
+        </div>
+      </div>
       <span class="sep"></span>
       <select id="cam" title="Camera">
         <option value="tv">TV director</option>

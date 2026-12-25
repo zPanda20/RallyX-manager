@@ -29,10 +29,27 @@ export const MIX = {
 /** The page updates 60 times a second. Without news for this long (s), fade out rather than drone on. */
 const STALE = 0.35;
 
+/** Two channels of one group of sounds. */
+class Bus {
+  left = new Float32Array(128);
+  right = new Float32Array(128);
+
+  clear(n: number) {
+    if (this.left.length < n) {
+      this.left = new Float32Array(n);
+      this.right = new Float32Array(n);
+    }
+    this.left.fill(0, 0, n);
+    this.right.fill(0, 0, n);
+  }
+}
+
 class CarVoice {
   readonly engine: EngineVoice;
   readonly tyres: TyreVoice;
-  readonly air: Svf;
+  /** Distance muffles both, each on its own way to the listener. */
+  readonly engineAir: Svf;
+  readonly tyreAir: Svf;
   gain = 0;
   pan = 0;
   cutoff = 16000;
@@ -43,7 +60,8 @@ class CarVoice {
     // Cars of a team share an engine, but no two are quite in tune.
     this.engine = new EngineVoice(sr, engine, i, 1 + (((i * 5) % 11) - 5) * 0.0065);
     this.tyres = new TyreVoice(sr, i);
-    this.air = new Svf(sr, 16000, 0.6);
+    this.engineAir = new Svf(sr, 16000, 0.6);
+    this.tyreAir = new Svf(sr, 16000, 0.6);
   }
 }
 
@@ -54,6 +72,12 @@ interface Shot {
   left: number;
   right: number;
   air: Svf;
+}
+
+interface EchoLine {
+  line: Float32Array;
+  at: number;
+  low: number;
 }
 
 export class RaceMixer {
@@ -75,8 +99,17 @@ export class RaceMixer {
   /** How far the engines are pushed down right now, 0..1, and where that is heading. */
   private ducked = 0;
   private duckTo = 0;
-  private mono: Float32Array = new Float32Array(128);
-  private readonly echoes: { line: Float32Array; at: number; low: number }[];
+  private engineMono: Float32Array = new Float32Array(128);
+  private tyreMono: Float32Array = new Float32Array(128);
+  private readonly engines = new Bus();
+  private readonly effects = new Bus();
+  /** The player's sliders (gains), and where they are heading. */
+  private engineVolume = 1;
+  private effectsVolume = 1;
+  private engineVolumeTo = 1;
+  private effectsVolumeTo = 1;
+  private readonly engineEcho: EchoLine[];
+  private readonly effectsEcho: EchoLine[];
   private readonly engineTo = {} as EngineTarget;
   private readonly tyreTo = {} as TyreTarget;
 
@@ -84,7 +117,9 @@ export class RaceMixer {
     this.impacts = new ImpactBank(sr);
     this.crowd = new Crowd(sr);
     this.rain = new Rain(sr);
-    this.echoes = [0.0531, 0.0677, 0.0793, 0.0971].map((s) => ({ line: new Float32Array(Math.floor(s * sr)), at: 0, low: 0 }));
+    const echo = () => [0.0531, 0.0677, 0.0793, 0.0971].map((s) => ({ line: new Float32Array(Math.floor(s * sr)), at: 0, low: 0 }));
+    this.engineEcho = echo();
+    this.effectsEcho = echo();
   }
 
   message(m: MixerMessage) {
@@ -125,59 +160,77 @@ export class RaceMixer {
         right: Math.sin(((pan + 1) * Math.PI) / 4) * gain,
         air: new Svf(this.sr, m.cutoff, 0.6),
       });
+    } else if (m.type === 'volume') {
+      this.engineVolumeTo = m.engines;
+      this.effectsVolumeTo = m.effects;
     } else if (m.type === 'cheer') this.crowd.cheer(m.amount);
     else this.since = Infinity;
   }
 
   /** Fill `n` samples of both channels. */
   process(left: Float32Array, right: Float32Array, n: number) {
-    left.fill(0, 0, n);
-    right.fill(0, 0, n);
     const dt = n / this.sr;
+    const slide = 1 - Math.exp(-dt / 0.03);
+    const engines0 = this.engineVolume;
+    const effects0 = this.effectsVolume;
+    this.engineVolume += (this.engineVolumeTo - this.engineVolume) * slide;
+    this.effectsVolume += (this.effectsVolumeTo - this.effectsVolume) * slide;
     this.since += dt;
     const live = this.since < STALE;
     // Nothing on and nothing fading: silence costs nothing.
     if (!live && this.open < 0.0005) {
       this.open = 0;
       this.shots.length = 0;
+      left.fill(0, 0, n);
+      right.fill(0, 0, n);
       return;
     }
-    if (this.mono.length < n) this.mono = new Float32Array(n);
+    if (this.engineMono.length < n) {
+      this.engineMono = new Float32Array(n);
+      this.tyreMono = new Float32Array(n);
+    }
+    const { engines, effects } = this;
+    engines.clear(n);
+    effects.clear(n);
     let rolling = 0;
     for (const car of this.cars) rolling += car.gain ** 2;
     this.tyreShare = Math.sqrt(MIX.tyreCars / Math.max(MIX.tyreCars, rolling));
     this.duckTo *= Math.exp(-dt / 0.22);
     this.ducked += (this.duckTo - this.ducked) * (1 - Math.exp(-dt / 0.012));
-    this.cars.forEach((car, i) => this.car(car, i * CAR_STRIDE, left, right, n));
-    this.playShots(left, right, n);
-    this.crowd.render(left, right, n, this.crowdNear, this.crowdPan);
-    this.echo(left, right, n);
+    this.cars.forEach((car, i) => this.car(car, i * CAR_STRIDE, n));
+    this.playShots(effects.left, effects.right, n);
+    this.crowd.render(effects.left, effects.right, n, this.crowdNear, this.crowdPan);
+    this.echo(this.engineEcho, engines, n);
+    this.echo(this.effectsEcho, effects, n);
 
     // After the echo: rain is everywhere already.
-    this.rain.render(left, right, n, this.raining * MIX.rain, this.pace);
+    this.rain.render(effects.left, effects.right, n, this.raining * MIX.rain, this.pace);
 
     const open0 = this.open;
     this.open += ((live ? 1 : 0) - this.open) * (1 - Math.exp(-dt / 0.05));
     // Turn loud passages down gently, then round off whatever still sticks out.
+    // Measured before the player's sliders: turning the engines down must not turn the effects up.
     let peak = 0;
-    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(engines.left[i] + effects.left[i]), Math.abs(engines.right[i] + effects.right[i]));
     const want = peak > 0.62 ? 0.62 / peak : 1;
     const squeeze0 = this.squeeze;
     this.squeeze += (want - this.squeeze) * (1 - Math.exp(-dt / (want < this.squeeze ? 0.006 : 0.35)));
     for (let i = 0; i < n; i++) {
       const u = i / n;
       const g = (squeeze0 + (this.squeeze - squeeze0) * u) * (open0 + (this.open - open0) * u);
-      left[i] = soft(left[i] * g * 1.15);
-      right[i] = soft(right[i] * g * 1.15);
+      const a = engines0 + (this.engineVolume - engines0) * u;
+      const b = effects0 + (this.effectsVolume - effects0) * u;
+      left[i] = soft((engines.left[i] * a + effects.left[i] * b) * g * 1.15);
+      right[i] = soft((engines.right[i] * a + effects.right[i] * b) * g * 1.15);
     }
   }
 
-  private car(car: CarVoice, o: number, left: Float32Array, right: Float32Array, n: number) {
-    const { frame: f, mono } = this;
+  private car(car: CarVoice, o: number, n: number) {
+    const { frame: f, engineMono, tyreMono, engines, effects } = this;
     const ease = 1 - Math.exp(-n / this.sr / 0.02);
     const gain0 = car.gain;
     const pan0 = car.pan;
-    car.gain += (f[o + C.gain] * (1 - MIX.duck * this.ducked) - car.gain) * ease;
+    car.gain += (f[o + C.gain] * (1 - MIX.duck * this.ducked * this.effectsVolume) - car.gain) * ease;
     if (car.gain < MIX.silent && gain0 < MIX.silent) {
       car.pan = f[o + C.pan];
       car.pitch = f[o + C.pitch];
@@ -203,13 +256,14 @@ export class RaceMixer {
     t.scrape = f[o + C.scrape];
     t.puncture = f[o + C.puncture];
 
-    mono.fill(0, 0, n);
-    car.tyres.render(mono, n, t, car.pitch);
+    engineMono.fill(0, 0, n);
+    tyreMono.fill(0, 0, n);
+    car.tyres.render(tyreMono, n, t, car.pitch);
+    car.engine.render(engineMono, n, e, car.pitch);
     const mix = (MIX.tyres / MIX.engine) * this.tyreShare;
-    for (let i = 0; i < n; i++) mono[i] *= mix;
-    car.engine.render(mono, n, e, car.pitch);
 
-    car.air.set(car.cutoff, 0.6);
+    car.engineAir.set(car.cutoff, 0.6);
+    car.tyreAir.set(car.cutoff, 0.6);
     const g0 = gain0 * MIX.engine;
     const g1 = car.gain * MIX.engine;
     // Equal-power panning, eased across the block.
@@ -219,10 +273,14 @@ export class RaceMixer {
     const r1 = Math.sin(((car.pan + 1) * Math.PI) / 4) * g1;
     for (let i = 0; i < n; i++) {
       const u = i / n;
-      car.air.run(mono[i]);
-      const s = car.air.low;
-      left[i] += s * (l0 + (l1 - l0) * u);
-      right[i] += s * (r0 + (r1 - r0) * u);
+      car.engineAir.run(engineMono[i]);
+      car.tyreAir.run(tyreMono[i] * mix);
+      const l = l0 + (l1 - l0) * u;
+      const r = r0 + (r1 - r0) * u;
+      engines.left[i] += car.engineAir.low * l;
+      engines.right[i] += car.engineAir.low * r;
+      effects.left[i] += car.tyreAir.low * l;
+      effects.right[i] += car.tyreAir.low * r;
     }
   }
 
@@ -244,8 +302,7 @@ export class RaceMixer {
   }
 
   /** Four crossed delays: a short, soft outdoor echo. */
-  private echo(left: Float32Array, right: Float32Array, n: number) {
-    const [a, b, c, d] = this.echoes;
+  private echo([a, b, c, d]: EchoLine[], { left, right }: Bus, n: number) {
     for (let i = 0; i < n; i++) {
       const x = (left[i] + right[i]) * 0.5;
       const va = a.line[a.at];
