@@ -33,8 +33,12 @@ const MAIN = spots([
   [300, -9], [275, -32], [255, -50], [240, -62], [220, -70], [190, -72], [160, -66], [130, -58], [100, -53], [50, -48], [0, -43], [-50, -42], [-75, -46], [-100, -55], [-130, -66],
   [-155, -72], [-178, -69], [-195, -55], [-208, -38], [-222, -24], [-240, -15], [-254, -6], [-261, 6], [-258, 19], [-246, 25], [-228, 20], [-200, 10], [-150, -11], [-100, -12], [-50, -14], [0, -19],
 ]);
-/** The joker: a tight right onto the skid pad, then round its south side. */
-const JOKER = spots([[140, -31], [158, -28], [166, -18], [164, -6], [164, 6], [174, 14], [198, 18], [230, 30], [252, 39], [275, 42], [300, 45]]);
+/**
+ * The joker leaves the straight at an easy angle and runs onto the skid pad,
+ * so cars brake on its own road and not in the pack behind the start. Its slow
+ * corners, a tight right and a tighter left, are well clear of the lap.
+ */
+const JOKER = spots([[135, -30.8], [160, -29], [184, -20], [205, -7], [214, 3], [209, 12], [200, 18], [203, 26], [216, 30], [234, 34], [252, 39], [275, 42], [300, 45]]);
 const START = spots([[-90, -4], [84, -24.5]]);
 /** Gravel from turn 2 all along the back straight. */
 const DIRT: [P, P] = [[280, 37], [-85, -49]];
@@ -62,7 +66,7 @@ const S = Math.floor(startPath.length);
 const sMain = (x: number, z: number) => Math.round(mainPath.project(...at(x, z)).s);
 
 /** The rest of the real circuit: from turn 3 round its own hairpin back to the skid pad, and the long hairpin in the west. */
-const EAST: P[] = [[367, 56], [384, 66], [401, 82], [406, 100], [396, 113], [376, 116], [352, 109], [309, 91], [266, 75], [232, 63], [200, 52], [172, 43], [152, 33], [143, 18], [147, 4], [158, -4]];
+const EAST: P[] = [[367, 56], [384, 66], [401, 82], [406, 100], [396, 113], [376, 116], [352, 109], [309, 91], [266, 75], [232, 63], [200, 52], [172, 43], [152, 33], [143, 18], [147, 4], [157, -5], [172, -13]];
 const WEST: P[] = [[-230, -20], [-262, -11], [-300, -2], [-326, 9], [-337, 25], [-330, 39], [-310, 43], [-278, 36], [-245, 27], [-222, 18]];
 /** The access road up from the valley, round the north side. */
 const ACCESS: P[] = [[-92, -76], [-86, -96], [-76, -130], [-52, -170], [-60, -215], [-110, -260]];
