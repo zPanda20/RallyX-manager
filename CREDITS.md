@@ -18,3 +18,7 @@ This credit must also appear on the in-game Credits screen.
 
 - The layout is traced from OpenStreetMap: © OpenStreetMap contributors, Open Database License (https://www.openstreetmap.org/copyright).
 - Ground heights: IGN, RGE ALTI, Licence Ouverte 2.0, through Mapterhorn (https://mapterhorn.com).
+
+**Colombia (track 24)** — `tracks/track-24.json`
+
+- The circuit is traced from satellite pictures: contains modified Copernicus Sentinel data (https://dataspace.copernicus.eu).
