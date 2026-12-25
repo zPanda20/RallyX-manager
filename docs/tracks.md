@@ -452,6 +452,22 @@ The real Ancol rallycross circuit in Jakarta, Indonesia. Traced from the event m
 - **Lap times:** about 60 s in the race sim.
 - **Race numbers** (200 races, 10 cars): 8.4 overtakes, a lead change in 67% of races, 42% won by under 1.5 s. With 15 cars: 26 overtakes (60 races).
 
+## Track 24: Colombia
+
+The real Autódromo de Tocancipá, on the high plain north of Bogotá, with the coffee, wax palms and painted houses of the coffee country moved in around it. `scripts/make-track-24.ts` builds it.
+
+- **How it was traced:** the asphalt comes from satellite pictures (Copernicus Sentinel-2, 10 m per pixel, so expect a few metres of error). The dirt is ours, cut through the circuit's fields. `tracks/source/track-24-layout.png` is the drawing: Luke picked Tocancipá from three concepts and asked for the best of the other two.
+- **The lap** (anticlockwise, 1369 m, 14 m wide): down the real main straight, the dirt turns 1 and 2 below the coffee hill with the jump after them, back onto the circuit's asphalt, dirt again through the wax palms, then through the painted town onto the straight.
+- **Joker:** carries on around the circuit's own corners after the main straight, all asphalt. It is 280 m long and replaces 232 m of the lap.
+- **Surfaces:** 62% asphalt, 38% dirt.
+- **Elevation:** the lap itself is almost flat (2.9 m), like the real one. The hills are around it.
+- **Scenery:** the `colombia` theme (green pasture, red-brown earth, Andean ridges), and its own pieces in `src/track/colombia.ts`.
+  - **The highway to Bogotá** (`traffic`, `road-sign`) runs behind the stands with moving traffic: chivas, Willys jeeps, yellow taxis, lorries and red city buses. The `roads` of a `traffic` tag name the decorative circuits it drives on. It is closer than the real highway.
+  - **The painted town** (`street-house`) with zócalo panels and balconies on both sides of the road, a white church (`white-church`) and a chapel on the hill.
+  - **The coffee farm** (`coffee`, `finca`) and the wax palm valley (`wax-palms`).
+  - Race control under a giant sombrero vueltiao (`sombrero`), flower displays from Medellín's festival (`silletas`), flower greenhouses (`greenhouses`), Willys jeeps (`jeeps`) and flags (`colombia-flags`).
+- **Race numbers** (200 races, 10 cars): 5.7 overtakes, a lead change in 67% of races, 58% won by under 1.5 s. With 15 cars: 16 overtakes (60 races).
+
 ## Night racing
 
 A theme with a `night` entry is raced under floodlights (`src/track/night.ts`). It is made to cost about the same as daylight:
