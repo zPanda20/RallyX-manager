@@ -11,7 +11,7 @@
  */
 import { Vector3 } from 'three';
 import { MusicPlayer, type MusicMoment } from '../audio/music/musicPlayer';
-import { SoundPlayer } from '../audio/player';
+import { SoundPlayer, type Volumes } from '../audio/player';
 import { RaceSound } from '../audio/raceSound';
 import { AdaptiveResolution } from '../broadcast/adaptive';
 import { CAM_MODES, CameraRig, type CamMode } from '../broadcast/cameraRig';
@@ -224,34 +224,35 @@ if (pending) {
   $('new-race').onclick = startNewRace;
 }
 
-// Sound: a button and a slider. It stays off until the browser allows it, which takes a click on this site.
-const muteButton = $<HTMLButtonElement>('mute');
-const volume = $<HTMLInputElement>('volume');
+// Sound: a button that opens the volumes. It stays off until the browser allows it, which takes a click on this site.
+const soundButton = $<HTMLButtonElement>('sound-button');
+const soundPanel = $('sound-panel');
+const volumeSliders = [...soundPanel.querySelectorAll<HTMLInputElement>('[data-volume]')];
 speaker.onChange = () => {
-  muteButton.textContent = speaker.muted ? '🔇' : '🔊';
-  volume.value = String(speaker.volume);
+  soundButton.textContent = speaker.muted ? '🔇' : '🔊';
+  $('mute').textContent = speaker.muted ? 'Unmute' : 'Mute all';
+  for (const s of volumeSliders) {
+    const v = speaker.volumes[s.dataset.volume as keyof Volumes];
+    s.value = String(v);
+    (s.nextElementSibling as HTMLOutputElement).value = `${Math.round(v * 100)}%`;
+  }
   $('sound-hint').hidden = speaker.muted || !speaker.blocked;
 };
 speaker.onChange();
-muteButton.onclick = () => speaker.toggleMute();
-volume.oninput = () => speaker.setVolume(Number(volume.value));
-// Let go of the slider, so the controls can fade and the keys work.
-volume.onchange = () => volume.blur();
-
-// The soundtrack has its own button and slider, on top of the ones for all sound.
-if (music.song) {
-  const button = $<HTMLButtonElement>('music');
-  const slider = $<HTMLInputElement>('music-volume');
-  $('music-controls').hidden = false;
-  button.title = `Music on/off (N): ${music.song.title}`;
-  music.onChange = () => {
-    button.classList.toggle('off', music.muted);
-    slider.value = String(music.volume);
-  };
-  music.onChange();
-  button.onclick = () => music.toggleMute();
-  slider.oninput = () => music.setVolume(Number(slider.value));
-  slider.onchange = () => slider.blur();
+function openSound(open: boolean) {
+  soundPanel.hidden = !open;
+  soundButton.setAttribute('aria-expanded', String(open));
+}
+soundButton.onclick = () => openSound(soundPanel.hidden !== false);
+window.addEventListener('pointerdown', (e) => {
+  if (!$('sound').contains(e.target as Node)) openSound(false);
+});
+$('mute').onclick = () => speaker.toggleMute();
+$('sound-reset').onclick = () => speaker.reset();
+for (const s of volumeSliders) {
+  s.oninput = () => speaker.setVolume(s.dataset.volume as keyof Volumes, Number(s.value));
+  // Let go of the slider, so the controls can fade and the keys work.
+  s.onchange = () => s.blur();
 }
 
 // The controls fade out while the mouse is still.
@@ -272,9 +273,10 @@ window.addEventListener('keydown', (e) => {
     setPaused(!clock.paused);
   }
   if (e.key === 'm' || e.key === 'M') speaker.toggleMute();
-  if (e.key === 'n' || e.key === 'N') music.toggleMute();
+  if (e.key === 'n' || e.key === 'N') speaker.toggleMusic();
   if (e.key === 'r' || e.key === 'R') replayLast();
-  if (e.key === 'Escape' && replays.active) endReplay();
+  if (e.key === 'Escape' && !soundPanel.hidden) openSound(false);
+  else if (e.key === 'Escape' && replays.active) endReplay();
   const n = '1234567890'.indexOf(e.key);
   if (n >= 0 && n < field.cars.length) {
     pickedCar = n;

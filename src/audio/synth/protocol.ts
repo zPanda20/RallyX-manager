@@ -55,5 +55,7 @@ export type MixerMessage =
   | { type: 'hit'; kind: HitKind; force: number; gain: number; pan: number; cutoff: number; pitch: number }
   /** The crowd reacts, 0..1. */
   | { type: 'cheer'; amount: number }
+  /** The player's sliders, as gains: engines, and every other race sound. */
+  | { type: 'volume'; engines: number; effects: number }
   /** Fade everything out: paused, or a jump in time. */
   | { type: 'quiet' };

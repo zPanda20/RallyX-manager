@@ -64,6 +64,10 @@ The race page calls `sound.setRace()` for a new race and `sound.update()` for ev
 
 It takes `gravel`, `sand` or `dirt`. Angola also turns to sand on the beach.
 
+## Volumes
+
+The sound button in the race controls opens three sliders: engines, effects (tyres, crashes, crowd and rain) and music, with mute (M) and reset. They are saved in localStorage. The standard mix is engines and effects at 100% and music at 50% (`STANDARD` in `player.ts`). The mixer keeps engines and effects apart (`Bus`), so moving one slider doesn't change how loud the other is.
+
 ## Tuning
 
 - `MIX` in `synth/mixer.ts`: how loud engines, tyres and impacts are against each other, the echo, and how far a crash pushes the engines down.

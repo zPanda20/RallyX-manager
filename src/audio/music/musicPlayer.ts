@@ -5,9 +5,8 @@ import { Conductor, raceMoments, type Cue } from './conductor';
 import { barSeconds, songFor, type Song } from './songs';
 
 const FILES = import.meta.glob<string>('../../../assets/music/*.ogg', { query: '?url', import: 'default', eager: true });
-const STORE = 'rallyx-music';
-/** Loudness against the race sound with the music slider at the top. */
-const LEVEL = 0.9;
+/** Loudness against the race sound with the music slider at the top. The standard is halfway. */
+const LEVEL = 0.648;
 /** Bars are chosen this long (s) before they start. */
 const AHEAD = 0.15;
 /** Cuts between parts (s): in just before the beat, out just after it. */
@@ -30,17 +29,12 @@ interface Voice {
 
 export class MusicPlayer {
   readonly song: Song | null;
-  volume = 0.6;
-  muted = false;
-  /** Something the page shows has changed. */
-  onChange: () => void = () => {};
   /** Every part change, for tests. */
   tap: ((part: string, cue: Cue, at: number) => void) | null = null;
 
   private buffer: AudioBuffer | null = null;
-  /** The song with the race's own ups and downs, then the viewer's volume. */
+  /** The song with the race's own ups and downs. The viewer's volume comes after it. */
   private bus: GainNode | null = null;
-  private slider: GainNode | null = null;
   private conductor: Conductor | null = null;
   private voice: Voice | null = null;
   /** The bar that is playing, and when the next one starts (audio clock). */
@@ -53,13 +47,6 @@ export class MusicPlayer {
     private readonly speaker: SoundPlayer,
   ) {
     this.song = songFor(trackId);
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') as { volume?: number; muted?: boolean };
-      if (typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1) this.volume = saved.volume;
-      this.muted = saved.muted === true;
-    } catch {
-      // No storage, or something else in it: the defaults will do.
-    }
     if (this.song) void this.load(this.song).catch((err: unknown) => console.warn('no music:', err));
   }
 
@@ -67,18 +54,6 @@ export class MusicPlayer {
     if (this.song) this.conductor = new Conductor(this.song, raceMoments(tl));
     this.stop(0.3);
     this.bar = null;
-  }
-
-  setVolume(v: number) {
-    this.volume = v;
-    this.muted = v === 0;
-    this.apply();
-  }
-
-  toggleMute() {
-    this.muted = !this.muted;
-    if (!this.muted && this.volume === 0) this.volume = 0.6;
-    this.apply();
   }
 
   /** Call every frame. */
@@ -141,9 +116,7 @@ export class MusicPlayer {
     this.buffer = await out.context.decodeAudioData(await file.arrayBuffer());
     this.bus = out.context.createGain();
     this.bus.gain.value = this.loudness(0);
-    this.slider = out.context.createGain();
-    this.bus.connect(this.slider).connect(out);
-    this.apply();
+    this.bus.connect(out);
   }
 
   private loudness(db: number): number {
@@ -175,16 +148,5 @@ export class MusicPlayer {
     source.stop(at + fade);
     this.voice = null;
     this.nextAt = 0;
-  }
-
-  private apply() {
-    // Squared: the slider feels even to the ear.
-    this.slider?.gain.setTargetAtTime(this.muted ? 0 : this.volume ** 2, this.slider.context.currentTime, 0.03);
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ volume: this.volume, muted: this.muted }));
-    } catch {
-      // Not saved, still applied.
-    }
-    this.onChange();
   }
 }

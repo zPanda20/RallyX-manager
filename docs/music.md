@@ -8,7 +8,7 @@ Each track can have its own song. It plays behind the race sound and follows the
 | `assets/music/songs.json` | Which track has which song, and which bars are for what. |
 | `src/audio/music/songs.ts` | The types for that file. |
 | `src/audio/music/conductor.ts` | Decides which bar comes next. Plain code with no browser parts. |
-| `src/audio/music/musicPlayer.ts` | Plays the bars in the browser, and keeps the music volume. |
+| `src/audio/music/musicPlayer.ts` | Plays the bars in the browser. |
 
 ## How it follows the race
 
@@ -20,7 +20,7 @@ The song always plays at its own tempo, at any playback speed. Only the choice o
 - **Last lap:** `last`, until the winner is home, then `end` once.
 - **Replays:** the music plays on. The top moments after the race have level `reel` (counted from 0). It stops with the results, and pausing holds its place.
 
-Viewers have a music button (N) and slider in the race controls. The main volume and mute work on everything.
+Viewers have a music slider in the sound panel (see [sound.md](sound.md)). N switches the music off and on.
 
 ## Adding a song
 
