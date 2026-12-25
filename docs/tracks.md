@@ -400,6 +400,26 @@ A custom night circuit. Luke asked for the key features of all three concepts (T
 - **Lap times:** about 61 s in the race sim.
 - **Race numbers** (200 races, 10 cars): 9.6 overtakes, a lead change in 78% of races, 51% won by under 1.5 s. With 15 cars: 28 overtakes (100 races).
 
+## Track 23: Puerto Rico
+
+A rallycross lap inside the real circuit at El Tuque, west of Ponce, which stands on a point between the open sea and a bay. Luke picked it from three concepts. `tracks/source/track-23-layout.png` is the approved drawing and `scripts/make-track-23.ts` builds it.
+
+- **Real ground:** the shore, the old circuit and the heights come from the USGS 1 m ground survey (3DEP, public domain). The heights are kept in `tracks/source/track-23-ground.json`.
+- **Size:** the lap is 1365 m, the road 15 m wide and the joker 12 m.
+- **The lap:** down the drag strip, off it onto the beach and over the jump, round the point (turn 1), up the back straight beside the bay, past the kart track (turns 2 and 3) and through the infield esses (turns 4 and 5) back onto the strip. It runs anticlockwise.
+- **Grid:** on the drag strip, behind the place where the lap comes back onto it. The front row is 45 m from the line.
+- **Joker:** it carries on where the lap turns into the infield, and loops round the outside. All dirt, 425 m long, and it costs about 2.8 s.
+- **Surfaces:** 38% dirt (the beach and the infield), 62% asphalt.
+- **Elevation:** the point is flat: 1 m from lowest to highest. The jump is a 0.9 m ridge on the beach at s = 264 m, and cars fly for about 1 s.
+- **Scenery:** the `puertorico` theme. Its own pieces are in `src/track/puertorico.ts`.
+  - **The sea** (`coast` tag) goes round the point and the bay in one shore line. `shallows` colours the water near the shore, `surfTo` turns the surf to face its beach, and boats with `sail` are yachts. At the beach the road comes within about 7 m of the water.
+  - **The hills** behind the track are the real ones (`relief` tag: a grid of heights that takes over away from the roads).
+  - **The old circuit:** the parts the lap leaves out are still there (`circuit` tags), and so are a kart track and the highway. The kart track's shape is made up.
+  - **Race control** (`parque-de-bombas`) is modelled on Ponce's old red and black striped fire station.
+  - Big `ponce-letters` inside turn 1, painted `beach-kiosks` behind the stands, `mangroves` round the bay, a rock `breakwater`, palms and `puertorico-flags`. Blocks and tyre walls have the flag's colours.
+- **Lap times:** about 50 s in the race sim.
+- **Race numbers** (200 races, 10 cars): 6.1 overtakes, a lead change in 72% of races, 52% won by under 1.5 s. With 15 cars: 21 overtakes (60 races).
+
 ## Night racing
 
 A theme with a `night` entry is raced under floodlights (`src/track/night.ts`). It is made to cost about the same as daylight:

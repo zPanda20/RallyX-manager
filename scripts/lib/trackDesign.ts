@@ -45,6 +45,31 @@ export function rounded(corners: Corner[], closed: boolean): P[] {
   return out;
 }
 
+/** A smooth curve through a list of points (centripetal Catmull-Rom), for lines traced from a real place. */
+export function through(points: P[], closed: boolean): P[] {
+  const n = points.length;
+  const beyond = (a: P, b: P): P => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+  const at = (i: number): P => (closed ? points[(i + n) % n] : i < 0 ? beyond(points[0], points[1]) : i >= n ? beyond(points[n - 1], points[n - 2]) : points[i]);
+  const STEPS = 24;
+  const out: P[] = [];
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const q = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const t = [0];
+    for (let k = 1; k < 4; k++) t.push(t[k - 1] + Math.sqrt(dist(q[k - 1], q[k])));
+    for (let k = 0; k < STEPS; k++) {
+      const u = t[1] + ((t[2] - t[1]) * k) / STEPS;
+      const mix = (a: P, b: P, i0: number, i1: number): P => {
+        const f = (u - t[i0]) / (t[i1] - t[i0]);
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      };
+      const [a, b, c] = [mix(q[0], q[1], 0, 1), mix(q[1], q[2], 1, 2), mix(q[2], q[3], 2, 3)];
+      out.push(mix(mix(a, b, 0, 2), mix(b, c, 1, 3), 1, 2));
+    }
+  }
+  if (!closed) out.push(points[n - 1]);
+  return out;
+}
+
 /** The same line with points `step` metres apart. */
 export function resampled(line: P[], closed: boolean, step = 1): P[] {
   const pts = closed ? [...line, line[0]] : line;

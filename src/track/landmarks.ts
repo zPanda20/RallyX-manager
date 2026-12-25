@@ -18,6 +18,7 @@ import { angolaFlags, baobabs, beachBoats, jango, parasols } from './luanda';
 import { buildCurbs, cucaBar, pitHouse } from './luandaStreet';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import { ferrisWheel } from './hongkong';
+import { puertoricoLandmarks } from './puertorico';
 import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
 import { icelandLandmark } from './iceland';
 import { mexicoLandmarks } from './mexico';
@@ -128,6 +129,7 @@ export function buildLandmarks(
   const mexico = mexicoLandmarks(group, ctx, crowd);
   const usa = usaLandmarks(group, ctx, crowd);
   const brazil = brazilLandmarks(group, ctx, crowd);
+  const puertorico = puertoricoLandmarks(group, ctx, crowd);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
     const site = new Site(l, SOLID.has(l.style) ? stands : fb);
@@ -148,6 +150,7 @@ export function buildLandmarks(
     if (mexico(l, site, depth, ground, rng)) return;
     if (usa(l, site, depth, ground, rng)) return;
     if (brazil(l, site, depth, ground, rng)) return;
+    if (puertorico(l, site, depth, ground, rng)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);

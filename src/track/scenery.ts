@@ -47,6 +47,7 @@
  *                                                                     a plateau north of the edge, and a waterfall off a rock ledge a road can run under (brazil.ts)
  *   { "type": "steam", "vents": [[x, z, height], ...], "geysers": [[x, z, height], ...] }
  *                                                                     rising steam, and geysers that go up every 13 s (iceland.ts)
+ *   { "type": "relief", "x": .., "z": .., "step": 40, "rows": [[..], ...] }  the real ground away from the roads, as a grid of heights (trackScene.ts)
  *   { "type": "skyline", "towers": [{ "x": .., "z": .., "w": .., "d": .., "h": .., "yaw": .., "style": .., "colour": .. }, ...] }
  *                                                                     a city of very light towers, all one mesh (city.ts)
  *   { "type": "paint", "x0": .., "z0": .., "x1": .., "z1": .., "shapes": [...] }
@@ -506,6 +507,28 @@ export const THEMES: Record<string, Theme> = {
     rock: ['#5d4a40', '#6d574a', '#53423a', '#7a6353'],
     night: { flood: '#fff4e4', ambient: '#20243a', horizon: '#2f2a45', zenith: '#060714' },
   },
+  // The dry south coast of Puerto Rico: pale coral sand, thorn scrub and mangroves,
+  // under the hills behind Ponce (track 23).
+  puertorico: {
+    sky: '#7fc4ea',
+    bounce: '#9a8f66',
+    dirt: '#c2a27a',
+    dirtLine: '#a88a62',
+    verge: '#cdb98f',
+    runoff: '#bfae86',
+    grassA: '#93a058',
+    grassB: '#a5a660',
+    heather: '#7f9450',
+    heatherDark: '#667d43',
+    paddock: '#a5a39b',
+    trees: ['#4d7a3a', '#5b8a42', '#3f6b38', '#6f9448'],
+    roundTrees: 1,
+    treeDensity: 0.8,
+    scrub: ['#6d8a45', '#84964f', '#587a3e', '#9a9a5a'],
+    farHills: ['#6f9180', '#7a9a86', '#658877'],
+    hills: 0.06,
+    farHillHeight: 0.6,
+  },
 };
 
 export interface Rect {
@@ -562,7 +585,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -655,7 +678,11 @@ export interface CoastTag {
   colour?: string;
   /** The stretch of shore that is sand, where the surf breaks. */
   surf: [number, number][];
-  boats?: { x: number; z: number; yaw: number }[];
+  /** Which way the surf lies from that stretch, if not `seaward`. */
+  surfTo?: [number, number];
+  /** Colour of the shallow water along the shore (default: as deep as the rest). */
+  shallows?: string;
+  boats?: { x: number; z: number; yaw: number; sail?: boolean }[];
 }
 
 /** A hole in the ground: the terrain drops to `level` one cell inside its edges, and a landmark builds its sides. */
@@ -765,6 +792,16 @@ export interface Tower {
   accent?: string;
 }
 
+/** The real ground away from the roads, as a grid of heights (render only). It goes on beyond its edges as it is there. */
+export interface ReliefTag {
+  x: number;
+  z: number;
+  /** Between two heights, both ways (m). */
+  step: number;
+  /** Rows of heights from west to east, the northernmost row first. */
+  rows: number[][];
+}
+
 export interface SkylineTag {
   towers: Tower[];
 }
@@ -816,6 +853,7 @@ export interface Scenery {
   clouds: CloudsTag | null;
   harbour: HarbourTag | null;
   coast: CoastTag | null;
+  relief: ReliefTag | null;
   pit: PitTag | null;
   creek: CreekTag | null;
   monoliths: MonolithTag[];
@@ -865,6 +903,7 @@ export function readScenery(def: TrackDef): Scenery {
     clouds: all<CloudsTag>('clouds')[0] ?? null,
     harbour: all<HarbourTag>('harbour')[0] ?? null,
     coast: all<CoastTag>('coast')[0] ?? null,
+    relief: all<ReliefTag>('relief')[0] ?? null,
     pit: all<PitTag>('pit')[0] ?? null,
     creek: all<CreekTag>('creek')[0] ?? null,
     monoliths: all<MonolithTag>('monolith'),
