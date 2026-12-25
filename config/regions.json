@@ -17,7 +17,7 @@
     {
       "id": "americas",
       "name": "Americas",
-      "tracks": ["track-07", "track-08", "track-15", "track-16", "track-17", "track-18"],
+      "tracks": ["track-07", "track-08", "track-15", "track-16", "track-17", "track-18", "track-24"],
       "teams": [
         "veyra-motorsport", "toxiforge-racing", "nulltrace-motorsport", "starforge-racing",
         "torque-union-racing", "phantom-circuit-racing", "outlaw-performance", "monster-energy",
