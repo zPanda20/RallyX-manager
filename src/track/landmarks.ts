@@ -61,7 +61,7 @@ const CONCRETE = '#bdbab2';
 const CONCRETE_TOP = '#d8d5cd';
 
 /** Landmarks that TV cameras must keep clear of and can't see through (see broadcast/sightlines.ts). */
-const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop', 'stone-bridge', 'the-wing', 'street-house', 'white-church', 'sombrero']);
+const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop', 'stone-bridge', 'the-wing', 'street-house', 'white-church', 'sombrero', 'roadhouse']);
 
 /** A place to build in: plan position, direction along the front, and which way is back. */
 export class Site {
