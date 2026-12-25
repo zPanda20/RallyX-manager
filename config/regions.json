@@ -30,7 +30,7 @@
     {
       "id": "africa-asia-pacific",
       "name": "Africa, Asia and Pacific",
-      "tracks": ["track-05", "track-09", "track-10", "track-12", "track-13", "track-14", "track-21"],
+      "tracks": ["track-05", "track-09", "track-10", "track-12", "track-13", "track-14", "track-21", "track-22"],
       "teams": [
         "chromapunk-racing", "prismarc-racing", "tideglass-racing", "insurgent-motorsport",
         "paxon-racing", "monarch-works", "bluebolt-racing", "duneforge-rally",
