@@ -11,8 +11,9 @@
  */
 import { Vector3 } from 'three';
 import { MusicPlayer, type MusicMoment } from '../audio/music/musicPlayer';
-import { SoundPlayer, type Volumes } from '../audio/player';
+import { SoundPlayer } from '../audio/player';
 import { RaceSound } from '../audio/raceSound';
+import type { Volumes } from '../audio/volumes';
 import { AdaptiveResolution } from '../broadcast/adaptive';
 import { CAM_MODES, CameraRig, type CamMode } from '../broadcast/cameraRig';
 import { CarField } from '../broadcast/carField';

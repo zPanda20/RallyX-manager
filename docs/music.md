@@ -9,6 +9,7 @@ Each track can have its own song. It plays behind the race sound and follows the
 | `src/audio/music/songs.ts` | The types for that file. |
 | `src/audio/music/conductor.ts` | Decides which bar comes next. Plain code with no browser parts. |
 | `src/audio/music/musicPlayer.ts` | Plays the bars in the browser. |
+| `src/audio/music/menuMusic.ts` | The calm music between races, and its slider. |
 
 ## How it follows the race
 
@@ -22,6 +23,10 @@ The song always plays at its own tempo, at any playback speed. Only the choice o
 
 Viewers have a music slider in the sound panel (see [sound.md](sound.md)). N switches the music off and on.
 
+## Between races
+
+Two calm songs (`paddock-protocol.ogg` and `two-am-torque.ogg`) take turns in the menus, so the races feel more intense. A page gets them by importing `menuMusic.ts`. A song goes on where it was when you change page, and after a race it's the other one's turn. The slider in the corner is the same music volume as in the race. Browsers only play it after the first click or key on the site.
+
 ## Adding a song
 
 1. Turn it into Ogg Opus. MP3 and M4A files can add a short silence at the start, which would put every cut off the beat:
@@ -31,6 +36,8 @@ Viewers have a music slider in the sound panel (see [sound.md](sound.md)). N swi
 4. `npm run music -- <track id> --laps 4` checks the entry, simulates a race and prints what plays when. Try 4, 5 and 6 laps, and `--speed 2` and `4`.
 5. Set `gainDb` so that it is as loud as the others. Redline in Luanda is 0, and its last lap measures about −11.4 LUFS.
 
-Every song has its own tempo: the drum and bass ones are at about 172, the rest near 126.
+Every song has its own tempo: the drum and bass ones are at 160 to 176, the rest at 125 to 137.
+
+Two songs needed help. Asphalt Teeth wandered between 135 and 136 bpm, so `asphalt-teeth.ogg` was made from a copy with every bar at 135.5 (0.4% faster or slower, too little to hear). Redline Tango has one and a half bars of silence before its drop, and `slips` takes the half bar out to keep the count.
 
 What makes a song easy to fit: one steady tempo all the way through, 4/4, and parts of 8 or 16 bars that sound right when they repeat.

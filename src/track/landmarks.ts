@@ -647,6 +647,30 @@ function chalet(s: Site, length: number, depth: number, ground: Ground) {
 
 const PAINT: Record<string, string> = { red: RED, yellow: YELLOW, black: '#26272a', white: WHITE };
 
+type Span = [[number, number], [number, number]];
+
+/**
+ * The part of a wall step a-b that no wall in `built` already stands on, or null if there is none.
+ * The start spur runs along the end of the lap, so both can ask for the same wall; two in one place flicker.
+ */
+function openPart([a, b]: Span, built: Span[]): Span | null {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const l = Math.hypot(dx, dz);
+  if (l < 1e-6) return null;
+  let [from, to] = [0, l];
+  for (const wall of built) {
+    if (Math.abs(wall[0][0] - a[0]) > 6 || Math.abs(wall[0][1] - a[1]) > 6) continue;
+    const across = wall.map((p) => Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / l);
+    if (Math.max(...across) > 0.3) continue;
+    const [u0, u1] = wall.map((p) => ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l).sort((p, q) => p - q);
+    if (u0 <= from + 0.01) from = Math.max(from, u1);
+    if (u1 >= to - 0.01) to = Math.min(to, u0);
+    if (to - from < 0.05) return null;
+  }
+  const at = (u: number): [number, number] => [a[0] + (dx * u) / l, a[1] + (dz * u) / l];
+  return [from > 0 ? at(from) : a, to < l ? at(to) : b];
+}
+
 /**
  * Barriers beside a route: `tyres` are painted tyre stacks two deep in long
  * blocks of colour, `concrete` is a white block wall (with sponsor cloths if
@@ -657,6 +681,8 @@ const PAINT: Record<string, string> = { red: RED, yellow: YELLOW, black: '#26272
 function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkContext, add: (fb: FlatBuilder, name: string) => void) {
   const fb = new FlatBuilder();
   const stacks: { x: number; y: number; z: number; colour: string; front: boolean }[] = [];
+  /** Concrete, block and pit walls of the runs built so far. */
+  const built: Span[] = [];
   const cloths = ['#f5f5f2', '#f5f5f2', '#1b2b4a', '#f5f5f2', '#12a0a8', '#1b2b4a'];
   for (const b of barriers) {
     const path = ctx.pathById(b.path);
@@ -717,47 +743,52 @@ function buildBarriers(group: THREE.Group, barriers: Barrier[], ctx: LandmarkCon
     }
     let prev: [number, number] | null = null;
     let k = 0;
+    const own: Span[] = [];
     for (let s = b.from; s <= b.to + 0.01; s += 2) {
       const q = path.pointAt(s, lat);
       const ok = ctx.drivableDist(q[0], q[1]) > 0.8;
-      if (ok && prev) {
-        const [ya, yb] = [ctx.groundAt(prev[0], prev[1]), ctx.groundAt(q[0], q[1])];
+      const open = ok && prev ? openPart([prev, q], built) : null;
+      if (open) {
+        const [p0, p1] = open;
+        own.push(open);
+        const [ya, yb] = [ctx.groundAt(p0[0], p0[1]), ctx.groundAt(p1[0], p1[1])];
         const shade = k % 2 ? CONCRETE : '#c6c3bb';
         if (b.style === 'blocks') {
           // One block per step: a wide foot, a narrower top, and a gap to the next.
           const c = (b.colours ?? ['red', 'white']).map((v) => PAINT[v] ?? v)[k % (b.colours?.length ?? 2)];
-          const e: [number, number] = [prev[0] + (q[0] - prev[0]) * 0.96, prev[1] + (q[1] - prev[1]) * 0.96];
-          fb.wall(prev[0], prev[1], ya, e[0], e[1], yb, 0.32, 0.62, c, c);
-          fb.wall(prev[0], prev[1], ya + 0.32, e[0], e[1], yb + 0.32, 0.6, 0.36, c, c, 0);
-        } else fb.wall(prev[0], prev[1], ya, q[0], q[1], yb, 1.05, 0.55, shade, CONCRETE_TOP);
-        const d = Math.hypot(q[0] - prev[0], q[1] - prev[1]) || 1;
+          const e: [number, number] = [p0[0] + (p1[0] - p0[0]) * 0.96, p0[1] + (p1[1] - p0[1]) * 0.96];
+          fb.wall(p0[0], p0[1], ya, e[0], e[1], yb, 0.32, 0.62, c, c);
+          fb.wall(p0[0], p0[1], ya + 0.32, e[0], e[1], yb + 0.32, 0.6, 0.36, c, c, 0);
+        } else fb.wall(p0[0], p0[1], ya, p1[0], p1[1], yb, 1.05, 0.55, shade, CONCRETE_TOP);
+        const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
         // Unit vector from the wall towards the road.
-        const [nx, nz] = [((q[1] - prev[1]) / d) * sign, (-(q[0] - prev[0]) / d) * sign];
+        const [nx, nz] = [((p1[1] - p0[1]) / d) * sign, (-(p1[0] - p0[0]) / d) * sign];
         if (b.banners) {
           const c = cloths[Math.floor(k / 3) % cloths.length];
           for (const f of [0.31, -0.31]) {
             const [ox, oz] = [nx * f, nz * f];
-            fb.wall(prev[0] + ox, prev[1] + oz, ya + 0.14, q[0] + ox, q[1] + oz, yb + 0.14, 0.78, 0.05, c, c, 0);
-          }
-        }
-        if (b.fence) {
-          // A wire fence 2 m further back: posts, and three wires.
-          const [f0, f1] = [path.pointAt(s - 2, lat + sign * 2), path.pointAt(s, lat + sign * 2)];
-          if (ctx.drivableDist(f1[0], f1[1]) > 1.5 && ctx.drivableDist(f0[0], f0[1]) > 1.5) {
-            const [g0, g1] = [ctx.groundAt(f0[0], f0[1]), ctx.groundAt(f1[0], f1[1])];
-            if (k % 2 === 0) fb.box(f1[0], g1 - 0.3, f1[1], 0, 0.08, 2.9, 0.08, '#a9adb0');
-            for (const h of [0.9, 1.7, 2.5]) fb.wall(f0[0], f0[1], g0 + h, f1[0], f1[1], g1 + h, 0.035, 0.03, '#b4b8bb', '#b4b8bb', 0);
+            fb.wall(p0[0] + ox, p0[1] + oz, ya + 0.14, p1[0] + ox, p1[1] + oz, yb + 0.14, 0.78, 0.05, c, c, 0);
           }
         }
         if (b.style === 'pitwall') {
           const green = '#2f6b45';
-          fb.box(q[0], yb + 1, q[1], 0, 0.1, 1.9, 0.1, green);
-          for (const h of [1.5, 2.1, 2.8]) fb.wall(prev[0], prev[1], ya + h, q[0], q[1], yb + h, 0.07, 0.05, green, green, 0);
+          fb.box(p1[0], yb + 1, p1[1], 0, 0.1, 1.9, 0.1, green);
+          for (const h of [1.5, 2.1, 2.8]) fb.wall(p0[0], p0[1], ya + h, p1[0], p1[1], yb + h, 0.07, 0.05, green, green, 0);
+        }
+      }
+      if (b.fence && ok && prev) {
+        // A wire fence 2 m further back: posts, and three wires.
+        const [f0, f1] = [path.pointAt(s - 2, lat + sign * 2), path.pointAt(s, lat + sign * 2)];
+        if (ctx.drivableDist(f1[0], f1[1]) > 1.5 && ctx.drivableDist(f0[0], f0[1]) > 1.5) {
+          const [g0, g1] = [ctx.groundAt(f0[0], f0[1]), ctx.groundAt(f1[0], f1[1])];
+          if (k % 2 === 0) fb.box(f1[0], g1 - 0.3, f1[1], 0, 0.08, 2.9, 0.08, '#a9adb0');
+          for (const h of [0.9, 1.7, 2.5]) fb.wall(f0[0], f0[1], g0 + h, f1[0], f1[1], g1 + h, 0.035, 0.03, '#b4b8bb', '#b4b8bb', 0);
         }
       }
       prev = ok ? q : null;
       k++;
     }
+    built.push(...own);
   }
   add(fb, 'Walls_Barriers');
   if (!stacks.length) return;
