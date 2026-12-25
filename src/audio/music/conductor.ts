@@ -10,7 +10,7 @@ import { barSeconds, type Bars, type Loop, type Song } from './songs';
 /** The first lap is this much quieter than the last (dB), with even steps between. */
 const FIRST_LAP_DB = -3;
 /** The build-up takes at most this share of the lap before the last. */
-const BUILD_SHARE = 0.5;
+const BUILD_SHARE = 0.6;
 /** Out by this many bars, the build-up jumps to where it should be. Less is a slow computer dropping frames. */
 const RESYNC = 3;
 
