@@ -417,6 +417,24 @@ The World RX circuit at Silverstone (2018 and 2019), laid out inside the Stowe c
 - **Lap times:** about 42.5 s in the race sim (the real lap record is 37.9 s).
 - **Race numbers** (100 races, 10 cars): 5.5 overtakes, a lead change in 67% of races, 52% won by under 1.5 s. With 15 cars: 15.7 overtakes (60 races).
 
+## Track 20: Lohéac
+
+The real rallycross circuit at Lohéac in Brittany, France, a classic home of the sport. `scripts/make-track-20.ts` builds it.
+
+- **How it was traced:** nobody publishes a plan of the circuit, but OpenStreetMap has its walls, guard rails and grass islands, and the road is the gap between them. The surfaces were read off satellite pictures, the heights and the two spectator banks come from the French ground survey (IGN). `tracks/source/track-20-trace-check.png` lays the routes over the map, and `tracks/source/track-20-layout.png` is the drawing Luke approved.
+- **Size:** the lap is **1088 m**, the published length (the trace came out within 1 m of it). The road is 14 m wide and the joker 10 m.
+- **The lap** (clockwise, five rights and two lefts): a short run to turn 1, the gravel climb through turn 2 to the hairpin at the top (turn 3), right again (turn 4), the long gravel right-hander (turn 5), left (turn 6) and the hairpin back onto the straight (turn 7).
+- **Start:** the grid is on the way in from the paddock, behind turn 7. The exact place of the grid slots is an estimate.
+- **Joker:** on asphalt down through the infield, over a small jump and through a chicane, then beside the lap with one wall between them, 13.4 m from centre to centre. It rejoins before turn 6. It is 367 m long and replaces 385 m of the lap, so the chicane is a little tighter than the real one: traced loosely, the joker cost nothing. Now it costs about 2.9 s (the real one about 1.3 s). The cost is very sensitive to the chicane's shape.
+- **Surfaces:** 66% gravel, 34% asphalt (the real one is 67/33).
+- **Elevation:** almost flat, 5 m in all. The jump on the joker is a 0.5 m ridge, and cars fly for about 0.5 s.
+- **Scenery:** the `breton` theme (soft green meadows, pale golden gravel, oaks), and its own pieces in `src/track/loheac.ts`.
+  - **The two spectator banks** (`grass-bank`) stand where the real ones do, east and west of the circuit, covered in people.
+  - The big stand beside the start, the paddock, race control in the infield and the asphalt circuit next door.
+  - Breton and French flags (`breton-flags`), crêpe stalls (`crepe-stalls`), oak hedgerows (`oaks`), and to the east the manor with the motor museum (`manoir`) and the stone village with its church (`stone-house`, `breton-church`). The village stands closer than the real one.
+- **Lap times:** about 43 s in the race sim.
+- **Race numbers** (60 races, 10 cars): 6.8 overtakes, a lead change in 73% of races, 60% won by under 1.5 s. With 15 cars: 19 overtakes (40 races).
+
 ## Night racing
 
 A theme with a `night` entry is raced under floodlights (`src/track/night.ts`). It is made to cost about the same as daylight:

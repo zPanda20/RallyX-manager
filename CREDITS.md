@@ -11,3 +11,10 @@
 - The file is kept unchanged. Any changes (liveries, hidden number board, steering pivots) are applied in code at load time.
 
 This credit must also appear on the in-game Credits screen.
+
+## Map data
+
+**Lohéac (track 20)** — `tracks/track-20.json`
+
+- The layout is traced from OpenStreetMap: © OpenStreetMap contributors, Open Database License (https://www.openstreetmap.org/copyright).
+- Ground heights: IGN, RGE ALTI, Licence Ouverte 2.0, through Mapterhorn (https://mapterhorn.com).
