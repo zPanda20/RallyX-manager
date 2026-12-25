@@ -22,3 +22,7 @@ This credit must also appear on the in-game Credits screen.
 **Colombia (track 24)** — `tracks/track-24.json`
 
 - The circuit is traced from satellite pictures: contains modified Copernicus Sentinel data (https://dataspace.copernicus.eu).
+
+**Japan (track 22)** — `tracks/track-22.json`
+
+- The circuit is traced from the seamless aerial photo, and the ground heights come from the elevation tiles, of the Geospatial Information Authority of Japan (https://maps.gsi.go.jp/development/ichiran.html). Edited for the game.

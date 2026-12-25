@@ -31,6 +31,7 @@ const THEME_LOOSE: Record<string, Loose> = {
   silverstone: 'gravel',
   breton: 'gravel',
   jakarta: 'dirt',
+  japan: 'gravel',
   puertorico: 'sand',
   colombia: 'dirt',
 };
