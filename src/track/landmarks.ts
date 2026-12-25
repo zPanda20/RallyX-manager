@@ -20,6 +20,7 @@ import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill 
 import { ferrisWheel } from './hongkong';
 import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
 import { icelandLandmark } from './iceland';
+import { loheacLandmarks } from './loheac';
 import { mexicoLandmarks } from './mexico';
 import { jakartaLandmarks } from './jakarta';
 import { outbackLandmarks } from './outback';
@@ -129,6 +130,7 @@ export function buildLandmarks(
   const mexico = mexicoLandmarks(group, ctx, crowd);
   const usa = usaLandmarks(group, ctx, crowd);
   const brazil = brazilLandmarks(group, ctx, crowd);
+  const loheac = loheacLandmarks(group, ctx, crowd);
   const jakarta = jakartaLandmarks(ctx, crowd);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
@@ -144,12 +146,18 @@ export function buildLandmarks(
       clear.push({ x, z, r: depth / 2 + 7 });
     }
     if (l.style === 'kampung' || l.style === 'painted-houses' || l.style === 'painted-steps' || l.style === 'carnival-floats' || l.style === 'jungle') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 9 });
+    if (l.style === 'oaks') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
+    if (l.style === 'grass-bank') {
+      const pts = l.points ?? [];
+      for (let k = 0; k + 1 < pts.length; k++) for (let t = 0; t < 1; t += 0.1) clear.push({ x: pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, z: pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t, r: 13 });
+    }
     if (l.style === 'turkiye-hill') for (let u = 0; u <= l.length; u += 10) clear.push({ x: site.at(u, -12)[0], z: site.at(u, -12)[1], r: 20 });
     if (outback(l, site, depth, ground, rng)) return;
     if (icelandLandmark(l, site, depth, ground, ctx)) return;
     if (mexico(l, site, depth, ground, rng)) return;
     if (usa(l, site, depth, ground, rng)) return;
     if (brazil(l, site, depth, ground, rng)) return;
+    if (loheac(l, site, depth, ground, rng)) return;
     if (jakarta(l, site, depth, ground, rng)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);

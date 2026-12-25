@@ -28,6 +28,7 @@ const THEME_LOOSE: Record<string, Loose> = {
   iceland: 'gravel',
   mexico: 'dirt',
   brazil: 'dirt',
+  breton: 'gravel',
   jakarta: 'dirt',
 };
 

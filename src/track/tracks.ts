@@ -20,10 +20,11 @@ import track15 from '../../tracks/track-15.json';
 import track16 from '../../tracks/track-16.json';
 import track17 from '../../tracks/track-17.json';
 import track18 from '../../tracks/track-18.json';
+import track20 from '../../tracks/track-20.json';
 import track21 from '../../tracks/track-21.json';
 import type { TrackDef } from './trackTypes';
 
-export const TRACKS: TrackDef[] = [track01, track02, track03, track04, track05, track06, track07, track08, track09, track10, track11, track12, track13, track14, track15, track16, track17, track18, track21] as unknown as TrackDef[];
+export const TRACKS: TrackDef[] = [track01, track02, track03, track04, track05, track06, track07, track08, track09, track10, track11, track12, track13, track14, track15, track16, track17, track18, track20, track21] as unknown as TrackDef[];
 
 export function trackDef(id: string | null | undefined): TrackDef {
   return TRACKS.find((t) => t.id === id) ?? TRACKS[0];
