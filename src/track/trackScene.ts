@@ -91,6 +91,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // Stretches with a barrier or a painted kerb of their own leave the default one out.
   const within = (runs: { path: string; side: string; from: number; to: number }[], id: string, side: number, s: number) =>
     runs.some((r) => r.path === id && (r.side === 'right') === side > 0 && s >= r.from && s <= r.to);
+  const pavedAreas = scenery.landmarks.filter((l) => l.style === 'paved-area').map((l) => l.points ?? []);
+  const onPavedArea = (x: number, z: number) => pavedAreas.some((ring) => inPolygon(ring, x, z) || ring.some((a, i) => distToSegment(x, z, a, ring[(i + 1) % ring.length]) < 8));
   const patchAt = (x: number, z: number) => scenery.patches.find((p) => inPolygon(p.points, x, z));
 
   // The dressed area: the track plus any decorative circuits around it.
@@ -213,7 +215,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
         const rd = roadDist(x, z);
         let h = landAt(x, z);
         if (rd < 0.5) h -= gapAt(x, z) ? 1.2 : 0.45; // tuck the ground under the road (further where a gap's sides are steep)
-        else if (rd > 7 && !theme.bare && !paved(x, z, 4)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
+        else if (rd > 7 && !theme.bare && !paved(x, z, 4) && !onPavedArea(x, z)) h += (hash2(i, j) - 0.5) * Math.min(theme.city ? 0.1 : 0.9, (rd - 7) * 0.06);
         if (harbour) h = harbour.terrain(x, z, h);
         if (scenery.pit && inRect(scenery.pit, x, z, -1)) h = scenery.pit.level;
         if (scenery.paint && inRect(scenery.paint, x, z, -4)) h -= 0.25; // clear of the paint laid over it
@@ -811,9 +813,9 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     treeGeo.scale(1, theme.treeHeight ?? 1, 1);
     const trunkless = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 });
     const treeMesh = new THREE.InstancedMesh(treeGeo, trunkless, trees.length);
-    const crownGeo = new THREE.IcosahedronGeometry(2.6, 0);
-    crownGeo.scale(1.25, 0.62, 1.25);
-    crownGeo.translate(0, 4.6, 0);
+    const crownGeo = new THREE.IcosahedronGeometry(2.6, theme.fullCrowns ? 1 : 0);
+    if (theme.fullCrowns) crownGeo.scale(1.35, 1.15, 1.35).translate(0, 4.9, 0);
+    else crownGeo.scale(1.25, 0.62, 1.25).translate(0, 4.6, 0);
     const crownMesh = new THREE.InstancedMesh(crownGeo, trunkless, round.length);
     const trunkGeo = new THREE.CylinderGeometry(0.22, 0.3, 4.2, 5);
     trunkGeo.translate(0, 2.1, 0);
@@ -1048,4 +1050,11 @@ function makeRoadDistanceField(roads: { p: TrackPath; half: number }[], x0: numb
     const d = f[(j + 1) * nx + i + 1];
     return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
   };
+}
+
+/** Distance from (x, z) to the line between a and b. */
+function distToSegment(x: number, z: number, a: [number, number], b: [number, number]): number {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 }

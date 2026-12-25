@@ -4,7 +4,7 @@
     {
       "id": "europe",
       "name": "Europe",
-      "tracks": ["track-01", "track-02", "track-03", "track-04", "track-06", "track-11"],
+      "tracks": ["track-01", "track-02", "track-03", "track-04", "track-06", "track-11", "track-19", "track-20"],
       "teams": [
         "kavant-works-racing", "solvane-motorsport", "ironmile-racing", "aureline-motorsport",
         "riftline-motorsport", "vantor-racing", "halcyon-racing", "kingswood-motorsport",
@@ -30,7 +30,7 @@
     {
       "id": "africa-asia-pacific",
       "name": "Africa, Asia and Pacific",
-      "tracks": ["track-05", "track-09", "track-10", "track-12", "track-13", "track-14"],
+      "tracks": ["track-05", "track-09", "track-10", "track-12", "track-13", "track-14", "track-21"],
       "teams": [
         "chromapunk-racing", "prismarc-racing", "tideglass-racing", "insurgent-motorsport",
         "paxon-racing", "monarch-works", "bluebolt-racing", "duneforge-rally",
