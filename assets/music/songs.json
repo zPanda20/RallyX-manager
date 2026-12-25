@@ -1,5 +1,4 @@
 {
-  "note": "The soundtrack of each track. All positions are in bars, counted from firstBeat. How to add one: docs/music.md.",
   "track-02": {
     "title": "Sunlight on the Chicane",
     "file": "sunlight-on-the-chicane.ogg",
@@ -91,6 +90,97 @@
     "end": [89, 93],
     "reel": 1
   },
+  "track-07": {
+    "title": "Maximum Torque",
+    "file": "maximum-torque.ogg",
+    "bpm": 135.017,
+    "firstBeat": 0,
+    "gainDb": 0,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 20] },
+      { "from": 44, "loop": [44, 60] },
+      { "from": 26, "loop": [26, 34] },
+      { "from": 34, "loop": [26, 42] }
+    ],
+    "build": { "bars": [60, 76], "enterAt": [60, 64, 68, 72, 74] },
+    "last": { "from": 76, "loop": [84, 92] },
+    "end": [92, 100],
+    "reel": 1
+  },
+  "track-08": {
+    "title": "Redline Tango",
+    "file": "redline-tango.ogg",
+    "bpm": 137,
+    "firstBeat": 0.551,
+    "slips": [{ "bar": 76, "late": 0.876 }],
+    "gainDb": -2,
+    "grid": [8, 16],
+    "levels": [
+      { "from": 16, "loop": [16, 32] },
+      { "from": 48, "loop": [48, 56] },
+      { "from": 56, "loop": [48, 64] },
+      { "from": 32, "loop": [32, 48] }
+    ],
+    "build": { "bars": [64, 77], "enterAt": [64, 68, 72, 74] },
+    "last": { "from": 77, "loop": [77, 93] },
+    "end": [93, 101],
+    "reel": 1
+  },
+  "track-09": {
+    "title": "Velocity at the Apex",
+    "file": "velocity-at-the-apex.ogg",
+    "bpm": 160,
+    "firstBeat": 0.02,
+    "gainDb": -0.4,
+    "grid": [8, 16],
+    "levels": [
+      { "from": 52, "loop": [52, 60] },
+      { "from": 60, "loop": [52, 68] },
+      { "from": 40, "loop": [40, 52] },
+      { "from": 16, "loop": [16, 32] }
+    ],
+    "build": { "bars": [68, 96], "enterAt": [68, 72, 76, 80, 84, 88, 92] },
+    "last": { "from": 96, "loop": [96, 112] },
+    "end": [112, 120],
+    "reel": 1
+  },
+  "track-10": {
+    "title": "Gilded Apex",
+    "file": "gilded-apex.ogg",
+    "bpm": 128,
+    "firstBeat": 0.008,
+    "gainDb": -0.3,
+    "grid": [8, 16],
+    "levels": [
+      { "from": 40, "loop": [40, 48] },
+      { "from": 48, "loop": [40, 56] },
+      { "from": 16, "loop": [16, 24] },
+      { "from": 24, "loop": [16, 32] }
+    ],
+    "build": { "bars": [56, 73], "enterAt": [56, 60, 64, 68, 70] },
+    "last": { "from": 73, "loop": [81, 89] },
+    "end": [89, 93],
+    "reel": 1
+  },
+  "track-11": {
+    "title": "Twelve Thousand Feet",
+    "file": "twelve-thousand-feet.ogg",
+    "bpm": 126,
+    "firstBeat": 0.084,
+    "gainDb": -1.4,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 16] },
+      { "from": 16, "loop": [16, 24] },
+      { "from": 24, "loop": [24, 32] },
+      { "from": 32, "loop": [24, 40] }
+    ],
+    "build": { "bars": [56, 72], "enterAt": [56, 60, 64, 68, 70] },
+    "last": { "from": 72, "loop": [80, 88] },
+    "end": [88, 92],
+    "reel": 1
+  },
   "track-12": {
     "title": "Redline in Luanda",
     "file": "redline-in-luanda.ogg",
@@ -107,6 +197,96 @@
     "build": { "bars": [60, 71], "enterAt": [60, 64, 68] },
     "last": { "from": 71, "loop": [71, 87] },
     "end": [87, 93],
+    "reel": 1
+  },
+  "track-13": {
+    "title": "Red Clay Apex",
+    "file": "red-clay-apex.ogg",
+    "bpm": 175.02,
+    "firstBeat": 0.56,
+    "gainDb": 0.4,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 24] },
+      { "from": 60, "loop": [60, 76] },
+      { "from": 44, "loop": [44, 52] },
+      { "from": 52, "loop": [44, 60] }
+    ],
+    "build": { "bars": [76, 92], "enterAt": [76, 80, 84, 88] },
+    "last": { "from": 92, "loop": [92, 124] },
+    "end": [124, 127],
+    "reel": 1
+  },
+  "track-14": {
+    "title": "Saffron Apex",
+    "file": "saffron-apex.ogg",
+    "bpm": 136,
+    "firstBeat": 0.004,
+    "gainDb": -0.7,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 16] },
+      { "from": 16, "loop": [16, 24] },
+      { "from": 28, "loop": [34, 42] },
+      { "from": 34, "loop": [34, 42] }
+    ],
+    "build": { "bars": [52, 72], "enterAt": [52, 56, 60, 64, 68, 70] },
+    "last": { "from": 72, "loop": [78, 94] },
+    "end": [94, 99],
+    "reel": 1
+  },
+  "track-15": {
+    "title": "Subterranean Gale",
+    "file": "subterranean-gale.ogg",
+    "bpm": 175.96,
+    "firstBeat": 0.067,
+    "gainDb": 0.7,
+    "grid": [8, 16],
+    "levels": [
+      { "from": 16, "loop": [16, 32] },
+      { "from": 68, "loop": [68, 84] },
+      { "from": 36, "loop": [36, 44] },
+      { "from": 44, "loop": [36, 52] }
+    ],
+    "build": { "bars": [52, 88], "enterAt": [52, 56, 60, 64, 68, 72, 76, 80, 84] },
+    "last": { "from": 88, "loop": [88, 120] },
+    "end": [120, 123],
+    "reel": 1
+  },
+  "track-16": {
+    "title": "Bajo el Sol Azteca",
+    "file": "bajo-el-sol-azteca.ogg",
+    "bpm": 136,
+    "firstBeat": 0.006,
+    "gainDb": -0.8,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 16] },
+      { "from": 16, "loop": [16, 24] },
+      { "from": 26, "loop": [26, 34] },
+      { "from": 34, "loop": [26, 42] }
+    ],
+    "build": { "bars": [60, 77], "enterAt": [60, 64, 68, 72, 75] },
+    "last": { "from": 77, "loop": [77, 93] },
+    "end": [93, 97],
+    "reel": 1
+  },
+  "track-17": {
+    "title": "Asphalt Teeth",
+    "file": "asphalt-teeth.ogg",
+    "bpm": 135.5,
+    "firstBeat": 0.01,
+    "gainDb": -0.5,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 16] },
+      { "from": 16, "loop": [16, 24] },
+      { "from": 26, "loop": [26, 34] },
+      { "from": 34, "loop": [26, 42] }
+    ],
+    "build": { "bars": [60, 77], "enterAt": [60, 64, 68, 72, 75] },
+    "last": { "from": 77, "loop": [77, 93] },
+    "end": [93, 96],
     "reel": 1
   },
   "track-18": {

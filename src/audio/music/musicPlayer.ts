@@ -1,12 +1,11 @@
 /** Plays a track's song in the browser, a bar at a time, as the conductor says. */
 import type { RaceTimeline } from '../../sim/types';
 import type { SoundPlayer } from '../player';
+import { MUSIC_LEVEL } from '../volumes';
 import { Conductor, raceMoments, type Cue } from './conductor';
 import { barSeconds, placeInFile, runsOn, songFor, type Song } from './songs';
 
 const FILES = import.meta.glob<string>('../../../assets/music/*.ogg', { query: '?url', import: 'default', eager: true });
-/** Loudness against the race sound with the music slider at the top. The standard is halfway. */
-const LEVEL = 0.648;
 /** Bars are chosen this long (s) before they start. */
 const AHEAD = 0.15;
 /** Cuts between parts (s): in just before the beat, out just after it. */
@@ -120,7 +119,7 @@ export class MusicPlayer {
   }
 
   private loudness(db: number): number {
-    return LEVEL * 10 ** ((db + (this.song?.gainDb ?? 0)) / 20);
+    return MUSIC_LEVEL * 10 ** ((db + (this.song?.gainDb ?? 0)) / 20);
   }
 
   /** From a place in the song (bars) at a time, fading in up to it. */
