@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" | "mexico" | "brazil" | "breton" | "colombia" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" | "mexico" | "brazil" | "silverstone" | "breton" | "colombia" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -74,6 +74,8 @@ export interface Theme {
   trees: string[];
   /** Share of trees drawn as round crowns (umbrella pines, holm oaks) instead of cones. */
   roundTrees: number;
+  /** Round trees with tall, full crowns down to a short trunk (oaks) instead of flat ones. */
+  fullCrowns?: boolean;
   treeDensity: number;
   scrub: string[];
   farHills: string[];
@@ -506,6 +508,29 @@ export const THEMES: Record<string, Theme> = {
     rock: ['#5d4a40', '#6d574a', '#53423a', '#7a6353'],
     night: { flood: '#fff4e4', ambient: '#20243a', horizon: '#2f2a45', zenith: '#060714' },
   },
+  // An old airfield in the English Midlands in early summer: level, mown green
+  // grass, pale stony gravel, hedgerow oaks and a soft cloudy sky (track 19).
+  silverstone: {
+    sky: '#b2cbe0',
+    bounce: '#6f7c50',
+    dirt: '#b3976c',
+    dirtLine: '#987d56',
+    verge: '#a9a184',
+    runoff: '#90995f',
+    grassA: '#74a04c',
+    grassB: '#699645',
+    heather: '#7aa450',
+    heatherDark: '#659043',
+    paddock: '#8f908e',
+    trees: ['#3d6330', '#4a7238', '#35582c', '#587f40', '#446a34'],
+    roundTrees: 1,
+    fullCrowns: true,
+    treeDensity: 0.9,
+    scrub: ['#5b813c', '#6a9145', '#4f7335', '#7d9a4e'],
+    farHills: ['#6f8c70', '#7c987a', '#648267'],
+    hills: 0,
+    farHillHeight: 0.12,
+  },
   // Brittany at the end of summer: soft green meadows, pale golden gravel, oak
   // hedgerows, almost level land and a bright sky with small clouds (track 20).
   breton: {
@@ -606,7 +631,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -617,7 +642,7 @@ export interface Landmark extends Frame {
   roof?: boolean;
   /** Bridges: extra legs, metres along. */
   legs?: number[];
-  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall), geysers, buttes and US flags (`length` m tall): where they stand. School buses: the deck's height at each end. Wax palms (`length` m tall), Willys jeeps, carnival floats, painted houses and jungle trees (`length` m tall): where they stand. Fort walls (`length` m tall), painted steps (`length` m wide) and stone bridges (`length` m between the walls): their course. Oaks (`length` m tall): where they stand. Grass banks (`length` m high): the line of the crest. */
+  /** Water: its course. Yas stands: their front edge. Marigolds (`length` m across), agaves, cardón cactuses, marker posts, apex blocks, cows, baobabs and ghost gums (`length` m tall), beach boats, parasols, dunes (`length` m across), camels, elephants, kangaroos, ponies, basalt columns (`length` m tall), geysers, buttes and US flags (`length` m tall): where they stand. School buses: the deck's height at each end. Wax palms (`length` m tall), Willys jeeps, carnival floats, painted houses and jungle trees (`length` m tall): where they stand. Fort walls (`length` m tall), painted steps (`length` m wide) and stone bridges (`length` m between the walls): their course. Oaks (`length` m tall): where they stand. Grass banks (`length` m high): the line of the crest. Paved areas: their outline. Clearings: no trees within `length` m of these. Union flags (`length` m tall): where they stand. Earth banks (`length` m tall): their course. */
   points?: [number, number][];
   /** Highway traffic: the ids of the decorative circuits it drives on, each in its own direction. */
   roads?: string[];

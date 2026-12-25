@@ -25,6 +25,7 @@ import { loheacLandmarks } from './loheac';
 import { mexicoLandmarks } from './mexico';
 import { outbackLandmarks } from './outback';
 import type { Barrier, CurbRun, Frame, KerbRun, Landmark } from './scenery';
+import { silverstoneLandmarks } from './silverstone';
 import type { TrackPath } from './trackPath';
 import { usaLandmarks } from './usa';
 import { apexBlocks, yasBridge, yasHotel, yasStand, type NightKit } from './yas';
@@ -58,7 +59,7 @@ const CONCRETE = '#bdbab2';
 const CONCRETE_TOP = '#d8d5cd';
 
 /** Landmarks that TV cameras must keep clear of and can't see through (see broadcast/sightlines.ts). */
-const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop', 'stone-bridge', 'street-house', 'white-church', 'sombrero']);
+const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop', 'stone-bridge', 'the-wing', 'street-house', 'white-church', 'sombrero']);
 
 /** A place to build in: plan position, direction along the front, and which way is back. */
 export class Site {
@@ -130,6 +131,7 @@ export function buildLandmarks(
   const mexico = mexicoLandmarks(group, ctx, crowd);
   const usa = usaLandmarks(group, ctx, crowd);
   const brazil = brazilLandmarks(group, ctx, crowd);
+  const silverstone = silverstoneLandmarks(group, ctx);
   const loheac = loheacLandmarks(group, ctx, crowd);
   const colombia = colombiaLandmarks(group, ctx, crowd);
   tags.landmarks.forEach((l, i) => {
@@ -145,7 +147,8 @@ export function buildLandmarks(
       const [x, z] = site.at(u, depth / 2);
       clear.push({ x, z, r: depth / 2 + 7 });
     }
-    if (l.style === 'painted-houses' || l.style === 'painted-steps' || l.style === 'carnival-floats' || l.style === 'jungle') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 9 });
+    if (l.style === 'painted-houses' || l.style === 'painted-steps' || l.style === 'carnival-floats' || l.style === 'jungle' || l.style === 'earth-bank') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 9 });
+    if (l.style === 'clearing') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: l.length });
     if (l.style === 'oaks') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
     if (l.style === 'grass-bank') {
       const pts = l.points ?? [];
@@ -158,6 +161,7 @@ export function buildLandmarks(
     if (mexico(l, site, depth, ground, rng)) return;
     if (usa(l, site, depth, ground, rng)) return;
     if (brazil(l, site, depth, ground, rng)) return;
+    if (silverstone(l, site, depth, ground)) return;
     if (loheac(l, site, depth, ground, rng)) return;
     if (colombia.build(l, site, depth, ground)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
