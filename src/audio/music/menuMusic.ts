@@ -1,6 +1,6 @@
 /**
- * The calm music between races. Import it on a menu page and it plays: two songs take turns, one goes on
- * where it was on the next page, and after a race it's the other one's turn. Uses the race's music slider.
+ * The calm music between races. frame.ts keeps it going from menu to menu. Two songs take turns, and after a
+ * race it's the other one's turn. Uses the race's music slider.
  */
 import paddockProtocol from '../../../assets/music/paddock-protocol.ogg?url';
 import twoAmTorque from '../../../assets/music/two-am-torque.ogg?url';
@@ -8,9 +8,9 @@ import { MASTER, MUSIC_LEVEL, readVolumes, saveVolumes, STANDARD } from '../volu
 import './menuMusic.css';
 
 const SONGS = [paddockProtocol, twoAmTorque];
-/** Which song, and how far in (s). Lasts as long as the tab. */
+/** Which song, and how far in (s), for a reload. Lasts as long as the tab. */
 const PLACE = 'rallyx-menu-music';
-/** Fades in over this long (s), so changing page isn't a jolt. */
+/** Fades in over this long (s). */
 const FADE = 0.8;
 
 const { volumes, muted: wasMuted } = readVolumes();
@@ -99,6 +99,9 @@ addEventListener('pagehide', () => {
   audio.pause();
 });
 addEventListener('pageshow', play);
+
+/** For clicks and keys this page doesn't see itself. */
+export const wakeMenuMusic = play;
 
 // The slider, in the corner of the page.
 const box = document.createElement('div');

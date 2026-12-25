@@ -1,4 +1,22 @@
 {
+  "track-01": {
+    "title": "Larouco Ascent",
+    "file": "larouco-ascent.ogg",
+    "bpm": 128,
+    "firstBeat": 0.02,
+    "gainDb": -0.6,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 16] },
+      { "from": 24, "loop": [24, 32] },
+      { "from": 32, "loop": [32, 40] },
+      { "from": 36, "loop": [32, 40] }
+    ],
+    "build": { "bars": [48, 64], "enterAt": [48, 52, 56, 60, 62] },
+    "last": { "from": 64, "loop": [64, 80] },
+    "end": [80, 92],
+    "reel": 1
+  },
   "track-02": {
     "title": "Sunlight on the Chicane",
     "file": "sunlight-on-the-chicane.ogg",

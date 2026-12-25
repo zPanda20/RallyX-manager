@@ -1,5 +1,4 @@
 /** spectator.html: a quick race, a full event, or a whole season, with no team of your own. */
-import '../../audio/music/menuMusic';
 import './series.css';
 import { sendRaceToBroadcast, takeRaceOutcome, type RaceOutcome, type RaceSpec, type Weather } from '../../contracts/raceSpec';
 import { DRIVERS, drawGrid, pickField, teamOf } from '../../sim/field';

@@ -2,7 +2,6 @@
  * season.html?slot=1: the event hub, the pre-race calls and the results. Once the
  * World Championship has started it shows that; &show=region goes back to the region.
  */
-import '../../audio/music/menuMusic';
 import './series.css';
 import { sendRaceToBroadcast, takeRaceOutcome } from '../../contracts/raceSpec';
 import type { RaceCalls } from '../../sim/types';

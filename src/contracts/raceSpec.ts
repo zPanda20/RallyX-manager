@@ -71,7 +71,9 @@ function store(): Storage | null {
 /** Series → Broadcast: save the spec and open the broadcast page. */
 export function sendRaceToBroadcast(spec: RaceSpec, raceUrl = './race.html'): void {
   store()?.setItem(PENDING_KEY, JSON.stringify(spec));
-  window.location.href = `${raceUrl}?spec=pending`;
+  // The menus are shown in a frame (src/audio/music/frame.ts). A race takes the whole window.
+  const page = window.frameElement ? window.parent : window;
+  page.location.href = new URL(`${raceUrl}?spec=pending`, window.location.href).href;
 }
 
 /** Broadcast: the spec to play, or null when race.html was opened on its own (dev/quick race). */

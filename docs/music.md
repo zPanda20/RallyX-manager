@@ -9,6 +9,7 @@ Each track can have its own song. It plays behind the race sound and follows the
 | `src/audio/music/songs.ts` | The types for that file. |
 | `src/audio/music/conductor.ts` | Decides which bar comes next. Plain code with no browser parts. |
 | `src/audio/music/musicPlayer.ts` | Plays the bars in the browser. |
+| `src/audio/music/frame.ts` | Keeps that music going from menu to menu. |
 | `src/audio/music/menuMusic.ts` | The calm music between races, and its slider. |
 
 ## How it follows the race
@@ -25,7 +26,11 @@ Viewers have a music slider in the sound panel (see [sound.md](sound.md)). N swi
 
 ## Between races
 
-Two calm songs (`paddock-protocol.ogg` and `two-am-torque.ogg`) take turns in the menus, so the races feel more intense. A page gets them by importing `menuMusic.ts`. A song goes on where it was when you change page, and after a race it's the other one's turn. The slider in the corner is the same music volume as in the race. Browsers only play it after the first click or key on the site.
+Two calm songs (`paddock-protocol.ogg` and `two-am-torque.ogg`) take turns in the menus, so the races feel more intense. After a race it's the other one's turn.
+
+Every menu is its own page, and a page takes its sound with it when it closes. So the first menu you open stays open with the music, and shows the menus in a frame that fills the window (`frame.ts`). Only the frame changes page, and the address bar follows it. A race takes the whole window. A new menu page needs `menuPage(() => import('…'))` in its HTML, like the others, and its name in `MENUS`.
+
+The slider in the corner is the same music volume as in the race. Browsers only play it after the first click or key on the site.
 
 ## Adding a song
 
