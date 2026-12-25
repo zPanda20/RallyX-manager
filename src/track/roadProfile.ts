@@ -7,6 +7,9 @@
  * weighted by its distance to a high power. On a road the nearest metres of it
  * decide, whichever side of the centreline you stand on; between two roads the
  * ground runs smoothly from one to the other; further off the hillside takes over.
+ *
+ * A route can also lean to the side along the way (`elevation.tilts`): each road
+ * height then stands for a tilted piece of road instead of a level one.
  */
 import type { PathId } from './trackTypes';
 import type { TrackPath } from './trackPath';
@@ -19,6 +22,8 @@ const STEP = 2;
 const NEAR = 9;
 /** Where the hillside and the road count the same: about this far from the centreline (m). */
 const SHOULDER = 15;
+/** A leaning road goes on rising or falling this far to each side of its centreline, then stays level (m). */
+const TILT_REACH = 15;
 
 /** Share of a road height at squared distance d2. Only + − × ÷, so it is the same in every browser. */
 function weight(d2: number): number {
@@ -34,11 +39,14 @@ export class RoadProfile {
   private readonly nz: number;
   /** Per cell of REACH m: the road points in it, as x, z, height in turn. */
   private readonly cells: number[][];
+  /** The same for the road points that lean, as x, z, and the lean towards +x and +z (m per m). */
+  private readonly leans: number[][] | null;
   /** The hillside's weight against the roads'. */
   private readonly hill: number;
 
-  constructor(paths: Record<PathId, TrackPath>, profiles: Partial<Record<PathId, number[]>>, skip: (path: PathId, s: number) => boolean = () => false) {
+  constructor(paths: Record<PathId, TrackPath>, profiles: Partial<Record<PathId, number[]>>, skip: (path: PathId, s: number) => boolean = () => false, tilts?: Partial<Record<PathId, number[]>>) {
     const points: [number, number, number][] = [];
+    const leaning: [number, number, number, number][] = [];
     for (const [id, heights] of Object.entries(profiles) as [PathId, number[]][]) {
       const path = paths[id];
       const n = Math.round(path.length / STEP);
@@ -51,6 +59,11 @@ export class RoadProfile {
         const k = Math.min(spans - 1, Math.floor(at));
         const a = heights[k];
         points.push([x, z, a + (heights[(k + 1) % heights.length] - a) * (at - k)]);
+        const tilt = tilts?.[id];
+        if (!tilt) continue;
+        const lean = tilt[k] + (tilt[(k + 1) % tilt.length] - tilt[k]) * (at - k);
+        const q = path.sample((i * path.length) / n);
+        if (lean !== 0) leaning.push([x, z, q.tz * lean, -q.tx * lean]); // (tz, -tx) points to the left of the road
       }
     }
     this.x0 = Math.min(...points.map((p) => p[0]));
@@ -58,7 +71,10 @@ export class RoadProfile {
     this.nx = Math.floor((Math.max(...points.map((p) => p[0])) - this.x0) / REACH) + 1;
     this.nz = Math.floor((Math.max(...points.map((p) => p[1])) - this.z0) / REACH) + 1;
     this.cells = Array.from({ length: this.nx * this.nz }, () => []);
-    for (const [x, z, h] of points) this.cells[Math.floor((z - this.z0) / REACH) * this.nx + Math.floor((x - this.x0) / REACH)].push(x, z, h);
+    const cellOf = (x: number, z: number) => Math.floor((z - this.z0) / REACH) * this.nx + Math.floor((x - this.x0) / REACH);
+    for (const [x, z, h] of points) this.cells[cellOf(x, z)].push(x, z, h);
+    this.leans = leaning.length ? this.cells.map(() => []) : null;
+    for (const l of leaning) this.leans![cellOf(l[0], l[1])].push(...l);
     // What a straight road's points add up to at SHOULDER m from it.
     let sum = 0;
     for (let u = -REACH; u <= REACH; u += STEP) {
@@ -85,6 +101,17 @@ export class RoadProfile {
           const w = weight(d2);
           total += w;
           sum += w * cell[k + 2];
+        }
+        if (!this.leans) continue;
+        const lean = this.leans[j * this.nx + i];
+        for (let k = 0; k < lean.length; k += 4) {
+          const dx = x - lean[k];
+          const dz = z - lean[k + 1];
+          const d2 = dx * dx + dz * dz;
+          if (d2 >= REACH * REACH) continue;
+          const slope2 = lean[k + 2] * lean[k + 2] + lean[k + 3] * lean[k + 3];
+          const max = TILT_REACH * Math.sqrt(slope2);
+          sum += weight(d2) * Math.max(-max, Math.min(max, dx * lean[k + 2] + dz * lean[k + 3]));
         }
       }
     }
