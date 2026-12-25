@@ -114,7 +114,7 @@ export class Track {
       start: new TrackPath(def.paths.start),
     };
     this.crossing = def.elevation.bridge ? findCrossing(def.elevation.bridge, this.paths.main) : null;
-    this.roadProfile = def.elevation.profiles ? new RoadProfile(this.paths, def.elevation.profiles, (path, s) => this.onBridge(path, s)) : null;
+    this.roadProfile = def.elevation.profiles ? new RoadProfile(this.paths, def.elevation.profiles, (path, s) => this.onBridge(path, s), def.elevation.tilts) : null;
     const main = this.paths.main;
     const joker = this.paths.joker;
     const start = this.paths.start;

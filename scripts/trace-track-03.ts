@@ -26,7 +26,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { catmullRom, colourAt, loadDrawing, polylineLength, snapSidewaysByColour } from './lib/drawingTrace';
-import type { BankDef, TrackDef } from '../src/track/trackTypes';
+import type { TrackDef } from '../src/track/trackTypes';
 import { TrackPath } from '../src/track/trackPath';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -232,73 +232,71 @@ const resid = pts.map(({ p, h }) => h - (plane.h0 + plane.dhdx * p[0] + plane.dh
 const amps = solve(K.map((row, i) => row.map((v, j) => v + (i === j ? 0.05 : 0))), resid);
 const bumps = pts.map(({ p }, i) => ({ x: p[0], z: p[1], r: R, h: round(amps[i]) }));
 
-// --- Banking -------------------------------------------------------------------------
-// Fit a banked arc to the tightest part of a corner: centre of curvature,
-// radius and angular extent from the traced route.
-function bankFor(points: P[], closed: boolean, nearPx: P, slope: number, minK: number): BankDef {
-  const path = new TrackPath({ closed, width: 14, points });
-  const [nx, nz] = at(...nearPx);
-  const s0 = path.project(nx, nz).s;
-  // Grow the arc both ways while the curvature stays above minK.
-  const kAt = (s: number) => path.sample(s).k;
-  const sign = Math.sign(kAt(s0));
-  let a = s0;
-  let b = s0;
-  while (b - s0 < 150 && Math.abs(kAt(b + 1)) > minK && Math.sign(kAt(b + 1)) === sign) b += 1;
-  while (s0 - a < 150 && Math.abs(kAt(a - 1)) > minK && Math.sign(kAt(a - 1)) === sign) a -= 1;
-  // Centre: mean of the centres of curvature over the arc.
-  let cx = 0;
-  let cz = 0;
-  let n = 0;
-  for (let s = a; s <= b; s += 1) {
-    const q = path.sample(s);
-    const rr = 1 / q.k; // signed: positive = centre on the right (-tz, tx)
-    cx += q.x - q.tz * rr;
-    cz += q.z + q.tx * rr;
-    n++;
+// --- Road heights and banking --------------------------------------------------------
+// The hills above give the shape of the land. The roads follow them along their
+// centrelines, evened out so there are no ruts, level from side to side except
+// where they are banked. The banking follows the road, and builds up and fades
+// out over a long stretch before and after the corner.
+const mainPath = new TrackPath({ closed: true, width: MAIN_WIDTH, points: mainCtrl });
+const sideRoads = {
+  joker: new TrackPath({ closed: false, width: 12, points: jokerCtrl }),
+  start: new TrackPath({ closed: false, width: 16, points: startCtrl }),
+};
+/** Spacing of the heights (m), and how far the evening out reaches (standard deviation, m). */
+const PROFILE_STEP = 4;
+const EVEN_OUT = 7;
+const land = (x: number, z: number) => bumps.reduce((h, b) => h + b.h * Math.exp(-((x - b.x) ** 2 + (z - b.z) ** 2) / (b.r * b.r)), plane.h0);
+/** Land height along the lap, evened out. */
+function lapHeight(s: number): number {
+  let sum = 0;
+  let total = 0;
+  for (let u = -3 * EVEN_OUT; u <= 3 * EVEN_OUT; u += 1) {
+    const w = Math.exp(-(u * u) / (2 * EVEN_OUT * EVEN_OUT));
+    sum += w * land(...mainPath.pointAt((s + u + mainPath.length) % mainPath.length));
+    total += w;
   }
-  cx /= n;
-  cz /= n;
-  let rSum = 0;
-  for (let s = a; s <= b; s += 1) {
-    const q = path.sample(s);
-    rSum += Math.hypot(q.x - cx, q.z - cz);
-  }
-  const r = rSum / n;
-  const ang = (s: number) => {
-    const q = path.sample(s);
-    return Math.atan2(q.z - cz, q.x - cx);
-  };
-  // Pad the arc a little so the banking eases in before the corner and out after it.
-  let a0 = ang(a);
-  let a1 = ang(b);
-  const mid = ang((a + b) / 2);
-  const TAU = Math.PI * 2;
-  const wrap = (v: number) => ((v % TAU) + TAU) % TAU;
-  // Sweep from a0 increasing to a1 must pass through mid; otherwise travel goes the other way.
-  if (wrap(mid - a0) > wrap(a1 - a0)) [a0, a1] = [a1, a0];
-  const pad = 0.25;
-  return {
-    x: round(cx),
-    z: round(cz),
-    r: round(r),
-    slope,
-    halfWidth: 9,
-    edge: 9,
-    a0: Math.round((a0 - pad) * 1000) / 1000,
-    a1: Math.round((a1 + pad) * 1000) / 1000,
-    fade: 0.45,
-  };
+  return sum / total;
 }
-const banks: BankDef[] = [
+const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10));
+/** A side road runs on the lap's height where the two overlap, easing over to its own within `blend` m of the lap's centreline. */
+function sideHeight(path: TrackPath, s: number, blend: number): number {
+  let sum = 0;
+  let total = 0;
+  for (let u = -3 * EVEN_OUT; u <= 3 * EVEN_OUT; u += 1) {
+    const w = Math.exp(-(u * u) / (2 * EVEN_OUT * EVEN_OUT));
+    // Past an end on the lap, carry on along the lap; past the back of the grid, straight on.
+    const v = s + u;
+    const end = v < 0 ? 0 : v > path.length ? path.length : v;
+    const over = v - end;
+    const p = path.pointAt(end);
+    const lap = mainPath.project(...p);
+    const q = path.sample(end);
+    const h = over === 0 || lap.dist > 3 ? land(p[0] + q.tx * over, p[1] + q.tz * over) : land(...mainPath.pointAt((lap.s + over + mainPath.length) % mainPath.length));
+    sum += w * h;
+    total += w;
+  }
+  const near = mainPath.project(...path.pointAt(s));
+  const own = ease((near.dist - 2) / blend);
+  return own * (sum / total) + (1 - own) * lapHeight(near.s);
+}
+const steps = (length: number) => Math.round(length / PROFILE_STEP);
+const along = (path: TrackPath, f: (s: number) => number, digits = 1000) =>
+  Array.from({ length: steps(path.length) + (path.closed ? 0 : 1) }, (_, i) => Math.round(f((i * path.length) / steps(path.length)) * digits) / digits);
+const profiles = {
+  main: along(mainPath, lapHeight),
+  joker: along(sideRoads.joker, (s) => sideHeight(sideRoads.joker, s, 28)),
+  start: along(sideRoads.start, (s) => sideHeight(sideRoads.start, s, 16)),
+};
+/** Both banked corners are right-handers: full lean from `from` to `to` m, easing in and out over `on` and `off` m. */
+const banked = (lean: number, from: number, to: number, on: number, off: number) => (s: number) => round(ease((s - from + on) / on) * ease((to + off - s) / off) * lean * 1000) / 1000;
+const tilts = {
   // Turn 6: the heavily banked gravel hairpin (about 13.5 degrees).
-  bankFor(mainCtrl, true, [250, 40], 0.24, 1 / 70),
+  main: along(mainPath, banked(0.25, 452, 513, 45, 45), 10000),
   // The joker's far end (about 6 degrees).
-  bankFor(jokerCtrl, false, [30, 780], 0.1, 1 / 35),
-];
+  joker: along(sideRoads.joker, banked(0.105, 138, 153, 30, 30), 10000),
+};
 
 // --- Scenery helpers -----------------------------------------------------------------
-const mainPath = new TrackPath({ closed: true, width: MAIN_WIDTH, points: mainCtrl });
 const sMain = (x: number, y: number) => Math.round(mainPath.project(...at(x, y)).s);
 const rect = (x0: number, y0: number, x1: number, y1: number) => {
   const [a, b] = at(x0, y0);
@@ -320,7 +318,7 @@ const track: TrackDef = {
     main: surfaceRuns(mainPx),
     joker: [{ from: 0, to: round(jokerLen), type: 'dirt' }],
   },
-  elevation: { plane, bumps, banks },
+  elevation: { plane, bumps, profiles, tilts },
   startLine: { path: 'main', s: 0 },
   // The grid fills the straight by race control: back row near its start.
   grid: { path: 'start', frontRowGap: round(startLen - 40), rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.4, stagger: 1.5, poleSide: 'right', slots: 15 },
@@ -355,7 +353,6 @@ const dirt = runs.filter((r) => r.type === 'dirt').reduce((a, r) => a + r.to - r
 console.log(`main ${polylineLength(mainCtrl, true).toFixed(0)} m (${((1 - dirt / LAP_LENGTH_M) * 100).toFixed(0)}% asphalt / ${((dirt / LAP_LENGTH_M) * 100).toFixed(0)}% gravel), joker ${jokerLen.toFixed(0)} m, start ${startLen.toFixed(0)} m, scale ${SCALE.toFixed(4)} m/px`);
 console.log('surfaces', runs);
 console.log('plane', plane, 'bumps', bumps.length, 'max |amp|', Math.max(...bumps.map((b) => Math.abs(b.h))).toFixed(1));
-console.log('banks', banks);
 
 // Check image: traced routes over the drawing.
 const img = await loadImage(DRAWING);

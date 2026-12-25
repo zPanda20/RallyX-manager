@@ -216,6 +216,20 @@ function setView(v: View) {
     controls.target.set(tx, built.groundAt(tx, tz) + 1, tz);
     shadowFocus.copy(controls.target);
     setShadowArea(70);
+  } else if (v === 'jump' && !track.def.jumps.length && track.def.elevation.tilts?.main) {
+    // No jump, but the lap leans: from the inside of its steepest banking, looking across at it.
+    const lean = track.def.elevation.tilts.main;
+    const top = lean.reduce((m, t) => Math.max(m, Math.abs(t)), 0);
+    const first = lean.findIndex((t) => Math.abs(t) === top);
+    let last = first;
+    while (Math.abs(lean[last + 1] ?? 0) === top) last++;
+    const s = (((first + last) / 2) * main.length) / lean.length;
+    const inside = Math.sign(lean[first]);
+    const [cx, cz] = main.pointAt(s, inside * 45);
+    camera.position.set(cx, built.groundAt(cx, cz) + 5, cz);
+    controls.target.copy(at(s, 0, 1));
+    shadowFocus.copy(controls.target);
+    setShadowArea(70);
   } else if (v === 'jump') {
     // Beside the landing, looking back up at the crest.
     const js = track.def.jumps[0]?.s ?? 0;
@@ -254,7 +268,7 @@ function updateChase(dt: number) {
 
 document.querySelectorAll<HTMLButtonElement>('#view-buttons button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view as View)));
 // A track with no jump shows its banked corner on that button instead.
-if (!track.def.jumps.length && track.def.elevation.banks?.length) {
+if (!track.def.jumps.length && (track.def.elevation.banks?.length || track.def.elevation.tilts)) {
   const jb = document.querySelector<HTMLButtonElement>('#view-buttons button[data-view="jump"]');
   if (jb) jb.textContent = 'Banking';
 }

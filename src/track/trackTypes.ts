@@ -44,6 +44,12 @@ export interface ElevationDef {
    * closed one). The ground follows them on and beside the road, level from side to side (roadProfile.ts).
    */
   profiles?: Partial<Record<PathId, number[]>>;
+  /**
+   * How far the road leans to the side along a route that has a profile, spaced the same way: metres of height per
+   * metre across, above 0 with the left side higher (a banked right-hander). It turns about the centreline, which
+   * keeps its height, and follows the road, so the lean can build up and fade out over any length.
+   */
+  tilts?: Partial<Record<PathId, number[]>>;
   /** Jumps: a ridge across the road. */
   ridges?: RidgeDef[];
   /** Banked corners: the road tilts up towards the outside. */
