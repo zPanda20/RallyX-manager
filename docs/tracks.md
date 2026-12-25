@@ -22,6 +22,7 @@ which has no three.js in it.
 | `surfaces.main` | `{from, to, type}` runs by distance along the lap (`asphalt`, `dirt` or `ice`). Anything not listed is asphalt. |
 | `elevation` | `plane` (tilt), `bumps` (Gaussian hills and hollows), `ridges` (jumps) and `banks` (banked corners). `Track.heightAt(x, z)` is smooth everywhere, so the road, terrain and sim all agree. |
 | `elevation.profiles` | Optional: road heights (m) along each route, evenly spaced from start to end. The ground on and beside the roads follows them, level from side to side, and runs smoothly from one road to the next where they are stacked on a slope (`src/track/roadProfile.ts`). Ridges and banks are added on top. |
+| `elevation.tilts` | Optional, with `profiles`: how far each route leans to the side, spaced like its heights, in metres of height per metre across (above 0 with the left side higher, so a banked right-hander). The lean follows the road and turns about its centreline. Use it instead of `banks` where the banking should build up and fade out over a long stretch; `banks` only fits a perfect arc. Height only, like `banks`. |
 | `elevation.ridges` | A crest across the road: centre `x, z`, travel direction `dirX, dirZ`, height `h`, a take-off ramp `up` metres long before the crest and a landing slope `down` metres long after it, fading out between `halfWidth` and `halfWidth + edge` to each side. Smoothstep profiles, so cars fly off the top instead of hitting a step. |
 | `elevation.banks` | A banked corner: around the centre `x, z` the ground rises `slope` m per metre outwards from the circle of radius `r` (the corner's centreline), so the centreline keeps its height and the outside edge is higher. Full slope within `halfWidth` of that circle, fading out over `edge`; only between the angles `a0` and `a1` (radians, `atan2(z − cz, x − cx)`, going from `a0` towards increasing angle), easing in and out over `fade` radians. Height only: the sim's pace doesn't change, but the cars roll with the banking. A negative `slope` makes the bend off camber. |
 | `tiltGrip` | Optional: bends where the tilt changes the grip, `{path, from, to, grip}` with `grip` as a share of the usual: below 1 off camber, above 1 on a steep bank. See "Tilted bends" in [race-sim.md](race-sim.md). |
@@ -94,7 +95,8 @@ How the drawing was read:
 - **Surfaces:** 78% asphalt and 22% gravel on the lap, as drawn (Luke's figure for the real track is 63/37; the drawing has the gravel at turn 6 and down the descent only).
 - **Elevation:** about 32 m from the bottom of turn 9 to the top of turn 6. Heights are set at points along each route and fitted with smooth bumps over a level base, with level shoulders beside every road so a road is flat across unless banked.
   - The climb from the line to turn 1 is 9–13%; the grid itself climbs about 6%.
-  - Turn 6 is banked about 24% (13.5°) right through the hairpin; the joker's far end about 10%. The joker is otherwise level.
+  - Turn 6 is banked about 25% (14°) right through the hairpin; the joker's far end about 10%. The banking follows the road (`elevation.tilts`), and builds up and fades out over 45 m at turn 6 and 30 m on the joker, so there are no ruts on the way in or out.
+  - Everywhere else the road is level from side to side. Its height along the lap (`elevation.profiles`) is the land's, evened out over about 7 m either way.
   - Out of turn 9 the lap climbs at up to 20%, the steepest piece of road in the game.
 - **Scenery:** the `nordic` theme (lush green banks, grey gravel, dense tall spruce with a few birches, forested hills all round), a terraced stand along the grid, crowds on the grass banks (the start climb, turn 1, turn 3, the top of turn 6, the descent and turn 9), race control behind the grid, the paddock east of it, and red farm buildings on the hillsides.
 - **Lap times:** about 43.5 s in the race sim.
@@ -469,6 +471,22 @@ A rallycross lap inside the real circuit at El Tuque, west of Ponce, which stand
   - Big `ponce-letters` inside turn 1, painted `beach-kiosks` behind the stands, `mangroves` round the bay, a rock `breakwater`, palms and `puertorico-flags`. Blocks and tyre walls have the flag's colours.
 - **Lap times:** about 50 s in the race sim.
 - **Race numbers** (200 races, 10 cars): 6.1 overtakes, a lead change in 72% of races, 52% won by under 1.5 s. With 15 cars: 21 overtakes (60 races).
+
+## Track 24: Colombia
+
+The real Autódromo de Tocancipá, on the high plain north of Bogotá, with the coffee, wax palms and painted houses of the coffee country moved in around it. `scripts/make-track-24.ts` builds it.
+
+- **How it was traced:** the asphalt comes from satellite pictures (Copernicus Sentinel-2, 10 m per pixel, so expect a few metres of error). The dirt is ours, cut through the circuit's fields. `tracks/source/track-24-layout.png` is the drawing: Luke picked Tocancipá from three concepts and asked for the best of the other two.
+- **The lap** (anticlockwise, 1369 m, 14 m wide): down the real main straight, the dirt turns 1 and 2 below the coffee hill with the jump after them, back onto the circuit's asphalt, dirt again through the wax palms, then through the painted town onto the straight.
+- **Joker:** carries on around the circuit's own corners after the main straight, all asphalt. It is 280 m long and replaces 232 m of the lap.
+- **Surfaces:** 62% asphalt, 38% dirt.
+- **Elevation:** the lap itself is almost flat (2.9 m), like the real one. The hills are around it.
+- **Scenery:** the `colombia` theme (green pasture, red-brown earth, Andean ridges), and its own pieces in `src/track/colombia.ts`.
+  - **The highway to Bogotá** (`traffic`, `road-sign`) runs behind the stands with moving traffic: chivas, Willys jeeps, yellow taxis, lorries and red city buses. The `roads` of a `traffic` tag name the decorative circuits it drives on. It is closer than the real highway.
+  - **The painted town** (`street-house`) with zócalo panels and balconies on both sides of the road, a white church (`white-church`) and a chapel on the hill.
+  - **The coffee farm** (`coffee`, `finca`) and the wax palm valley (`wax-palms`).
+  - Race control under a giant sombrero vueltiao (`sombrero`), flower displays from Medellín's festival (`silletas`), flower greenhouses (`greenhouses`), Willys jeeps (`jeeps`) and flags (`colombia-flags`).
+- **Race numbers** (200 races, 10 cars): 5.7 overtakes, a lead change in 67% of races, 58% won by under 1.5 s. With 15 cars: 16 overtakes (60 races).
 
 ## Night racing
 

@@ -17,7 +17,7 @@ import { hash2 } from '../src/sim/rng';
 import { inlandOf } from '../src/track/harbour';
 import type { SurfaceRun, TrackDef } from '../src/track/trackTypes';
 import { TrackPath } from '../src/track/trackPath';
-import { control, dist, eased, nearest, resampled, round, smoothed, through, unit, type P } from './lib/trackDesign';
+import { control, dist, eased, nearest, resampled, round, smoothed, splined, unit, type P } from './lib/trackDesign';
 
 const OUT = resolve(import.meta.dirname, '../tracks/track-23.json');
 const START_LINE: P = [715, 770];
@@ -42,14 +42,14 @@ const JUMP: P = [857, 988];
 
 // --- Plan ---------------------------------------------------------------------------
 
-let mainLine = eased(resampled(through(MAIN, true), true), 4, true);
+let mainLine = eased(resampled(splined(MAIN, true, 24), true), 4, true);
 {
   const start = nearest(mainLine, [0, 0]);
   mainLine = [...mainLine.slice(start), ...mainLine.slice(0, start)];
 }
-const jokerLine = eased(resampled(through([mainLine[nearest(mainLine, JOKER_OUT)], ...JOKER, mainLine[nearest(mainLine, JOKER_IN)]], false), false), 3, false);
+const jokerLine = eased(resampled(splined([mainLine[nearest(mainLine, JOKER_OUT)], ...JOKER, mainLine[nearest(mainLine, JOKER_IN)]], false, 24), false), 3, false);
 // It joins the lap before the line, because the lap comes back onto the strip there.
-const startLine = resampled(through([...START, mainLine[mainLine.length - 14], mainLine[mainLine.length - 1]], false), false);
+const startLine = resampled(splined([...START, mainLine[mainLine.length - 14], mainLine[mainLine.length - 1]], false, 24), false);
 
 const mainPath = new TrackPath({ closed: true, width: MAIN_WIDTH, points: control(mainLine, true) });
 const jokerPath = new TrackPath({ closed: false, width: JOKER_WIDTH, points: control(jokerLine, false) });
@@ -193,7 +193,7 @@ const scenery: TrackDef['scenery'] = [
   { type: 'circuit', id: 'point', width: 15, points: spots([[800, 865], [845, 920], [914, 1011], [948, 1056]]) },
   { type: 'circuit', id: 'outer', width: 13, points: spots([[900, 580], [909, 554], [916, 510], [905, 470], [877, 431], [840, 372], [806, 330], [770, 318], [725, 345], [672, 392], [620, 428], [560, 452], [505, 470]]) },
   { type: 'circuit', id: 'infield', width: 10, points: spots([[700, 607], [730, 606], [763, 602], [810, 599], [842, 598]]) },
-  { type: 'circuit', id: 'karts', width: 7, kerbs: true, points: spots(through(kart, true).filter((_, i) => i % 6 === 0).concat([kart[0]])) },
+  { type: 'circuit', id: 'karts', width: 7, kerbs: true, points: spots(splined(kart, true, 24).filter((_, i) => i % 6 === 0).concat([kart[0]])) },
   { type: 'circuit', id: 'highway', width: 20, dashes: true, points: spots([[60, 255], [200, 285], [320, 306], [430, 318], [540, 326], [640, 322], [740, 296], [850, 256], [980, 226], [1110, 196], [1250, 150]]) },
   // --- The strip: race control across from the line, stands with their backs to the sea, kiosks behind them
   { type: 'landmark', style: 'parque-de-bombas', ...front(strip(13, -18), strip(-11, -18)), depth: 12 },
