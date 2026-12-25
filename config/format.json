@@ -11,7 +11,7 @@
     "weather": { "dry": 0.5, "damp": 0.25, "wet": 0.25 },
     "desert": { "tracks": ["track-10", "track-13", "track-14"], "weather": { "dry": 0.9, "damp": 0.05, "wet": 0.05 } }
   },
-  "regional": { "entry": 75 },
+  "regional": { "entry": 75, "rounds": 6 },
   "world": { "perRegion": 24 },
   "oneOffLiveries": { "chance": 0.25 }
 }

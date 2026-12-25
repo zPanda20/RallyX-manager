@@ -7,7 +7,6 @@
 import type { RaceCalls } from '../sim/types';
 import { createRng } from '../sim/rng';
 import { FORMAT } from './config';
-import { regionById } from './regions';
 import { createSeason, drawCalendar, playerDrivers, seasonState, type SeasonRecord } from './season';
 import { seedFrom, shuffled } from './seeds';
 
@@ -35,7 +34,8 @@ export function startWorld(s: SeasonRecord): SeasonRecord {
   const regions = [s, ...s.others!];
   const seed = seedFrom(s.seed, 'world');
   const rng = createRng(seedFrom(seed, 'tracks'));
-  const tracks = through.map((q) => shuffled(regionById(q.region).tracks, rng)[0]);
+  // Only tracks the region raced on: the ones sitting out sit this out too.
+  const tracks = regions.map((r) => shuffled(r.calendar.map((c) => c.trackId), rng)[0]);
   const format = {
     ...s.format,
     entry: { ...s.format.entry, min: ids.size, max: ids.size, automatic: ids.size },

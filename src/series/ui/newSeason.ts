@@ -5,9 +5,8 @@ import { carLabel, carOf } from '../../sim/cars';
 import { DRIVERS, TEAMS } from '../../sim/field';
 import type { TeamDef } from '../../sim/types';
 import { trackDef, trackName } from '../../track/tracks';
-import { REGIONS, regionOfTeam } from '../regions';
-import { listSlots, writeSlot } from '../saves';
-import { createSeason } from '../season';
+import { REGIONS, regionOfTeam, roundsIn } from '../regions';
+import { listSlots, startSeason } from '../saves';
 import { ratingBars } from './callsView';
 import type { CarView } from './carView';
 import { button, h, logo } from './dom';
@@ -38,7 +37,8 @@ function pick(t: TeamDef, driver = 0) {
   if (regionInfo.dataset.region !== region.id) {
     regionInfo.dataset.region = region.id;
     REGIONS.forEach((r, i) => tabs[i].setAttribute('aria-pressed', String(r === region)));
-    regionInfo.replaceChildren(h('b', {}, `${region.teams.length} teams, ${region.tracks.length} rounds: `), region.tracks.map((id) => trackName(trackDef(id))).join(', '));
+    const rounds = roundsIn(region);
+    regionInfo.replaceChildren(h('b', {}, `${region.teams.length} teams, ${rounds} rounds${rounds < region.tracks.length ? ` from these ${region.tracks.length} tracks` : ''}: `), region.tracks.map((id) => trackName(trackDef(id))).join(', '));
     grid.replaceChildren(...teams.filter((x) => region.teams.includes(x.id)).map((x) => cards.get(x.id)!));
   }
   teams.forEach((x) => cards.get(x.id)!.setAttribute('aria-pressed', String(x === t)));
@@ -61,7 +61,7 @@ function begin() {
   if (!free) return pick(team, shownDriver);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   try {
-    writeSlot(free.slot, createSeason({ seed, teamId: team.id, region: regionOfTeam(team.id).id }));
+    startSeason(free.slot, { seed, teamId: team.id, region: regionOfTeam(team.id).id });
   } catch {
     detail.append(h('p', { class: 'problem' }, 'The browser would not save the season. Check that this site may store data.'));
     return;

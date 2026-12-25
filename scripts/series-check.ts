@@ -18,10 +18,10 @@ import driverIds from '../data/driverIds.json';
 import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
-import { REGIONS } from '../src/series/regions';
+import { REGIONS, roundsIn, seasonTracks } from '../src/series/regions';
 import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
 import { placesPerRegion, qualifiers, startWorld } from '../src/series/world';
-import { clearSlot, listSlots, readSlot, SAVE_VERSION, writeSlot } from '../src/series/saves';
+import { clearSlot, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
 import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { shuffled } from '../src/series/seeds';
 import { RacePool } from './series-pool';
@@ -225,6 +225,53 @@ for (const d of everyone) check(d.age !== undefined && d.age >= 16 && d.age < 70
 for (const d of FREE_AGENTS) check(!('team' in d) && !('seat' in d) && REGIONS.some((r) => r.id === d.region), `${d.id}: a free agent needs a region and no team`);
 for (const r of REGIONS) check(DRIVERS.filter((d) => r.teams.includes(d.team)).length >= FORMAT.regional!.entry, `${r.id}: too few drivers to fill an event`);
 
+/** A regional season has its number of rounds, on different tracks of the region. */
+function checkCalendar(s: SeasonRecord) {
+  const { tracks } = REGIONS.find((r) => r.id === s.region)!;
+  const visits = s.calendar.map((c) => c.trackId);
+  check(visits.length === Math.min(FORMAT.regional!.rounds!, tracks.length) && new Set(visits).size === visits.length && visits.every((id) => tracks.includes(id)), `${s.id}: wrong tracks in the ${s.region} calendar`);
+}
+
+// The rotation: nobody sits out twice running, every track gets its turn, and a new track is raced straight away.
+check(new Set(REGIONS.map((r) => roundsIn(r))).size === 1, 'the regions don\'t all have the same number of rounds');
+for (const n of [5, 6, 7, 8]) {
+  const tracks = Array.from({ length: n }, (_, i) => `t${i}`);
+  const rounds = Math.min(6, n);
+  const satOut = new Set<string>();
+  let last: string[] = [];
+  let resting: string[] = [];
+  for (let year = 0; year < 200; year++) {
+    const now = seasonTracks(tracks, 6, last, createRng(year));
+    check(now.length === rounds && new Set(now).size === rounds && now.every((id) => tracks.includes(id)), `${n} tracks, year ${year}: raced ${now.join()}`);
+    check(resting.every((id) => now.includes(id)), `${n} tracks, year ${year}: a track sat out twice running`);
+    last = now;
+    resting = tracks.filter((id) => !now.includes(id));
+    resting.forEach((id) => satOut.add(id));
+  }
+  check(satOut.size === (n > 6 ? n : 0), `${n} tracks: ${satOut.size} of them ever sat out`);
+  check(['new1', 'new2'].every((id) => seasonTracks([...tracks, 'new1', 'new2'], 6, last, createRng(n)).includes(id)), `${n} tracks: a new track sat out its first season`);
+}
+
+// Seasons started one after another, as the pages do it, in all three regions and with the slot deleted each time.
+{
+  const store = new MemoryStore();
+  let before = new Map<string, string[]>();
+  for (let year = 0; year < 12; year++) {
+    startSeason(1, { seed: 900 + year, teamId: null, region: REGIONS[year % REGIONS.length].id }, store);
+    const slot = readSlot(1, store);
+    if (slot.status !== 'ok') throw new Error('a new season was not saved');
+    const all = [slot.season, ...slot.season.others!];
+    all.forEach(checkCalendar);
+    const now = new Map(all.map((s) => [s.region!, s.calendar.map((c) => c.trackId)]));
+    for (const r of REGIONS) check(r.tracks.every((id) => !before.has(r.id) || before.get(r.id)!.includes(id) || now.get(r.id)!.includes(id)), `${r.id}, year ${year}: a track sat out twice running`);
+    before = now;
+    clearSlot(1, store);
+  }
+  store.setItem('rx.lastTracks', '{oops');
+  startSeason(1, { seed: 1, teamId: null, region: REGIONS[0].id }, store);
+  check(readSlot(1, store).status === 'ok', 'a broken track history stops a new season');
+}
+
 function madeUpSeason(n: number): SeasonRecord {
   // Teams of up to 4 cars.
   const drivers: DriverDef[] = Array.from({ length: n }, (_, i) => ({ ...DRIVERS[i % DRIVERS.length], id: `d${i}`, team: `t${i >> 2}` }));
@@ -236,7 +283,7 @@ const madeUp = [
   ...REGIONS.map((r, i) => {
     const s = createSeason({ seed: 200 + i, teamId: r.teams[i], region: r.id });
     check(sameSet(s.teams.map((t) => t.id), r.teams) && s.drivers.every((d) => r.teams.includes(d.team)), `${r.id}: a season with teams from another region`);
-    check(sameSet(s.calendar.map((c) => c.trackId), r.tracks), `${r.id}: a season doesn't visit each of its tracks once`);
+    checkCalendar(s);
     return s;
   }),
 ];
@@ -278,7 +325,7 @@ function checkWorldStart(s: SeasonRecord): SeasonRecord {
   const want = all.flatMap((r) => seasonState(r).drivers.slice(0, 24).map((d) => d.id));
   check(startWorld(s) === world && s.world === world, `${s.id}: the World Championship was started twice`);
   check(placesPerRegion(s) === 24 && sameSet(world.drivers.map((d) => d.id), want), `${world.id}: not the top 24 of each region`);
-  check(world.calendar.length === 3 && all.every((r) => world.calendar.filter((c) => REGIONS.find((x) => x.id === r.region)!.tracks.includes(c.trackId)).length === 1), `${world.id}: not one round per region`);
+  check(world.calendar.length === 3 && all.every((r) => world.calendar.filter((c) => r.calendar.some((x) => x.trackId === c.trackId)).length === 1), `${world.id}: not one round per region`);
   check(seasonState(world).drivers.every((d) => d.points === 0) && world.events[0].scorers === 0 && world.events[0].seeding.length === 72, `${world.id}: doesn't start from zero with 72 cars`);
   check(sameSet(playerDrivers(world), playerDrivers(s).filter((id) => want.includes(id))), `${world.id}: wrong drivers for the player`);
   check(championshipName(world) === 'World Championship', `${world.id}: wrong name`);

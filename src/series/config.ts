@@ -42,8 +42,11 @@ export interface FormatConfig {
     weather: Record<Weather, number>;
     desert?: { tracks: string[]; weather: Record<Weather, number> };
   };
-  /** Cars at every event of a regional season. Missing in older saved seasons. */
-  regional?: { entry: number };
+  /**
+   * Cars at every event of a regional season, and its number of rounds. In a region with more tracks
+   * than rounds, the rest sit the season out. Missing in older saved seasons (`rounds` also in newer ones).
+   */
+  regional?: { entry: number; rounds?: number };
   /** The World Championship: how many drivers go through from each region. Missing in older saved seasons. */
   world?: { perRegion: number };
   /** How likely a team that has one-off liveries is to run one at an event. Missing in older saved seasons. */
