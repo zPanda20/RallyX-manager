@@ -457,12 +457,12 @@ The real Ancol rallycross circuit in Jakarta, Indonesia. Traced from the event m
 
 ## Track 22: Japan
 
-The west course of the real Ebisu Circuit, in the hills above Nihonmatsu in Fukushima, where Japan's first rallycross was held in 2017. Luke picked it from three real circuits and asked for the two jumps. `tracks/source/track-22-layout.png` is the approved drawing and `scripts/make-track-22.ts` builds it.
+The west course of the real Ebisu Circuit, in the hills above Nihonmatsu in Fukushima, where Japan's first rallycross was held in 2017. Luke picked it from three real circuits and asked for the two jumps. `tracks/source/track-22-layout.png` is the approved drawing (the joker has changed since) and `scripts/make-track-22.ts` builds it.
 
 - **How it was traced:** from the aerial photo and the elevation survey of the Geospatial Information Authority of Japan. The heights are kept in `tracks/source/track-22-ground.json`: every 8 m by the circuit, every 40 m for the mountains round it (`relief` tag).
 - **Size:** the lap is 1371 m, the road 14 m wide and the joker 11 m. The real western hairpin is further out; ours is pulled in to shorten the lap.
 - **The lap** (anticlockwise): out along the pit straight, right at turn 1, onto gravel at turn 2, the turn 3 hairpin, back along the hillside over both jumps and under the great gate, onto asphalt for the banked turn 5, then the turn 7 hairpin.
-- **Joker:** a tight right onto the drift circuit's skid pad and round its south side, 200 m in place of 191 m. It costs about 1.9 s.
+- **Joker:** off the straight at an easy angle onto the drift circuit's skid pad, a tight right and a tighter left, then along its south side: 218 m in place of 196 m. It costs about 4.5 s. The drawing had the tight right at the split itself, 50 m after the start line. Cars reached it at 155 km/h and had to stop in the pack on lap 1; braking earlier for it only moved the pile-up onto the straight. In 40 races with 15 cars, lap 1 contacts round the entry went from 3.8 to 1.5 a race.
 - **Surfaces:** 58% asphalt, 42% gravel. The real course is all asphalt.
 - **Elevation:** 22 m, as surveyed. The two jumps (0.8 m lips, 0.85 s and 0.95 s in the air) are our own, and so is the 18% slope of the banking in turn 5.
 - **Scenery:** the `japan` theme, with the pieces in `src/track/japan.ts`.
@@ -472,7 +472,7 @@ The west course of the real Ebisu Circuit, in the hills above Nihonmatsu in Fuku
   - **In the valley:** a `festival` round a drum tower, thatched farmhouses (`minka`), `rice-terraces`, and a bullet train on its viaduct (`shinkansen`, `length` is the height of the deck).
   - Cherry trees that drop petals (`sakura`), red maples (`momiji`) and `bamboo`.
 - **Lap times:** about 45 to 46 s in the race sim.
-- **Race numbers** (60 races, 10 cars): 4.2 overtakes, a lead change in 60% of races, 52% won by under 1.5 s. In the wet: 7.3 overtakes, 70% and 50% (40 races). With 15 cars: 15.6 overtakes (40 races).
+- **Race numbers** (60 races, 10 cars): 4.9 overtakes, a lead change in 60% of races, 52% won by under 1.5 s. In the wet: 5.8 overtakes, 75% and 50% (40 races). With 15 cars: 13.8 overtakes (40 races).
 
 ## Track 23: Puerto Rico
 
