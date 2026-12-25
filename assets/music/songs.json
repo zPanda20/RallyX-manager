@@ -17,5 +17,23 @@
     "last": { "from": 71, "loop": [71, 87] },
     "end": [87, 93],
     "reel": 1
+  },
+  "track-18": {
+    "title": "Redline Grip",
+    "file": "redline-grip.ogg",
+    "bpm": 128,
+    "firstBeat": 0,
+    "gainDb": -0.3,
+    "grid": [0, 4],
+    "levels": [
+      { "from": 4, "loop": [12, 20] },
+      { "from": 44, "loop": [44, 60] },
+      { "from": 20, "loop": [12, 28] },
+      { "from": 36, "loop": [28, 44] }
+    ],
+    "build": { "bars": [60, 72], "enterAt": [60, 64, 68] },
+    "last": { "from": 72, "loop": [80, 88] },
+    "end": [88, 95],
+    "reel": 1
   }
 }
