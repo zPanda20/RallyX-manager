@@ -290,7 +290,7 @@ const scenery: TrackDef['scenery'] = [
   ...([[T.t1 - 40, T.t1 + 22, 'right'], [T.t3 - 12, T.t3 + 14, 'left'], [T.t5 - 26, T.t5 + 26, 'left'], [T.t7 - 22, T.t7 + 22, 'left']] as [number, number, Side][]).map(([from, to, side]) => ({ type: 'kerb', path: 'main', from, to, side, width: 1.3, colours: ['#c8102e', '#f4f1ea'] })),
   barrier('main', 0, 40, 'right', 'concrete', { banners: true, fence: true }),
   barrier('main', 0, T.t1 - 72, 'left', 'concrete', { banners: true }),
-  barrier('start', 0, S - 30, 'right', 'concrete', { banners: true, fence: true }),
+  barrier('start', 0, S, 'right', 'concrete', { banners: true, fence: true }),
   barrier('main', T.t1 - 40, T.t1 + 34, 'left', 'tyres', RED_WHITE),
   barrier('main', T.t3 - 26, T.t3 + 34, 'right', 'tyres', RED_WHITE),
   barrier('main', T.t4 - 50, T.t4 + 40, 'right', 'tyres', RED_WHITE),

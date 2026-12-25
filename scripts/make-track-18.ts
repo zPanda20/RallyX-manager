@@ -325,8 +325,10 @@ const scenery: TrackDef['scenery'] = [
   { type: 'lamps', height: 7, points: spots([...every(mainPath, T.t3 + 6, T.t4 + 30, 26, [-12.5, 12.5]), ...every(mainPath, T.t5 + 10, T.t6 - 20, 30, [-12.5]), [206, 240], [250, 240], [292, 240], ...every(startPath, 6, 92, 28, [-12.5])]) },
   // --- Barriers. The bridge has walls of its own.
   ...both('main', 0, T.t1 - 26, 'concrete', { banners: true, fence: true }),
-  ...both('main', T.t11 + 26, L, 'concrete', { banners: true, fence: true }),
+  ...both('main', T.t11 + 24, L, 'concrete', { banners: true, fence: true }),
   ...both('start', 0, sStart(24, 330) - 20, 'concrete', { banners: true, fence: true }),
+  // From here to the line the spur shares the lap's own walls, which start where its last default step ends.
+  ...both('start', 102.01, 206, 'none'),
   barrier('main', T.t1 - 26, T.t1 + 34, 'right', 'tyres', TYRES),
   ...both('main', shed.from - 4, shed.to + 6, 'blocks', FLAG),
   barrier('main', T.t2 - 10, T.t2 + 18, 'right', 'tyres', TYRES),

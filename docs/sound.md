@@ -9,7 +9,8 @@ Every sound is made in code while the race plays. There are no recordings, so no
 | `driveTrace.ts` | Works out gears, revs and throttle for every car from the timeline, once per race. |
 | `ground.ts` | What is under a car: asphalt, gravel, sand, dirt, ice or water. |
 | `raceSound.ts` | Each frame, turns the race as seen from the camera into numbers for the mixer: loudness, left/right, distance, pitch. Plays event sounds. |
-| `player.ts` | Starts the audio in the browser, and keeps volume and mute (saved in localStorage). |
+| `player.ts` | Starts the audio in the browser, and applies volume and mute. |
+| `volumes.ts` | The volume sliders, saved in localStorage and shared with the menus. |
 | `synth/` | The sounds themselves. Plain maths with no browser code: it runs on the browser's audio thread (`processor.ts`) and in Node (`npm run sound`). |
 
 The race page calls `sound.setRace()` for a new race and `sound.update()` for every frame it shows, live or replay. When the calls stop (paused, results up), the mixer fades out by itself.
