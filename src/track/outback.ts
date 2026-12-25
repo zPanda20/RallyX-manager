@@ -1,6 +1,6 @@
 /**
  * The Australia track's own pieces (track 13): the giant red rock in the middle,
- * the dry creek, the painted grandstands, the roadhouse, a windmill, a road
+ * the dry creek, the painted grandstands, a windmill, a road
  * train, ghost gums and kangaroos. Render only.
  *
  * The paintings on the grandstands are in the spirit of Central Desert dot
@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { createRng, hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
 import type { CrowdSpot, LandmarkContext, Site } from './landmarks';
+import { roadhouse } from './roadhouse';
 import type { CreekTag, MonolithTag } from './scenery';
 
 type P = [number, number];
@@ -424,27 +425,7 @@ function flags(group: THREE.Group, s: Site, length: number, ctx: LandmarkContext
   group.add(cloth.mesh(flagCloth(), 'Flags'));
 }
 
-// --- Roadhouse, windmill, road train --------------------------------------------------------------
-
-function roadhouse(s: Site, length: number, depth: number, ground: Ground) {
-  const g = ground(0, length);
-  const y = g.hi;
-  const mid = length / 2;
-  // Cream weatherboard under a rusty tin roof, with a deep verandah in front.
-  s.box(mid, depth / 2, g.lo - 0.5, length, depth, y - g.lo + 4, '#e7d6b4');
-  s.box(mid, -0.06, y, length, 0.1, 1, '#2f7f86');
-  for (let u = 2; u < length - 1; u += 3) s.box(u, -0.08, y + 1.3, 1.7, 0.14, 1.4, '#3a4a52');
-  s.box(mid + 1.5, -0.12, y, 1.3, 0.16, 2.4, '#5b3a28');
-  s.hipRoof(-0.6, length + 0.6, -0.6, depth + 0.6, y + 3.5, 1.9, length * 0.6, '#a4482c');
-  const eave = (u: number, v: number, h: number) => s.p(u, v, y + h);
-  s.fb.quad(eave(-0.6, -2.4, 2.8), eave(length + 0.6, -2.4, 2.8), eave(length + 0.6, 0, 3.5), eave(-0.6, 0, 3.5), '#b8593a');
-  for (let u = 0; u <= length + 0.01; u += length / 4) s.box(u, -2.2, g.lo - 0.3, 0.16, 0.16, y - g.lo + 3.1, CREAM);
-  // Two old fuel pumps.
-  for (const u of [mid - 2.6, mid - 1]) {
-    s.box(u, -1.4, g.lo - 0.2, 0.7, 0.5, 1.9, '#c8262c', '#f6f1e4');
-    s.box(u, -1.67, y + 1, 0.45, 0.06, 0.4, '#f6f1e4');
-  }
-}
+// --- Roadhouse sign, windmill, road train (the roadhouse is in roadhouse.ts) -----------------------
 
 /** The roadhouse's tall sign, readable from both sides. */
 function roadhouseSign(group: THREE.Group, s: Site, y: number) {
@@ -591,7 +572,7 @@ export function outbackLandmarks(group: THREE.Group, ctx: LandmarkContext, crowd
   return (l: { style: string; length: number; tiers?: number; points?: P[] }, s: Site, depth: number, ground: Ground, rng: () => number): boolean => {
     if (l.style === 'painted-stand') paintedStand(group, (art ??= newArt()), s, l.length, l.tiers ?? 12, ground, crowd, rng);
     else if (l.style === 'australia-flags') flags(group, s, l.length, ctx);
-    else if (l.style === 'roadhouse') roadhouse(s, l.length, depth, ground);
+    else if (l.style === 'roadhouse') roadhouse(group, s, l.length, depth, ground, ctx, crowd, rng);
     else if (l.style === 'roadhouse-sign') roadhouseSign(group, s, ctx.groundAt(...s.at(2.7, 0)));
     else if (l.style === 'windmill') windmill(s, l.length, ctx);
     else if (l.style === 'road-train') roadTrain(s, l.length, ctx);

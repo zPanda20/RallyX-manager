@@ -5,7 +5,9 @@
  * Luke mixed three concepts: "The Rock" as the base, the elbow, the hairpin and
  * the dry creek of "Boomerang", and the roadhouse joker of "Road Train". The
  * drawing he approved is tracks/source/track-13-layout.png; he then asked for
- * the creek to run further and for Aboriginal-themed grandstands.
+ * the creek to run further and for Aboriginal-themed grandstands. After racing
+ * it he had the joker moved: it rejoined at 98 km/h among cars doing 147. The
+ * new one, tracks/source/track-13-joker.png, skips the jump through the creek.
  *
  * Positions below are metres on that drawing, x right and z down; `at` moves
  * them so the start line is the origin.
@@ -27,10 +29,13 @@ const JOKER_WIDTH = 13;
 
 // The lap, from the start line along the highway (anticlockwise).
 const MAIN = corners([[0, 340, 0], [303, 340, 45], [372, 398, 18], [404, 366, 18], [340, 296, 45], [318, 190, 170], [172, -78, 72], [15, 130, 260], [-80, 340, 17]]);
-// The joker leaves on the outside and goes round the back of the roadhouse.
-const JOKER_OUT = at(74, 48);
-const JOKER_IN = at(-45, 262);
-const JOKER = corners([[35, 98, 38], [-22, 111, 30], [-26, 173, 34], [-14, 205, 30]]);
+// The joker leaves on the outside after turn 3 and drops into the creek beside the jump. It
+// comes back at the lap's own speed going into the elbow, where the racing line is on the inside.
+const JOKER_OUT_S = 535;
+const JOKER_IN_S = 870;
+const JOKER = corners([[357, 165, 50], [354, 110, 22], [308, 94, 34], [284, 60, 30]]);
+/** Road heights along the joker, by the share of it driven. Outside these it follows the lap beside it. */
+const JOKER_HEIGHTS: [number, number][] = [[0.2, 5], [0.4, 3], [0.47, 0.7], [0.62, 0.7], [0.7, 2.9], [0.8, 3.6]];
 // The grid straight. It ends 8 m before the line: a car has to be on the lap when it crosses it.
 const START = [at(-150, 340), at(-8, 340)];
 
@@ -58,15 +63,15 @@ let mainLine = eased(resampled(rounded(MAIN, true), true), 2.5, true);
   const start = nearest(mainLine, [0, 0]);
   mainLine = [...mainLine.slice(start), ...mainLine.slice(0, start)];
 }
+const mainPath = new TrackPath({ closed: true, width: MAIN_WIDTH, points: control(mainLine, true) });
 const jokerLine = (() => {
-  const out = nearest(mainLine, JOKER_OUT);
-  const back = nearest(mainLine, JOKER_IN);
-  const line: Corner[] = [[...mainLine[out], 0], ...JOKER, [...mainLine[back], 0]];
+  // It leaves and comes back side by side with the lap, `lateral` m to the right of its middle.
+  const beside = (s: number, lateral: number, r: number): Corner => [...mainPath.pointAt(s, lateral), r];
+  const line: Corner[] = [beside(JOKER_OUT_S, 0, 0), beside(585, 17, 60), ...JOKER, beside(827, 16, 60), beside(JOKER_IN_S, 0, 0)];
   return eased(resampled(rounded(line, false), false), 2, false);
 })();
 const startLine = resampled(START, false);
 
-const mainPath = new TrackPath({ closed: true, width: MAIN_WIDTH, points: control(mainLine, true) });
 const jokerPath = new TrackPath({ closed: false, width: JOKER_WIDTH, points: control(jokerLine, false) });
 const startPath = new TrackPath({ closed: false, width: MAIN_WIDTH, points: control(startLine, false) });
 const L = Math.floor(mainPath.length);
@@ -79,7 +84,17 @@ const clear = (x: number, z: number) => Math.min(...[mainPath, jokerPath, startP
 // --- Heights --------------------------------------------------------------------------
 
 const mainHeight = heightsAlong(mainLine, HEIGHTS, 7);
-const jokerHeight = smoothed(jokerLine.map((p) => mainHeight[nearest(mainLine, p)]), 6, false);
+const jokerHeight = smoothed(
+  jokerLine.map((p, i) => {
+    const t = i / (jokerLine.length - 1);
+    const k = JOKER_HEIGHTS.findIndex(([share]) => share >= t);
+    if (k <= 0) return mainHeight[nearest(mainLine, p)];
+    const [[t0, h0], [t1, h1]] = [JOKER_HEIGHTS[k - 1], JOKER_HEIGHTS[k]];
+    return h0 + ((h1 - h0) * (t - t0)) / (t1 - t0);
+  }),
+  6,
+  false,
+);
 const startHeight = startLine.map(() => PLAIN);
 const ground = new GroundFit(PLAIN);
 {
@@ -181,34 +196,34 @@ const scenery: TrackDef['scenery'] = [
   standBeside(T.t4 - 28, T.t4 + 28, 14, 11),
   { type: 'paddock', x0: at(-150, 0)[0], z0: at(0, 366)[1], x1: at(-30, 0)[0], z1: at(0, 412)[1] },
   { type: 'landmark', style: 'road-train', ...front([-250, 351], [-200, 351]), depth: 3 },
-  // --- The roadhouse inside the joker
-  { type: 'landmark', style: 'roadhouse', ...front([-1, 124.4], [-7, 134.8]), depth: 4.6 },
-  { type: 'landmark', style: 'roadhouse-sign', ...front([-58, 150], [-52, 144]), depth: 1 },
-  { type: 'landmark', style: 'windmill', x: at(-74, 118)[0], z: at(-74, 118)[1], dirX: 0.6, dirZ: -0.8, length: 14, depth: 3 },
+  // --- The roadhouse, between the jump and the joker
+  { type: 'landmark', style: 'roadhouse', ...front([327.2, 159.9], [316.3, 138.5]), depth: 11 },
+  { type: 'landmark', style: 'roadhouse-sign', ...front([333, 198], [339, 199.2]), depth: 1 },
+  { type: 'landmark', style: 'windmill', x: at(388, 170)[0], z: at(388, 170)[1], dirX: 0.6, dirZ: -0.8, length: 14, depth: 3 },
   landmark('ghost-gums', gums, 13),
-  landmark('ghost-gums', [[-62, 176], [-70, 96], [-48, 70], [20, 40], [355, 250], [372, 205], [300, 20], [430, 330], [-110, 300], [-120, 250]], 14),
+  landmark('ghost-gums', [[-62, 176], [-38, 150], [-70, 96], [-48, 70], [-20, 112], [20, 40], [368, 250], [380, 205], [300, 20], [430, 330], [-110, 300], [-120, 250]], 14),
   landmark('kangaroos', [[-104, 206], [-109, 214], [-98, 217], [-114, 203], [440, 250], [447, 258], [452, 246], [330, 40], [337, 34], [60, -58], [68, -64], [55, -68]]),
   // --- Barriers
   ...both('main', 0, dirtFrom, 'concrete', { banners: true, fence: true }),
   ...both('main', dirtTo, L, 'concrete', { banners: true }),
   ...both('start', 0, Math.floor(startPath.length), 'concrete', { banners: true }),
   barrier('main', T.t2 - 46, T.t2 + 48, 'right', 'tyres', OCHRES),
-  barrier('main', T.t4 - 95, T.t4 + 95, 'right', 'tyres', OCHRES),
+  barrier('main', JOKER_IN_S + 2, T.t4 + 95, 'right', 'tyres', OCHRES),
   barrier('main', T.t5 - 40, dirtTo, 'right', 'tyres', OCHRES),
-  barrier('joker', sJoker(-10, 112) - 24, sJoker(-24, 150) + 40, 'right', 'tyres', OCHRES),
+  barrier('joker', sJoker(356, 150), sJoker(310, 94), 'right', 'tyres', OCHRES),
+  barrier('joker', sJoker(290, 70) - 12, sJoker(290, 70) + 16, 'left', 'tyres', OCHRES),
   // --- Spectators on the banks
   crowd('main', T.t1 - 10, T.t1 + 38, 'right', 9),
   crowd('main', T.t2 + 52, T.t2 + 96, 'right', 9),
-  crowd('main', jump.s - 34, jump.s - 4, 'right', 10),
-  crowd('main', jump.s + 48, jump.s + 92, 'right', 10),
   crowd('main', T.t5 - 80, T.t5 - 22, 'right', 9),
-  crowd('joker', sJoker(-10, 112) - 10, sJoker(-24, 150) + 26, 'right', 7),
+  crowd('joker', sJoker(357, 165) - 30, sJoker(355, 135), 'right', 9),
+  crowd('joker', sJoker(308, 94) + 8, sJoker(284, 60), 'right', 9),
 ];
 
 const track: TrackDef = {
   id: 'track-13',
   name: 'Australia',
-  notes: "A custom outback circuit: Luke's mix of three concepts drawn for it (tracks/source/track-13-layout.png). Built by scripts/make-track-13.ts.",
+  notes: "A custom outback circuit: Luke's mix of three concepts drawn for it (tracks/source/track-13-layout.png), with the joker moved to the creek (track-13-joker.png). Built by scripts/make-track-13.ts.",
   paths: {
     main: { closed: true, width: MAIN_WIDTH, points: control(mainLine, true) },
     joker: { closed: false, width: JOKER_WIDTH, points: control(jokerLine, false), from: { path: 'main' }, to: { path: 'main' } },
