@@ -3815,7 +3815,7 @@
   {
    "type": "barrier",
    "path": "main",
-   "from": 1274,
+   "from": 1272,
    "to": 1383,
    "side": "left",
    "style": "concrete",
@@ -3826,7 +3826,7 @@
   {
    "type": "barrier",
    "path": "main",
-   "from": 1274,
+   "from": 1272,
    "to": 1383,
    "side": "right",
    "style": "concrete",
@@ -3855,6 +3855,24 @@
    "gap": 3,
    "banners": true,
    "fence": true
+  },
+  {
+   "type": "barrier",
+   "path": "start",
+   "from": 102.01,
+   "to": 206,
+   "side": "left",
+   "style": "none",
+   "gap": 3
+  },
+  {
+   "type": "barrier",
+   "path": "start",
+   "from": 102.01,
+   "to": 206,
+   "side": "right",
+   "style": "none",
+   "gap": 3
   },
   {
    "type": "barrier",
