@@ -73,6 +73,24 @@
     "end": [88, 95],
     "reel": 1
   },
+  "track-06": {
+    "title": "Bosphorus Pursuit",
+    "file": "bosphorus-pursuit.ogg",
+    "bpm": 128,
+    "firstBeat": 0.011,
+    "gainDb": 0,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 24] },
+      { "from": 57, "loop": [57, 65] },
+      { "from": 33, "loop": [33, 41] },
+      { "from": 41, "loop": [33, 49] }
+    ],
+    "build": { "bars": [53, 73], "enterAt": [53, 57, 61, 65, 69, 71] },
+    "last": { "from": 73, "loop": [81, 89] },
+    "end": [89, 93],
+    "reel": 1
+  },
   "track-12": {
     "title": "Redline in Luanda",
     "file": "redline-in-luanda.ogg",
