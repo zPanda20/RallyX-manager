@@ -1,5 +1,4 @@
 /** index.html: the main menu and the save slots. */
-import '../../audio/music/menuMusic';
 import './series.css';
 import { clearSlot, listSlots, type SlotContents } from '../saves';
 import { championshipName, eventName, seasonState, seasonTeam } from '../season';

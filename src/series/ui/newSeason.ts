@@ -1,5 +1,4 @@
 /** new-season.html: pick a team and start. */
-import '../../audio/music/menuMusic';
 import './series.css';
 import { badgeUrl } from '../../car/carModels';
 import { carLabel, carOf } from '../../sim/cars';
