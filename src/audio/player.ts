@@ -3,19 +3,7 @@ import processorUrl from './synth/processor.ts?worker&url';
 import deepEngineUrl from '../../assets/sounds/deep-engine.wav?url';
 import type { MixerMessage } from './synth/protocol';
 import { readRecording } from './synth/recorded';
-
-const STORE = 'rallyx-volumes';
-
-/** The player's sliders, 0..1. Effects is every race sound but the engines: tyres, crashes, crowd and rain. */
-export interface Volumes {
-  engines: number;
-  effects: number;
-  music: number;
-}
-/** The mix the game is balanced for. */
-export const STANDARD: Readonly<Volumes> = { engines: 1, effects: 1, music: 0.5 };
-/** Loudness of everything together. */
-const MASTER = 0.784;
+import { MASTER, readVolumes, saveVolumes, STANDARD, type Volumes } from './volumes';
 
 /** Leaves sound below 0.85 alone and rounds off what is above it, so music at full can't crackle over a loud race. */
 function safety(ctx: AudioContext): WaveShaperNode {
@@ -54,16 +42,9 @@ export class SoundPlayer {
 
   constructor() {
     this.output = new Promise((done) => (this.ready = done));
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Volumes> & { muted?: boolean };
-      for (const k of Object.keys(STANDARD) as (keyof Volumes)[]) {
-        const v = saved[k];
-        if (typeof v === 'number' && v >= 0 && v <= 1) this.volumes[k] = v;
-      }
-      this.muted = saved.muted === true;
-    } catch {
-      // No storage, or something else in it: the defaults will do.
-    }
+    const saved = readVolumes();
+    Object.assign(this.volumes, saved.volumes);
+    this.muted = saved.muted;
     // A race without sound is still a race.
     void this.start().catch((err: unknown) => console.warn('no sound:', err));
   }
@@ -150,11 +131,7 @@ export class SoundPlayer {
       // Not squared: the standard is halfway, and four times that would drown the race.
       this.music.gain.setTargetAtTime(music, this.ctx.currentTime, 0.03);
     }
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ ...this.volumes, muted: this.muted }));
-    } catch {
-      // Not saved, still applied.
-    }
+    saveVolumes(this.volumes, this.muted);
     this.onChange();
   }
 }
