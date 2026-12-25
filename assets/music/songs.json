@@ -1,5 +1,23 @@
 {
   "note": "The soundtrack of each track. All positions are in bars, counted from firstBeat. How to add one: docs/music.md.",
+  "track-02": {
+    "title": "Sunlight on the Chicane",
+    "file": "sunlight-on-the-chicane.ogg",
+    "bpm": 125,
+    "firstBeat": 0,
+    "gainDb": -0.7,
+    "grid": [4, 8],
+    "levels": [
+      { "from": 8, "loop": [13, 21] },
+      { "from": 50, "loop": [50, 58] },
+      { "from": 25, "loop": [13, 29] },
+      { "from": 40, "loop": [40, 48] }
+    ],
+    "build": { "bars": [66, 77], "enterAt": [66, 70, 72, 74] },
+    "last": { "from": 77, "loop": [77, 85] },
+    "end": [85, 91],
+    "reel": 1
+  },
   "track-03": {
     "title": "Midnight Fjord Sprint",
     "file": "midnight-fjord-sprint.ogg",
@@ -17,6 +35,24 @@
     "build": { "bars": [76, 90], "enterAt": [76, 80, 84, 88] },
     "last": { "from": 90, "loop": [90, 122] },
     "end": [122, 125],
+    "reel": 1
+  },
+  "track-04": {
+    "title": "Redline Pressure",
+    "file": "redline-pressure.ogg",
+    "bpm": 136,
+    "firstBeat": 0,
+    "gainDb": 0,
+    "grid": [0, 8],
+    "levels": [
+      { "from": 8, "loop": [8, 24] },
+      { "from": 44, "loop": [44, 56] },
+      { "from": 26, "loop": [26, 34] },
+      { "from": 34, "loop": [26, 42] }
+    ],
+    "build": { "bars": [60, 76], "enterAt": [60, 64, 68, 72, 74] },
+    "last": { "from": 76, "loop": [84, 92] },
+    "end": [92, 100],
     "reel": 1
   },
   "track-12": {
