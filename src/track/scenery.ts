@@ -2,7 +2,7 @@
  * Scenery tags from a track's JSON, read into typed pieces, plus the colour
  * themes they pick. Render-only: nothing here touches the race sim.
  *
- *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" | "mexico" | "brazil" | "silverstone" | "breton" }
+ *   { "type": "theme", "name": "highland" | "mediterranean" | "nordic" | "ardennes" | "cape" | "anatolia" | "laurentian" | "pampa" | "harbourfront" | "yas" | "alpine" | "luanda" | "rajasthan" | "outback" | "iceland" | "mexico" | "brazil" | "silverstone" | "breton" | "jakarta" }
  *   { "type": "paddock", "x0": .., "z0": .., "x1": .., "z1": .. }      flat service area with team trucks
  *   { "type": "grandstand", "path": "main", "from": 45, "to": 125,
  *     "side": "left" | "right", "tiers": 7, "seats"?: ["#c8262c", "#f1f1ee"] }
@@ -553,6 +553,29 @@ export const THEMES: Record<string, Theme> = {
     hills: 0.12,
     farHillHeight: 0.12,
   },
+  // Ancol, on Jakarta Bay: orange-red clay beside grey tarmac and pale sand,
+  // bright tropical green and a warm, hazy sky (track 21).
+  jakarta: {
+    sky: '#a5cfe6',
+    bounce: '#a08a68',
+    dirt: '#c0622f',
+    dirtLine: '#aa5328',
+    verge: '#cdb58a',
+    runoff: '#cbb68d',
+    grassA: '#7fa552',
+    grassB: '#76994c',
+    heather: '#8ba65a',
+    heatherDark: '#6b9146',
+    paddock: '#b9b2a5',
+    trees: ['#3d7a35', '#4a8a3c', '#326b30', '#5b9a45', '#6aa04a'],
+    roundTrees: 1,
+    treeDensity: 5,
+    scrub: ['#4f8a3c', '#639a46', '#437a36', '#7aa84e'],
+    farHills: ['#8fa9ad', '#86a1a7', '#99b0b3'],
+    hills: 0,
+    farHillHeight: 0.22,
+    city: true,
+  },
 };
 
 export interface Rect {
@@ -609,7 +632,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */

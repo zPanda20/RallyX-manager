@@ -22,6 +22,7 @@ import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall
 import { icelandLandmark } from './iceland';
 import { loheacLandmarks } from './loheac';
 import { mexicoLandmarks } from './mexico';
+import { jakartaLandmarks } from './jakarta';
 import { outbackLandmarks } from './outback';
 import type { Barrier, CurbRun, Frame, KerbRun, Landmark } from './scenery';
 import { silverstoneLandmarks } from './silverstone';
@@ -132,6 +133,7 @@ export function buildLandmarks(
   const brazil = brazilLandmarks(group, ctx, crowd);
   const silverstone = silverstoneLandmarks(group, ctx);
   const loheac = loheacLandmarks(group, ctx, crowd);
+  const jakarta = jakartaLandmarks(ctx, crowd);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
     const site = new Site(l, SOLID.has(l.style) ? stands : fb);
@@ -145,7 +147,7 @@ export function buildLandmarks(
       const [x, z] = site.at(u, depth / 2);
       clear.push({ x, z, r: depth / 2 + 7 });
     }
-    if (l.style === 'painted-houses' || l.style === 'painted-steps' || l.style === 'carnival-floats' || l.style === 'jungle' || l.style === 'earth-bank') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 9 });
+    if (l.style === 'kampung' || l.style === 'painted-houses' || l.style === 'painted-steps' || l.style === 'carnival-floats' || l.style === 'jungle' || l.style === 'earth-bank') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 9 });
     if (l.style === 'clearing') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: l.length });
     if (l.style === 'oaks') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
     if (l.style === 'grass-bank') {
@@ -160,6 +162,7 @@ export function buildLandmarks(
     if (brazil(l, site, depth, ground, rng)) return;
     if (silverstone(l, site, depth, ground)) return;
     if (loheac(l, site, depth, ground, rng)) return;
+    if (jakarta(l, site, depth, ground, rng)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);
