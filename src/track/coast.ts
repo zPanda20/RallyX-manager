@@ -8,9 +8,11 @@
  * into it.
  */
 import * as THREE from 'three';
+import { hash2 } from '../sim/rng';
 import { FlatBuilder } from './flatBuilder';
 import { buildWater, inlandOf } from './harbour';
 import { dugout } from './luanda';
+import { sailboat } from './puertorico';
 import type { CoastTag } from './scenery';
 
 /** Ground higher than this above the water stands as a cliff; anything lower shelves. */
@@ -41,13 +43,33 @@ export function buildCoast(group: THREE.Group, tag: CoastTag, coast: Coast, cent
   buildWater(group, { level: tag.level, colour: tag.colour ?? '#3f8f9f', chop: 0.3 }, (x, z) => coast.inland(x, z) > 90, centre);
 
   const fb = new FlatBuilder();
+  // The shallows: small tiles just above the deep water, from the shore out to where the bottom is lost to sight.
+  if (tag.shallows) {
+    const [REACH, CELL] = [64, 9];
+    const near = tag.shore.filter(([x, z]) => Math.hypot(x - centre[0], z - centre[1]) < 900);
+    const [x0, x1] = [Math.min(...near.map((p) => p[0])) - REACH, Math.max(...near.map((p) => p[0])) + REACH];
+    const [z0, z1] = [Math.min(...near.map((p) => p[1])) - REACH, Math.max(...near.map((p) => p[1])) + REACH];
+    const [light, deep] = [new THREE.Color(tag.shallows), new THREE.Color(tag.colour ?? '#3f8f9f')];
+    const y = tag.level + 0.17;
+    const shallows = new FlatBuilder();
+    for (let x = x0; x < x1; x += CELL)
+      for (let z = z0; z < z1; z += CELL) {
+        const d = -coast.inland(x + CELL / 2, z + CELL / 2);
+        if (d < -CELL || d > REACH) continue;
+        const c = light.clone().lerp(deep, Math.max(0, d) / REACH).offsetHSL(0, 0, (hash2(Math.round(x), Math.round(z)) - 0.5) * 0.03);
+        shallows.quad([x, y, z], [x, y, z + CELL], [x + CELL, y, z + CELL], [x + CELL, y, z], c);
+      }
+    const water = new THREE.Mesh(shallows.build(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.32, metalness: 0.1 }));
+    water.name = 'Shallows';
+    group.add(water);
+  }
   // Surf: broken white lines a little way out from the sand.
   for (const [out, w, on] of [[1.5, 1.5, 6], [9, 1.1, 4], [17, 0.8, 3]]) {
     for (let i = 0; i + 1 < tag.surf.length; i++) {
       const [a, b] = [tag.surf[i], tag.surf[i + 1]];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const n = Math.max(1, Math.round(l / 5));
-      const [ox, oz] = tag.seaward;
+      const [ox, oz] = tag.surfTo ?? tag.seaward;
       for (let k = 0; k < n; k++) {
         if ((k + i * 3) % 7 >= on) continue;
         const at = (t: number, d: number): [number, number, number] => {
@@ -59,7 +81,10 @@ export function buildCoast(group: THREE.Group, tag: CoastTag, coast: Coast, cent
       }
     }
   }
-  for (const b of tag.boats ?? []) dugout(fb, b.x, b.z, b.yaw, tag.level - 0.1, Math.round(b.x + b.z));
+  for (const b of tag.boats ?? []) {
+    if (b.sail) sailboat(fb, b.x, b.z, b.yaw, tag.level);
+    else dugout(fb, b.x, b.z, b.yaw, tag.level - 0.1, Math.round(b.x + b.z));
+  }
   const mesh = new THREE.Mesh(fb.build(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, side: THREE.DoubleSide }));
   mesh.name = 'Surf';
   group.add(mesh);

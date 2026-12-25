@@ -22,7 +22,7 @@ import { buildNightSky, FloodField, Glows } from './night';
 import { buildGlacierFront, buildIceCut, buildSteam, buildWaters, readGlacier, readWaters } from './iceland';
 import { readShelf } from './usa';
 import { buildMonoliths, readCreek, readMonolith } from './outback';
-import { circuitHalfWidth, readScenery, type Rect, type Theme } from './scenery';
+import { circuitHalfWidth, readScenery, type Rect, type ReliefTag, type Theme } from './scenery';
 import { TrackPath } from './trackPath';
 import { bridgeHeight, ROAD_LIFT, type Track } from './track';
 import type { PathId } from './trackTypes';
@@ -56,6 +56,17 @@ const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+/** Heights between the points of a `relief` grid. */
+function readRelief({ x: x0, z: z0, step, rows }: ReliefTag): (x: number, z: number) => number {
+  return (x, z) => {
+    const u = Math.max(0, Math.min(rows[0].length - 1.001, (x - x0) / step));
+    const v = Math.max(0, Math.min(rows.length - 1.001, (z - z0) / step));
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const along = (row: number[]) => row[i] + (row[i + 1] - row[i]) * (u - i);
+    return along(rows[j]) + (along(rows[j + 1]) - along(rows[j])) * (v - j);
+  };
+}
 
 export function buildTrackScene(track: Track, opts: { teamColours?: [string, string][]; weather?: Weather } = {}): TrackScene {
   const weather = opts.weather ?? 'dry';
@@ -123,6 +134,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   // Far from the track the hillside's tilt levels off (so it doesn't climb for kilometres).
   const PLANE_REACH = 220;
   const coast = scenery.coast && readCoast(scenery.coast);
+  const relief = scenery.relief && readRelief(scenery.relief);
   const creek = scenery.creek && readCreek(scenery.creek);
   const glacier = scenery.glacier && readGlacier(scenery.glacier);
   const falls = scenery.falls && readFalls(scenery.falls);
@@ -143,7 +155,8 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     const base = cx === x && cz === z ? track.heightAt(x, z) : track.heightAt(cx, cz);
     const level = creek ? smooth(20, 90, creek.dist(x, z)) : 1; // the plain stays level along a creek
     const plain = base + hills(x, z) * smooth(30, 150, rd) * (1 + 1.5 * smooth(250, 1200, rd)) * pad * level;
-    const land = shelves.reduce((h, shelf) => shelf(x, z, h), plain);
+    const real = relief ? plain + (relief(x, z) - plain) * smooth(20, 90, rd) * pad : plain;
+    const land = shelves.reduce((h, shelf) => shelf(x, z, h), real);
     if (creek) return creek.terrain(x, z, land, rd);
     if (glacier || falls || waters) {
       const raised = glacier ? glacier.terrain(x, z, land, rd) : falls ? falls.terrain(x, z, land, rd) : land;

@@ -19,6 +19,7 @@ import { angolaFlags, baobabs, beachBoats, jango, parasols } from './luanda';
 import { buildCurbs, cucaBar, pitHouse } from './luandaStreet';
 import { flagpoles, helipad, istanbulPits, istanbulStand, rxGantry, turkiyeHill } from './istanbul';
 import { ferrisWheel } from './hongkong';
+import { puertoricoLandmarks } from './puertorico';
 import { camels, dunes, elephants, festivalFlags, fortGate, fortPalace, fortWall, shamianas, stepSeats, stepwell } from './rajasthan';
 import { icelandLandmark } from './iceland';
 import { loheacLandmarks } from './loheac';
@@ -135,6 +136,7 @@ export function buildLandmarks(
   const silverstone = silverstoneLandmarks(group, ctx);
   const loheac = loheacLandmarks(group, ctx, crowd);
   const jakarta = jakartaLandmarks(ctx, crowd);
+  const puertorico = puertoricoLandmarks(group, ctx, crowd);
   const colombia = colombiaLandmarks(group, ctx, crowd);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
@@ -166,6 +168,7 @@ export function buildLandmarks(
     if (silverstone(l, site, depth, ground)) return;
     if (loheac(l, site, depth, ground, rng)) return;
     if (jakarta(l, site, depth, ground, rng)) return;
+    if (puertorico(l, site, depth, ground, rng)) return;
     if (colombia.build(l, site, depth, ground)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);

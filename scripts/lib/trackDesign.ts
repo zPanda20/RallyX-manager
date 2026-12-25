@@ -46,7 +46,7 @@ export function rounded(corners: Corner[], closed: boolean): P[] {
 }
 
 /** A flowing line through hand-placed points (centripetal Catmull-Rom), for roads traced from a real place. */
-export function splined(p: P[], closed: boolean): P[] {
+export function splined(p: P[], closed: boolean, steps = 40): P[] {
   const n = p.length;
   const beyond = (a: P, b: P): P => [2 * a[0] - b[0], 2 * a[1] - b[1]];
   const at = (i: number): P => (closed ? p[(i + n) % n] : i < 0 ? beyond(p[0], p[1]) : i >= n ? beyond(p[n - 1], p[n - 2]) : p[i]);
@@ -56,8 +56,8 @@ export function splined(p: P[], closed: boolean): P[] {
     const q = [at(i - 1), at(i), at(i + 1), at(i + 2)];
     const t = [0];
     for (let k = 1; k < 4; k++) t.push(t[k - 1] + Math.sqrt(dist(q[k - 1], q[k])));
-    for (let k = 0; k < 40; k++) {
-      const u = t[1] + ((t[2] - t[1]) * k) / 40;
+    for (let k = 0; k < steps; k++) {
+      const u = t[1] + ((t[2] - t[1]) * k) / steps;
       const [a, b, c] = [0, 1, 2].map((j) => mix(q[j], q[j + 1], t[j], t[j + 1], u));
       out.push(mix(mix(a, b, t[0], t[2], u), mix(b, c, t[1], t[3], u), t[1], t[2], u));
     }
