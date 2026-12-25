@@ -1,0 +1,21 @@
+{
+  "note": "The soundtrack of each track. All positions are in bars, counted from firstBeat. How to add one: docs/music.md.",
+  "track-12": {
+    "title": "Redline in Luanda",
+    "file": "redline-in-luanda.ogg",
+    "bpm": 126,
+    "firstBeat": 0.08,
+    "gainDb": 0,
+    "grid": [0, 4],
+    "levels": [
+      { "from": 4, "loop": [12, 20] },
+      { "from": 44, "loop": [44, 60] },
+      { "from": 20, "loop": [12, 28] },
+      { "from": 28, "loop": [28, 44] }
+    ],
+    "build": { "bars": [60, 71], "enterAt": [60, 64, 68] },
+    "last": { "from": 71, "loop": [71, 87] },
+    "end": [87, 93],
+    "reel": 1
+  }
+}

@@ -1,5 +1,7 @@
 # Sound
 
+The soundtracks are in [music.md](music.md).
+
 Every sound is made in code while the race plays. There are no recordings, so nothing to license and nothing to download. The code is in `src/audio/`.
 
 | File | What it does |

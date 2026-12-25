@@ -10,6 +10,7 @@
  * and ?director=debug to see what the director is thinking.
  */
 import { Vector3 } from 'three';
+import { MusicPlayer, type MusicMoment } from '../audio/music/musicPlayer';
 import { SoundPlayer } from '../audio/player';
 import { RaceSound } from '../audio/raceSound';
 import { AdaptiveResolution } from '../broadcast/adaptive';
@@ -63,6 +64,7 @@ const field = new CarField(scene, effects, track, weather);
 const rig = new CameraRig(stage, effects, track);
 const speaker = new SoundPlayer();
 const sound = new RaceSound(track, (m) => speaker.send(m));
+const music = new MusicPlayer(track.def.id, speaker);
 let session: RaceSession;
 let tl: RaceTimeline;
 let director: Director;
@@ -113,6 +115,7 @@ async function loadRace(s: RaceSession, from = 0) {
   replays = new Replays(tl, track, rig.spots, director.moments);
   onAir = false;
   sound.setRace(tl, s.setup.entries);
+  music.setRace(tl);
   overlays.setRace(session, tl);
   overlays.setLoading(false);
 }
@@ -235,6 +238,22 @@ volume.oninput = () => speaker.setVolume(Number(volume.value));
 // Let go of the slider, so the controls can fade and the keys work.
 volume.onchange = () => volume.blur();
 
+// The soundtrack has its own button and slider, on top of the ones for all sound.
+if (music.song) {
+  const button = $<HTMLButtonElement>('music');
+  const slider = $<HTMLInputElement>('music-volume');
+  $('music-controls').hidden = false;
+  button.title = `Music on/off (N): ${music.song.title}`;
+  music.onChange = () => {
+    button.classList.toggle('off', music.muted);
+    slider.value = String(music.volume);
+  };
+  music.onChange();
+  button.onclick = () => music.toggleMute();
+  slider.oninput = () => music.setVolume(Number(slider.value));
+  slider.onchange = () => slider.blur();
+}
+
 // The controls fade out while the mouse is still.
 let idle = 0;
 function wake() {
@@ -253,6 +272,7 @@ window.addEventListener('keydown', (e) => {
     setPaused(!clock.paused);
   }
   if (e.key === 'm' || e.key === 'M') speaker.toggleMute();
+  if (e.key === 'n' || e.key === 'N') music.toggleMute();
   if (e.key === 'r' || e.key === 'R') replayLast();
   if (e.key === 'Escape' && replays.active) endReplay();
   const n = '1234567890'.indexOf(e.key);
@@ -305,6 +325,13 @@ function hear(t: number, passed: number, dt: number, car: number) {
   sound.update(t, passed, dt, passed > 0 && dt > 0 ? passed / dt : 1, car, { x, y, z, fx: looking.x, fy: looking.y, fz: looking.z, fov: camera.fov });
 }
 const looking = new Vector3();
+
+/** What the soundtrack needs to know: it plays on through replays, and stops with the results. */
+function musicMoment(): MusicMoment {
+  const waiting = replays.active || behindWipe !== null;
+  const mode = clock.paused ? 'hold' : clock.finished && reelDone && !waiting ? 'off' : reel && replays.active ? 'reel' : 'race';
+  return { t: clock.t, rate: waiting ? 0 : clock.speed, mode };
+}
 
 /** One frame of a replay: the race time it covered, or null when there is nothing (more) to replay. */
 function stepReplay(dt: number): number | null {
@@ -376,6 +403,7 @@ function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   step(dt, !clock.paused);
+  music.update(musicMoment());
   requestAnimationFrame(frame);
 }
 
@@ -408,6 +436,7 @@ const api = {
   rig,
   sound,
   speaker,
+  music,
   /** Draw calls and triangles in the last frame. */
   info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
   get replays() {

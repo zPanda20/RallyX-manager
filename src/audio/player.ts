@@ -17,10 +17,14 @@ export class SoundPlayer {
   private ctx: AudioContext | null = null;
   private node: AudioWorkletNode | null = null;
   private out: GainNode | null = null;
+  /** Where everything that follows this player's volume goes. Waits for the sound to be set up. */
+  readonly output: Promise<GainNode>;
+  private ready!: (out: GainNode) => void;
   /** The last grid: the mixer needs it if it starts after the race did. */
   private grid: MixerMessage | null = null;
 
   constructor() {
+    this.output = new Promise((done) => (this.ready = done));
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') as { volume?: number; muted?: boolean };
       if (typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1) this.volume = saved.volume;
@@ -64,6 +68,7 @@ export class SoundPlayer {
     this.node = new AudioWorkletNode(ctx, 'race-sound', { numberOfInputs: 0, outputChannelCount: [2] });
     this.out = ctx.createGain();
     this.node.connect(this.out).connect(ctx.destination);
+    this.ready(this.out);
     // The race doesn't wait for it: until it is here, that engine is made in code.
     void fetch(deepEngineUrl)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`deep engine: ${r.status}`))))
