@@ -47,11 +47,11 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 
 ## Season
 
-You pick a team, and its region's championship is your season: 24 teams, 96 drivers and six rounds, one on each of the region's tracks. `src/series/season.ts` runs it.
+You pick a team, and its region's championship is your season: 24 teams, 96 drivers and six rounds, each on a different track of the region. `src/series/season.ts` runs it.
 
 - **Regions:** Europe, the Americas, and Africa, Asia and Pacific. `config/regions.json` says which teams and tracks belong to each. Luke settled the split, so ask before moving a team.
 - **The other two regions** run their own seasons alongside yours, round for round, in the real sim (`others.ts`). When you reach a round, their races for it start in the background on up to four workers, while the season page is open (`othersRunner.ts`). They stop while you watch a race and pick up when you come back. The season page shows each region's latest winner and leader, and its results, standings and calendar are in the side panel. ([Screenshot](screenshots/series-other-regions.jpg).)
-- **Calendar:** the region's tracks in an order drawn from the season seed.
+- **Calendar:** six of the region's tracks (`regional.rounds` in `config/format.json`), in an order drawn from the season seed. In a region with more than six, the rest sit the season out. A track never sits out twice running, and a new track is raced in the first season after it was added. The browser remembers each region's last tracks under `rx.lastTracks`, apart from the save slots, so deleting a season doesn't upset the rotation. To add a track to a region, add its id to `config/regions.json`. Seasons under way keep their calendar.
 - **Entries:** 75 cars at every event (`regional.entry` in `config/format.json`). The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
 - **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. Half of all events are dry. Rain is rare at the desert tracks (Abu Dhabi, Australia and India), where 9 in 10 are dry; `season.desert` lists them. It changes the grip and which tyres are quicker (`docs/race-sim.md`). The calls screen says what it means, and each of the player's cars starts on the usual tyres for the conditions. On a damp track a changed tyre call is kept for the rest of the event.
@@ -65,7 +65,7 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 
 When all three regions have finished their six rounds, the top 24 drivers of each (`world.perRegion` in `config/format.json`) go through. `src/series/world.ts` starts it.
 
-- **Three rounds, one per region**, each on a track drawn from that region's six. The order and the weather are drawn too.
+- **Three rounds, one per region**, each on a track drawn from the six that region raced on this season. The order and the weather are drawn too.
 - **72 cars.** Everyone who qualified races in every round, and everyone starts on zero points. The event format is the usual one.
 - **Your team** races with the drivers who qualified. Their first calls are the last ones you used in the regional season.
 - **Watch or sim.** The last page of the regional season offers both, also when none of your drivers got through. *Sim through it* runs everything that's left, a few races at a time, and *Sim through to the end* does the same from any point later on.
@@ -122,7 +122,7 @@ After it, the season is over. A new one starts from the main menu, with everythi
 `npm run series-check` takes about 50 seconds. It runs:
 
 1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
-2. that every team and track is in exactly one region, and 12 made-up seasons (3 of them regional, with the other regions alongside, and the 3 World Championships that follow), saved and reloaded after every race
+2. that every team and track is in exactly one region, that the tracks rotate between seasons with 5 to 8 of them, and 12 made-up seasons (3 of them regional, with the other regions alongside, and the 3 World Championships that follow), saved and reloaded after every race
 3. a full regional season through the real sim
 4. the one-off liveries over 400 seasons: how often, and only on the team's own cars
 

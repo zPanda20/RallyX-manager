@@ -14,7 +14,7 @@ import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
 import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
-import { regionById } from './regions';
+import { regionById, roundsIn, seasonTracks } from './regions';
 import { seedFrom, shuffled } from './seeds';
 
 export interface CalendarEntry {
@@ -51,8 +51,10 @@ export interface SeasonRecord {
 export interface SeasonOptions {
   seed: number;
   teamId: string | null;
-  /** A regional season: only this region's teams, one round on each of its tracks. */
+  /** A regional season: only this region's teams and tracks. */
   region?: string;
+  /** The tracks of the region's last season. The ones that sat out then are raced now. */
+  lastTracks?: string[];
   /** Leave out for a full season drawn from the seed. */
   calendar?: CalendarEntry[];
   drivers?: DriverDef[];
@@ -89,15 +91,16 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
   const format: FormatConfig = !region ? base : {
     ...base,
     entry: entry === undefined ? base.entry : { ...base.entry, min: entry, max: entry },
-    season: { ...base.season, events: region.tracks.length },
+    season: { ...base.season, events: roundsIn(region, base) },
   };
+  const tracks = region ? seasonTracks(region.tracks, format.season.events, o.lastTracks ?? [], createRng(seedFrom(o.seed, 'rotation'))) : undefined;
   const id = `s${(o.seed >>> 0).toString(36)}`;
   const season: SeasonRecord = {
     id,
     seed: o.seed,
     teamId: o.teamId,
     ...(region ? { region: region.id } : {}),
-    calendar: o.calendar ?? drawCalendar(o.seed, format, region?.tracks),
+    calendar: o.calendar ?? drawCalendar(o.seed, format, tracks),
     events: [],
     calls: {},
     drivers,

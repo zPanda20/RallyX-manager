@@ -4,9 +4,9 @@ import { sendRaceToBroadcast, takeRaceOutcome, type RaceOutcome, type RaceSpec, 
 import { DRIVERS, drawGrid, pickField, teamOf } from '../../sim/field';
 import { TRACKS, trackDef, trackName } from '../../track/tracks';
 import { FORMAT } from '../config';
-import { REGIONS } from '../regions';
-import { listSlots, writeSlot } from '../saves';
-import { createSeason, type CalendarEntry } from '../season';
+import { regionById, REGIONS, roundsIn } from '../regions';
+import { listSlots, startSeason } from '../saves';
+import type { CalendarEntry } from '../season';
 import { simulateInWorker } from '../simClient';
 import { trackFacts } from './callsView';
 import { conditionsAt } from '../conditions';
@@ -92,7 +92,7 @@ function begin(what: { calendar: CalendarEntry[] } | { region: string }) {
   problem = 'All save slots are in use. Delete a season on the main menu first.';
   if (free) {
     try {
-      writeSlot(free.slot, createSeason({ seed: newSeed(), teamId: null, ...what }));
+      startSeason(free.slot, { seed: newSeed(), teamId: null, ...what });
       location.href = `./season.html?slot=${free.slot}`;
       return;
     } catch {
@@ -130,6 +130,8 @@ function resultPanel(r: NonNullable<typeof result>) {
 }
 
 function render() {
+  const tracks = regionById(region).tracks;
+  const rounds = roundsIn(regionById(region));
   const slots = trackDef(quick.trackId).grid.slots;
   const maxCars = Math.min(slots, DRIVERS.length);
   quick.cars = Math.min(quick.cars, maxCars);
@@ -153,9 +155,9 @@ function render() {
           h('p', { class: 'facts' }, trackFacts(trackDef(event.trackId))),
           select('Weather', weatherOptions, event.weather, (v) => (event = { ...event, weather: v })),
           h('div', { class: 'go' }, button('Start event', () => begin({ calendar: [event] }), 'primary'))),
-        h('section', { class: 'panel mode' }, h('h2', {}, 'Regional season'), h('p', {}, 'A whole championship, with one round on each of the region’s tracks and the weather drawn at random. Drop in for the races you want to see.'),
+        h('section', { class: 'panel mode' }, h('h2', {}, 'Regional season'), h('p', {}, `A whole championship of ${rounds} rounds, each on a different track, with the weather drawn at random. Drop in for the races you want to see.`),
           select('Region', REGIONS.map((r): [string, string] => [r.id, r.name]), region, (v) => (region = v)),
-          h('p', { class: 'facts' }, REGIONS.find((r) => r.id === region)!.tracks.map((id) => trackName(trackDef(id))).join(', ')),
+          h('p', { class: 'facts' }, `${rounds < tracks.length ? `${rounds} of these ${tracks.length}: ` : ''}${tracks.map((id) => trackName(trackDef(id))).join(', ')}`),
           h('div', { class: 'go' }, button('Start season', () => begin({ region }), 'primary')))),
       h('p', { class: 'muted note' }, 'A damp or wet track has less grip, so races are slower and wilder. Events and seasons are saved on the main menu.')));
 }

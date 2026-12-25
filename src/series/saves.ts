@@ -1,6 +1,7 @@
 /** Save slots in localStorage. Each slot is one season, stored with a version number. */
 import { withNewDriverIds } from './driverIds';
-import type { SeasonRecord } from './season';
+import { joinOthers } from './others';
+import { createSeason, type SeasonOptions, type SeasonRecord } from './season';
 
 /** Raise this when SeasonRecord changes shape, and add a step to MIGRATIONS. */
 export const SAVE_VERSION = 2;
@@ -55,4 +56,31 @@ export function writeSlot(slot: number, season: SeasonRecord, store: Store = win
 
 export function clearSlot(slot: number, store: Store = window.localStorage): void {
   store.removeItem(key(slot));
+}
+
+/** The tracks of each region's latest season, by region id. Kept apart from the slots, so deleting a season doesn't lose it. */
+const LAST_TRACKS = 'rx.lastTracks';
+
+function readLastTracks(store: Store): Record<string, string[]> {
+  try {
+    return JSON.parse(store.getItem(LAST_TRACKS) ?? '{}') as Record<string, string[]>;
+  } catch {
+    return {};
+  }
+}
+
+/** Create a season, with the other regions' alongside, and save it. Throws like writeSlot. */
+export function startSeason(slot: number, options: SeasonOptions, store: Store = window.localStorage): void {
+  const last = readLastTracks(store);
+  const season = createSeason({ ...options, lastTracks: options.region === undefined ? undefined : last[options.region] });
+  joinOthers(season, last);
+  writeSlot(slot, season, store);
+  if (season.region === undefined) return;
+  const now = [season, ...season.others!].map((r) => [r.region!, r.calendar.map((c) => c.trackId)]);
+  try {
+    store.setItem(LAST_TRACKS, JSON.stringify({ ...last, ...Object.fromEntries(now) }));
+  } catch (err) {
+    // The season itself is saved, so carry on. The next one may repeat a track that sat out.
+    console.warn('could not save which tracks were raced', err);
+  }
 }
