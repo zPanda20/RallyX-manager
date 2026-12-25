@@ -17,6 +17,8 @@ export interface Song {
   bpm: number;
   /** Where bar 0 starts in the file (s). */
   firstBeat: number;
+  /** Where the recording slips off its own beat: from `bar` on, everything is `late` seconds later. The game cuts the slip out. */
+  slips?: { bar: number; late: number }[];
   /** Louder or quieter than the other songs, so they all sit the same in the mix. */
   gainDb: number;
   /** On the grid. Its end lands on lights out. */
@@ -39,3 +41,12 @@ export function songFor(trackId: string): Song | null {
 
 /** Length of a bar (s). Every song is in 4/4. */
 export const barSeconds = (song: Song) => 240 / song.bpm;
+
+/** Where a place in the song (bars, not always whole) is in the file (s). */
+export function placeInFile(song: Song, bar: number): number {
+  const late = (song.slips ?? []).reduce((sum, s) => (bar >= s.bar ? sum + s.late : sum), 0);
+  return song.firstBeat + late + bar * barSeconds(song);
+}
+
+/** The recording runs straight on from the bar before into this one. */
+export const runsOn = (song: Song, bar: number) => !song.slips?.some((s) => s.bar === bar);

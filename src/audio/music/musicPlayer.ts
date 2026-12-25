@@ -2,7 +2,7 @@
 import type { RaceTimeline } from '../../sim/types';
 import type { SoundPlayer } from '../player';
 import { Conductor, raceMoments, type Cue } from './conductor';
-import { barSeconds, songFor, type Song } from './songs';
+import { barSeconds, placeInFile, runsOn, songFor, type Song } from './songs';
 
 const FILES = import.meta.glob<string>('../../../assets/music/*.ogg', { query: '?url', import: 'default', eager: true });
 /** Loudness against the race sound with the music slider at the top. The standard is halfway. */
@@ -98,7 +98,7 @@ export class MusicPlayer {
     const cue = conductor.next(this.bar, t + (at - now) * rate, rate, mode === 'reel');
     this.tap?.(conductor.part, cue, at);
     if (cue.bar === null) this.stop(0.5);
-    else if (!this.voice || this.bar === null || cue.bar !== this.bar + 1) {
+    else if (!this.voice || this.bar === null || cue.bar !== this.bar + 1 || !runsOn(song, cue.bar)) {
       this.stop(CUT_OUT, at);
       this.play(cue.bar, at, CUT_IN);
     }
@@ -136,7 +136,7 @@ export class MusicPlayer {
     const from = Math.max(ctx.currentTime, at - fade);
     gain.gain.setValueAtTime(0, from);
     gain.gain.linearRampToValueAtTime(1, from + fade);
-    source.start(from, Math.max(0, song.firstBeat + bar * barSeconds(song) - (at - from)));
+    source.start(from, Math.max(0, placeInFile(song, bar) - (at - from)));
     this.voice = { source, gain };
   }
 

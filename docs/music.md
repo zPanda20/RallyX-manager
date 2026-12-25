@@ -26,9 +26,11 @@ Viewers have a music slider in the sound panel (see [sound.md](sound.md)). N swi
 
 1. Turn it into Ogg Opus. MP3 and M4A files can add a short silence at the start, which would put every cut off the beat:
    `ffmpeg -i song.m4a -vn -map_metadata -1 -c:a libopus -b:a 144k assets/music/<name>.ogg`
-2. Find the tempo and the first downbeat. `firstBeat` is where bar 0 starts in the file, in seconds, a few milliseconds before the hit. Bar n starts at `firstBeat + n × 240 / bpm`.
+2. Find the tempo and the first downbeat. `firstBeat` is where bar 0 starts in the file, in seconds, a few milliseconds before the hit. Bar n starts at `firstBeat + n × 240 / bpm`. Check this near the end too: if the recording slips off its own beat somewhere, list it in `slips`, and the game cuts it out.
 3. Add the track to `songs.json`. All parts are in whole bars.
 4. `npm run music -- <track id> --laps 4` checks the entry, simulates a race and prints what plays when. Try 4, 5 and 6 laps, and `--speed 2` and `4`.
 5. Set `gainDb` so that it is as loud as the others. Redline in Luanda is 0, and its last lap measures about −11.4 LUFS.
+
+Every song has its own tempo: the drum and bass ones are at about 172, the rest near 126.
 
 What makes a song easy to fit: one steady tempo all the way through, 4/4, and parts of 8 or 16 bars that sound right when they repeat.
