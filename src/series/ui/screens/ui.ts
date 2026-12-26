@@ -28,4 +28,6 @@ export interface SeasonUi {
   skipSeason(): void;
   addCar(driverId: string): void;
   beginWorld(sim: boolean): void;
+  /** Start the next season with the same team. */
+  beginNext(): void;
 }

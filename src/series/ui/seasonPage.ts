@@ -8,9 +8,10 @@ import './screens.css';
 import { sendRaceToBroadcast, takeRaceOutcome } from '../../contracts/raceSpec';
 import type { RaceCalls } from '../../sim/types';
 import type { RacePlan } from '../format';
+import { isComplete } from '../career';
 import { joinOthers } from '../others';
 import { runOtherRegions } from '../othersRunner';
-import { readSlot, writeSlot } from '../saves';
+import { continueSeason, readSlot, writeSlot } from '../saves';
 import { addPlayerCar, applyOutcome, callsFor, championshipName, eventName, findRace, playerDrivers, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
 import { simulateInWorker, simulateTogether } from '../simClient';
 import { startWorld } from '../world';
@@ -20,6 +21,7 @@ import { closeGarage, garageScreen } from './screens/garage';
 import { homeScreen, othersNews } from './screens/home';
 import { paddockScreen } from './screens/paddock';
 import { callsScreen, resultScreen } from './screens/race';
+import { reviewScreen } from './screens/review';
 import { standingsScreen } from './screens/standings';
 import type { SeasonUi } from './screens/ui';
 import { weekendScreen } from './screens/weekend';
@@ -196,6 +198,7 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
       return callsScreen({ ...ui, calls: draft.calls }, id);
     }
     if (name === 'result' && race?.result) return resultScreen(ui, id);
+    if (name === 'review' && isComplete(saved)) return reviewScreen(ui);
     if (name === 'garage' && team) return garageScreen(ui, team.id);
     if (name === 'team') return garageScreen(ui, id);
     if (name === 'paddock') return paddockScreen(ui, id);
@@ -209,7 +212,7 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
     closeGarage();
     const st = seasonState(season);
     const here = route().split('/')[0];
-    const tab = here === 'team' ? 'paddock' : here === 'calls' || here === 'result' ? 'weekend' : here;
+    const tab = here === 'team' ? 'paddock' : here === 'calls' || here === 'result' ? 'weekend' : here === 'review' ? 'home' : here;
     const tabs = [full && ['home', 'Home'], ['weekend', 'Race weekend'], team && ['garage', 'Garage'], full && ['calendar', 'Calendar'], full && ['standings', 'Standings'], ['paddock', 'Paddock']].filter((x) => !!x) as [string, string][];
     root.replaceChildren(
       h('header', { class: 'topbar' },
@@ -235,6 +238,16 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
           // Without a save the next page would not find it. The problem is on screen.
           if (problem) return render();
           location.href = `./season.html?slot=${slot}${sim ? '&sim=1' : ''}`;
+        },
+        beginNext: () => {
+          try {
+            continueSeason(slot, saved, saved.teamId);
+          } catch (err) {
+            console.error(err);
+            problem = 'The next season could not be saved. Free some storage or delete an old save, then try again.';
+            return render();
+          }
+          location.href = `./season.html?slot=${slot}`;
         },
       }));
     if (busy) root.querySelectorAll('main button').forEach((b) => ((b as HTMLButtonElement).disabled = true));

@@ -3,7 +3,8 @@
  * Checks the event format:
  *   1. field sizes from 16 to 80 with made-up results (retirements, ties), no sim
  *   2. the regions, and made-up seasons with their World Championships: entries, standings, calendar, saving and loading after every race
- *   3. a full regional season through the real race sim (--quick stops after the first event)
+ *   3. careers: five seasons in a row, and 40 winters
+ *   4. a full regional season through the real race sim (--quick stops after the first event)
  * Exits with an error if anything is wrong.
  */
 import { DRIVERS, FREE_AGENTS, TEAMS } from '../src/sim/field';
@@ -21,7 +22,9 @@ import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord
 import { REGIONS, roundsIn, seasonTracks } from '../src/series/regions';
 import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
 import { placesPerRegion, qualifiers, startWorld } from '../src/series/world';
-import { clearSlot, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
+import { isComplete, nextSeason, yearOf } from '../src/series/career';
+import { everyone, winterAfter } from '../src/series/winter';
+import { clearSlot, continueSeason, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
 import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { shuffled } from '../src/series/seeds';
 import { RacePool } from './series-pool';
@@ -251,9 +254,9 @@ function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
 // Every team and track is in exactly one region, and each region can fill an event.
 check(sameSet(REGIONS.flatMap((r) => r.teams), TEAMS.map((t) => t.id)), 'the regions don\'t have every team exactly once');
 check(sameSet(REGIONS.flatMap((r) => r.tracks), TRACKS.map((t) => t.id)), 'the regions don\'t have every track exactly once');
-const everyone = [...DRIVERS, ...FREE_AGENTS];
-for (const key of ['id', 'name', 'code', 'number'] as const) check(new Set(everyone.map((d) => String(d[key]))).size === everyone.length, `two drivers have the same ${key}`);
-for (const d of everyone) check(d.age !== undefined && d.age >= 16 && d.age < 70, `${d.id}: no sensible age`);
+const known = [...DRIVERS, ...FREE_AGENTS];
+for (const key of ['id', 'name', 'code', 'number'] as const) check(new Set(known.map((d) => String(d[key]))).size === known.length, `two drivers have the same ${key}`);
+for (const d of known) check(d.age !== undefined && d.age >= 16 && d.age < 70, `${d.id}: no sensible age`);
 for (const d of FREE_AGENTS) check(!('team' in d) && !('seat' in d) && REGIONS.some((r) => r.id === d.region), `${d.id}: a free agent needs a region and no team`);
 for (const r of REGIONS) check(DRIVERS.filter((d) => r.teams.includes(d.team)).length >= FORMAT.regional!.entry, `${r.id}: too few drivers to fill an event`);
 
@@ -445,7 +448,102 @@ for (let s of madeUp) {
 check(added > 0, 'no season needed the player to add a car, so that was not tested');
 console.log(`Seasons: ${madeUp.length} made-up seasons checked, ${REGIONS.length} of them regional and ${parents.size} World Championships, saved and reloaded after every race (biggest save ${Math.round(biggestSave / 1024)} KB).`);
 
-// --- 3. The real sim ---------------------------------------------------------------------------
+// --- 3. Careers: one season after another -----------------------------------------------------------
+
+/** To the end of its World Championship, with made-up results. */
+function playOut(s: SeasonRecord, rng: () => number): void {
+  const finish = (x: SeasonRecord) => {
+    for (;;) {
+      const { current, events } = seasonState(x);
+      if (current === null) return;
+      for (const r of events[current].stages.find((y) => !y.done)!.races) applyOutcome(x, fakeOutcome(r.id, r.size, rng));
+    }
+  };
+  [s, ...s.others!].forEach(finish);
+  check(!isComplete(s), `${s.id}: complete without a World Championship`);
+  finish(startWorld(s));
+  check(isComplete(s), `${s.id}: not complete after the World Championship`);
+}
+
+/** Every seat has one driver, and nobody shares an id, a code or a number. */
+function checkField(s: SeasonRecord): void {
+  const racing = everyone(s);
+  const all = [...racing, ...s.freeAgents!];
+  check(sameSet(racing.map((d) => `${d.team}/${d.seat}`), DRIVERS.map((d) => `${d.team}/${d.seat}`)), `${s.id}: not one driver for every seat`);
+  check(all.length === DRIVERS.length + FREE_AGENTS.length, `${s.id}: ${all.length} drivers`);
+  for (const key of ['id', 'code', 'number'] as const) check(new Set(all.map((d) => String(d[key]))).size === all.length, `${s.id}: two drivers with the same ${key}`);
+  check(all.every((d) => d.age! >= 16 && Object.values(d.ratings).every((v) => Number.isInteger(v) && v >= 30 && v <= 99)), `${s.id}: an impossible age or rating`);
+  check(REGIONS.every((r) => s.freeAgents!.filter((d) => d.region === r.id).length === FREE_AGENTS.filter((d) => d.region === r.id).length), `${s.id}: free agents moved to another region`);
+  check(!s.gone!.some((id) => all.some((d) => d.id === id)), `${s.id}: someone who retired is back`);
+}
+
+{
+  const store = new MemoryStore();
+  startSeason(1, { seed: 77, teamId: 'red-bull', region: 'americas' }, store);
+  const teams = ['red-bull', 'red-bull', 'mugen', 'mugen', 'audi-sport'];
+  const load = () => {
+    const slot = readSlot(1, store);
+    if (slot.status !== 'ok') throw new Error('a career could not be read');
+    return slot.season;
+  };
+  for (const [i, team] of teams.entries()) {
+    const s = load();
+    check(yearOf(s) === i + 1 && (s.past?.length ?? 0) === i, `${s.id}: not season ${i + 1}`);
+    // Some calls to take along.
+    const race = seasonState(s).events[0].nextRace!;
+    s.calls[race.id] = Object.fromEntries(playerDrivers(s).map((id) => [id, { joker: 'late', aggression: 'clean', start: 'safe', setup: { surfaceBias: 0.5, suspension: 0 }, tyres: 'dry' }]));
+    playOut(s, createRng(s.seed));
+    const old = everyone(s);
+    const before = JSON.stringify(s);
+    // An older save has no ages and no free agents. It must be able to go on as well.
+    const older = JSON.parse(before) as SeasonRecord;
+    for (const d of [older, ...older.others!].flatMap((r) => r.drivers)) delete d.age;
+    if (i === 0) checkField(nextSeason(older, team));
+    continueSeason(1, s, team, store);
+    check(JSON.stringify(s) === before, `${s.id}: starting the next season changed it`);
+    const next = load();
+    check(JSON.stringify(next) === JSON.stringify(nextSeason(s, team)), `${next.id}: the same season gives two different next ones`);
+    checkField(next);
+    [next, ...next.others!].forEach(checkCalendar);
+    const region = REGIONS.find((r) => r.teams.includes(team))!;
+    check(next.region === region.id && next.teamId === team && sameSet([next, ...next.others!].map((r) => r.region!), REGIONS.map((r) => r.id)), `${next.id}: in the wrong region`);
+    for (const r of [next, ...next.others!]) {
+      const last = [s, ...s.others!].find((x) => x.region === r.region)!.calendar.map((c) => c.trackId);
+      check(REGIONS.find((x) => x.id === r.region)!.tracks.every((id) => last.includes(id) || r.calendar.some((c) => c.trackId === id)), `${r.id}: a track sat out twice running`);
+    }
+    const now = everyone(next);
+    check(old.every((d) => now.some((x) => x.id === d.id && x.age === d.age! + 1 && x.team === d.team && x.seat === d.seat) || next.gone!.includes(d.id)), `${next.id}: a driver disappeared, or didn't get older`);
+    check(playerDrivers(next).filter((id) => playerDrivers(s).includes(id)).every((id) => next.calls['last season'][id].joker === 'late'), `${next.id}: the player's calls weren't kept`);
+    const { past } = next;
+    const champion = seasonState(s.world!).drivers[0].id;
+    check(past!.length === i + 1 && past![i].year === i + 1 && past![i].regions.length === 3 && past![i].world.driver === old.find((d) => d.id === champion)!.name, `${next.id}: wrong champions kept`);
+    check(past![i].mine!.team === s.teamId, `${next.id}: the player's result wasn't kept`);
+  }
+  console.log(`Careers: ${teams.length} seasons in a row, saved and reloaded. A new season starts at ${Math.round(store.getItem('rx.save.1')!.length / 1024)} KB.`);
+
+  // Winter after winter: the grid must stay as old, as good and as varied as it is today.
+  const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+  const today = [...DRIVERS, ...FREE_AGENTS];
+  let drivers: DriverDef[] = DRIVERS;
+  let freeAgents = FREE_AGENTS;
+  let gone: string[] = [];
+  let retired = 0;
+  const WINTERS = 40;
+  for (let year = 1; year <= WINTERS; year++) {
+    const s = createSeason({ seed: 5000 + year, teamId: null, region: 'europe', drivers });
+    joinOthers(s, {}, drivers);
+    Object.assign(s, { freeAgents, gone });
+    checkField(s);
+    ({ drivers, freeAgents, gone } = winterAfter(s));
+    retired += gone.length - s.gone!.length;
+    const all = [...drivers, ...freeAgents];
+    check(Math.abs(mean(all.map((d) => d.age!)) - mean(today.map((d) => d.age!))) < 2.5, `winter ${year}: the average age is ${mean(all.map((d) => d.age!)).toFixed(1)}`);
+    for (const k of Object.keys(all[0].ratings) as (keyof DriverDef['ratings'])[]) check(Math.abs(mean(all.map((d) => d.ratings[k])) - mean(today.map((d) => d.ratings[k]))) < 3.5, `winter ${year}: the average ${k} has moved to ${mean(all.map((d) => d.ratings[k])).toFixed(1)}`);
+  }
+  console.log(`Winters: ${WINTERS} in a row, ${(retired / WINTERS).toFixed(1)} drivers retire in each.`);
+}
+
+// --- 4. The real sim ---------------------------------------------------------------------------
 
 const code = new Map(DRIVERS.map((d) => [d.id, d.code]));
 /** Another seed, another region. */

@@ -1,4 +1,5 @@
 /** Save slots in localStorage. Each slot is one season, stored with a version number. */
+import { nextSeason, tracksRaced } from './career';
 import { withNewDriverIds } from './driverIds';
 import { joinOthers } from './others';
 import { createSeason, type SeasonOptions, type SeasonRecord } from './season';
@@ -75,10 +76,19 @@ export function startSeason(slot: number, options: SeasonOptions, store: Store =
   const season = createSeason({ ...options, lastTracks: options.region === undefined ? undefined : last[options.region] });
   joinOthers(season, last);
   writeSlot(slot, season, store);
-  if (season.region === undefined) return;
-  const now = [season, ...season.others!].map((r) => [r.region!, r.calendar.map((c) => c.trackId)]);
+  if (season.region !== undefined) rememberTracks(season, store);
+}
+
+/** Follow the finished season in a slot with the next one. Only its summary stays. Throws like writeSlot, and then the slot is as it was. */
+export function continueSeason(slot: number, season: SeasonRecord, teamId: string | null, store: Store = window.localStorage): void {
+  const next = nextSeason(season, teamId);
+  writeSlot(slot, next, store);
+  rememberTracks(next, store);
+}
+
+function rememberTracks(season: SeasonRecord, store: Store): void {
   try {
-    store.setItem(LAST_TRACKS, JSON.stringify({ ...last, ...Object.fromEntries(now) }));
+    store.setItem(LAST_TRACKS, JSON.stringify({ ...readLastTracks(store), ...tracksRaced(season) }));
   } catch (err) {
     // The season itself is saved, so carry on. The next one may repeat a track that sat out.
     console.warn('could not save which tracks were raced', err);

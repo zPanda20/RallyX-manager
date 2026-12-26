@@ -78,7 +78,21 @@ When all three regions have finished their six rounds, the top 24 drivers of eac
 - **The drivers' standings** of a region have a line under the top 24 all season.
 - It's a season record of its own, kept in the regional season's `world`, so points and heat 3 grids never mix. `season.html?slot=1` opens it once it has started, and `&show=region` goes back to the regional season. ([Screenshot](screenshots/series-world-championship.jpg).)
 
-After it, the season is over. A new one starts from the main menu, with everything back to zero.
+After it comes the next season (below).
+
+## From season to season
+
+When the World Championship is over, the season review (`#review`) shows the champions and what the winter brings. From there the player carries on with the same team or takes over another one, in any region (`new-season.html?slot=1`). Points go back to zero, and the drivers go on. `src/series/career.ts` starts the next season and `src/series/winter.ts` works out the winter:
+
+- **Ratings** move a little. Each follows its usual line for the driver's age, measured from today's 332 drivers: racecraft and consistency grow, starts, jumps and aggression fade, and pace stays about level until the forties. Chance does the rest.
+- **Retirement** starts to be possible at 34 and gets likelier every year, a bit less for the better half of the drivers. About 16 of 332 retire each winter.
+- **Their seats** go to the best free agents of the same region. The better a team finished, the earlier it chooses. Contracts and transfers will replace this.
+- **Newcomers** of 18 to 21 join the free agents, one for each driver who retired. `data/names.json` has the names, and nationalities come up as often as they do in the region today. Nobody gets the name of a driver who has raced before.
+- **What is kept** of a finished season is its champions and how the player's team did (`past` in the save), shown on the home screen. Its races are gone, as a finished season takes about 600 KB and browsers allow about 5 MB.
+- The numbers are in `config/career.json`. The grid stays as old, as good and as varied as it is today, however many seasons go by. `npm run series-check` tests that over 40 winters.
+- A spectator's regional season goes on the same way. A single event or a season from before regions doesn't.
+
+([Screenshot](screenshots/series-season-review.jpg).)
 
 ## Saves
 
@@ -109,6 +123,7 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 | Calendar (`#calendar`) | Every round, with its track, weather and winner |
 | Standings (`#standings`) | Drivers, teams and manufacturers, with the points of each round |
 | Paddock (`#paddock`) | Every team in the region |
+| Season review (`#review`) | The champions, who retires and who comes in, and the start of the next season. Only once the season is complete |
 
 `#calls/<race>` and `#result/<race>` are the calls before a race and its result. Screenshots: [home](screenshots/series-home.jpg), [starting grids](screenshots/series-starting-grids.jpg), [garage](screenshots/series-garage.jpg), [calendar](screenshots/series-calendar.jpg), [standings](screenshots/series-standings.jpg), [manufacturers](screenshots/series-manufacturers.jpg).
 
@@ -140,11 +155,12 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 
 ## Checks
 
-`npm run series-check` takes about 50 seconds. It runs:
+`npm run series-check` takes about a minute. It runs:
 
 1. 1,040 made-up events over every field size from 16 to 80, on 12-car and 15-car grids
 2. that every team and track is in exactly one region, that the tracks rotate between seasons with 5 to 8 of them, and 12 made-up seasons (3 of them regional, with the other regions alongside, and the 3 World Championships that follow), saved and reloaded after every race
-3. a full regional season through the real sim
-4. the one-off liveries over 400 seasons: how often, and only on the team's own cars
+3. five seasons in a row for one player, with changes of team and region, and 40 winters in a row
+4. a full regional season through the real sim
+5. the one-off liveries over 400 seasons: how often, and only on the team's own cars
 
 It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. The region goes by the seed, so three seeds in a row cover all three. Real races are spread over threads by `scripts/series-pool.ts`.
