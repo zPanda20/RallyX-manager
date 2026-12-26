@@ -9,16 +9,19 @@ import { sendRaceToBroadcast, takeRaceOutcome } from '../../contracts/raceSpec';
 import type { RaceCalls } from '../../sim/types';
 import type { RacePlan } from '../format';
 import { isComplete } from '../career';
+import { runOffSeason, decide, type OffSeasonRun } from '../offSeason';
 import { joinOthers } from '../others';
 import { runOtherRegions } from '../othersRunner';
 import { continueSeason, readSlot, writeSlot } from '../saves';
 import { addPlayerCar, applyOutcome, callsFor, championshipName, eventName, findRace, playerDrivers, seasonState, seasonTeam, specFor, wearLivery, type SeasonRecord } from '../season';
 import { simulateInWorker, simulateTogether } from '../simClient';
+import { winterAfter } from '../winter';
 import { startWorld } from '../world';
 import { backdrop, h, logo, title, weatherChip } from './dom';
 import { calendarScreen } from './screens/calendar';
 import { closeGarage, garageScreen } from './screens/garage';
 import { homeScreen, othersNews } from './screens/home';
+import { offSeasonScreen, transfersScreen } from './screens/offSeason';
 import { paddockScreen } from './screens/paddock';
 import { callsScreen, resultScreen } from './screens/race';
 import { reviewScreen } from './screens/review';
@@ -54,6 +57,7 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
   const full = season.calendar.length > 1;
   let busy: string | null = null;
   let problem: string | null = null;
+  let offSeason: OffSeasonRun | null = null;
   /** The calls the player is setting, and for which race. */
   let draft: { raceId: string; calls: Record<string, RaceCalls> } | null = null;
   const clampEvent = (i: number) => Math.max(0, Math.min(season.events.length - 1, i));
@@ -198,7 +202,9 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
       return callsScreen({ ...ui, calls: draft.calls }, id);
     }
     if (name === 'result' && race?.result) return resultScreen(ui, id);
+    if (name === 'offseason' && saved.offSeason) return offSeasonScreen(ui);
     if (name === 'review' && isComplete(saved)) return reviewScreen(ui);
+    if (name === 'transfers' && saved.transfers) return transfersScreen(ui, id);
     if (name === 'garage' && team) return garageScreen(ui, team.id);
     if (name === 'team') return garageScreen(ui, id);
     if (name === 'paddock') return paddockScreen(ui, id);
@@ -212,7 +218,7 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
     closeGarage();
     const st = seasonState(season);
     const here = route().split('/')[0];
-    const tab = here === 'team' ? 'paddock' : here === 'calls' || here === 'result' ? 'weekend' : here === 'review' ? 'home' : here;
+    const tab = here === 'team' ? 'paddock' : here === 'calls' || here === 'result' ? 'weekend' : ['review', 'offseason', 'transfers'].includes(here) ? 'home' : here;
     const tabs = [full && ['home', 'Home'], ['weekend', 'Race weekend'], team && ['garage', 'Garage'], full && ['calendar', 'Calendar'], full && ['standings', 'Standings'], ['paddock', 'Paddock']].filter((x) => !!x) as [string, string][];
     root.replaceChildren(
       h('header', { class: 'topbar' },
@@ -244,9 +250,22 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
           if (problem) return render();
           location.href = `./season.html?slot=${slot}${sim ? '&sim=1' : ''}`;
         },
+        beginOffSeason: () => {
+          saved.offSeason = { team: saved.teamId!, steps: [] };
+          save();
+          go('offseason');
+        },
+        offSeason: () => (offSeason ??= runOffSeason(saved, winterAfter(saved))),
+        decide: (decisions) => {
+          decide((offSeason ??= runOffSeason(saved, winterAfter(saved))), decisions);
+          saved.offSeason!.steps.push(decisions);
+          save();
+          render();
+          scrollTo(0, 0);
+        },
         beginNext: () => {
           try {
-            continueSeason(slot, saved, saved.teamId);
+            continueSeason(slot, saved, saved.offSeason?.team ?? saved.teamId);
           } catch (err) {
             console.error(err);
             problem = 'The next season could not be saved. Free some storage or delete an old save, then try again.';

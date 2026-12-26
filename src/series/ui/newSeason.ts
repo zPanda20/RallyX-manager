@@ -1,4 +1,4 @@
-/** new-season.html: pick a team and start. With ?slot=1 it picks the team for the season that follows the one in that slot. */
+/** new-season.html: pick a team and start. With ?slot=1 it picks the team for the off-season after the season in that slot. */
 import './series.css';
 import { badgeUrl } from './badges';
 import { carLabel, carOf } from '../../sim/cars';
@@ -8,7 +8,7 @@ import { trackDef, trackName } from '../../track/tracks';
 import { REGIONS, regionOfTeam, roundsIn } from '../regions';
 import { isComplete, yearOf } from '../career';
 import { startsAs, type Wealth } from '../money';
-import { continueSeason, listSlots, readSlot, startSeason } from '../saves';
+import { listSlots, readSlot, startSeason, writeSlot } from '../saves';
 import { winterAfter } from '../winter';
 import { ratingBars } from './callsView';
 import type { CarView } from './carView';
@@ -21,12 +21,12 @@ const root = document.getElementById('app')!;
 
 const slot = Number(new URLSearchParams(location.search).get('slot'));
 const found = slot ? readSlot(slot) : null;
-/** The season that has just ended, if this page is for the one after it. */
-const before = found?.status === 'ok' && isComplete(found.season) ? found.season : null;
+/** The season that has just ended, if this page is for the one after it. Once its off-season has started, the team stays. */
+const before = found?.status === 'ok' && isComplete(found.season) && !found.season.offSeason?.steps.length ? found.season : null;
 const winter = before ? winterAfter(before) : null;
 const field = winter?.drivers ?? DRIVERS;
 const START: Record<Wealth, string> = { rich: 'Big budget', middle: 'Medium budget', poor: 'Small budget' };
-const moneyOf = (t: TeamDef) => (winter ? credits(winter.market.money[t.id]) : START[startsAs(t.id)]);
+const moneyOf = (t: TeamDef) => (winter ? credits([before!, ...before!.others!].find((r) => r.money![t.id] !== undefined)!.money![t.id]) : START[startsAs(t.id)]);
 const driversOf = (t: TeamDef) => field.filter((d) => d.team === t.id);
 const teams = TEAMS.filter((t) => driversOf(t).length > 0);
 const pace = (t: TeamDef) => Math.round(driversOf(t).reduce((a, d) => a + d.ratings.pace, 0) / driversOf(t).length);
@@ -67,7 +67,7 @@ function pick(t: TeamDef, driver = 0) {
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
     h('p', { class: 'nationality' }, [driversOf(t)[shownDriver].nationality, driversOf(t)[shownDriver].age ? `${driversOf(t)[shownDriver].age} years` : null].filter(Boolean).join(' · ')),
     ratingBars(driversOf(t)[shownDriver].ratings),
-    free ? button(before ? `Start season ${yearOf(before) + 1}` : 'Start season', begin, 'primary wide-btn')
+    free ? button(before ? 'Start the off-season' : 'Start season', begin, 'primary wide-btn')
       : h('p', { class: 'problem' }, 'All save slots are in use. ', h('a', { href: './index.html' }, 'Delete one on the main menu'), ' first.'));
   void car?.show(driversOf(t)[shownDriver], t);
 }
@@ -75,13 +75,13 @@ function pick(t: TeamDef, driver = 0) {
 function begin() {
   if (before) {
     try {
-      continueSeason(slot, before, team.id);
+      writeSlot(slot, { ...before, offSeason: { team: team.id, steps: [] } });
     } catch (err) {
       console.error(err);
-      detail.append(h('p', { class: 'problem' }, 'The next season could not be saved. Free some storage or delete an old save, then try again.'));
+      detail.append(h('p', { class: 'problem' }, 'The off-season could not be saved. Free some storage or delete an old save, then try again.'));
       return;
     }
-    location.href = `./season.html?slot=${slot}`;
+    location.href = `./season.html?slot=${slot}#offseason`;
     return;
   }
   const free = listSlots().find((s) => s.status === 'empty');

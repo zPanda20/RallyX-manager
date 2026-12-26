@@ -5,6 +5,7 @@ import { regionById, regionOfTeam } from './regions';
 import { createSeason, playerDrivers, seasonDriver, seasonState, seasonTeam, type PastSeason, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
 import type { RaceCalls } from '../sim/types';
+import { runOffSeason, settled } from './offSeason';
 import { everyone, freeAgentsOf, winterAfter } from './winter';
 
 /** Which season of its career this is, from 1. */
@@ -33,25 +34,30 @@ export function summary(s: SeasonRecord): PastSeason {
 export const tracksRaced = (s: SeasonRecord): Record<string, string[]> =>
   Object.fromEntries([s, ...(s.others ?? [])].map((r) => [r.region!, r.calendar.map((c) => c.trackId)]));
 
-/** Give a season from before money the money and contracts it would have started with. */
+/** Give a season from before money, or from before oil partners, what it would have started with. */
 export function withMoney(s: SeasonRecord): SeasonRecord {
-  if (s.region === undefined || s.money) return s;
+  if (s.region === undefined || s.oil) return s;
   const all = [...everyone(s), ...freeAgentsOf(s)];
-  const add = (r: SeasonRecord): SeasonRecord => ({ ...r, ...openingMoney(r.teams, r.drivers, all, r.seed, yearOf(s)) });
+  const add = (r: SeasonRecord): SeasonRecord => ({ ...openingMoney(r.teams, r.drivers, all, r.seed, yearOf(s)), ...r });
   return { ...add(s), ...(s.others ? { others: s.others.map(add) } : {}) };
 }
 
-/** The season after this one, for this team or for another. A spectator (null) stays in the same region. */
+/**
+ * The season after this one, for this team or for another. A spectator (null) stays in the same region.
+ * What the player hasn't decided in the off-season is decided for them.
+ */
 export function nextSeason(s: SeasonRecord, teamId: string | null): SeasonRecord {
   if (!isComplete(s)) throw new Error('the season is not over yet');
   if (teamId !== null) seasonTeam(s, teamId);
   const winter = winterAfter(s);
+  const { drivers, freeAgents, market, transfers } = settled(runOffSeason(s, winter, teamId));
   const last = tracksRaced(s);
   const region = teamId === null ? regionById(s.region!) : regionOfTeam(teamId);
-  const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers: winter.drivers, market: winter.market });
-  joinOthers(next, last, winter.drivers, winter.market);
+  const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers, market });
+  joinOthers(next, last, drivers, market);
   next.year = yearOf(s) + 1;
-  next.freeAgents = winter.freeAgents;
+  next.freeAgents = freeAgents;
+  next.transfers = transfers;
   next.gone = winter.gone;
   next.past = [...(s.past ?? []), summary(s)];
   // The player's calls start from what they last used, for the drivers who are still there.

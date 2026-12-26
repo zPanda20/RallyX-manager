@@ -1,6 +1,8 @@
 /** What every screen of a season gets to work with. seasonPage.ts makes it. */
 import type { RaceCalls } from '../../../sim/types';
 import type { RacePlan } from '../../format';
+import type { MarketDecision } from 'race-manager-3d-engine/market';
+import type { OffSeasonRun } from '../../offSeason';
 import type { SeasonRecord, SeasonState } from '../../season';
 
 export interface SeasonUi {
@@ -30,6 +32,12 @@ export interface SeasonUi {
   /** Put a one-off livery on one of the player's cars for this round, or null for the usual one. The screen updates itself. */
   setLivery(driverId: string, livery: string | null): void;
   beginWorld(sim: boolean): void;
-  /** Start the next season with the same team. */
+  /** Start the off-season with the same team. */
+  beginOffSeason(): void;
+  /** The off-season as far as the player has got. Only while there is one. */
+  offSeason(): OffSeasonRun;
+  /** Answer the question the off-season asks. */
+  decide(decisions: MarketDecision[]): void;
+  /** Start the next season. What is still open in the off-season is decided for the player. */
   beginNext(): void;
 }

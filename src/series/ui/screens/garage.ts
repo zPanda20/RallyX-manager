@@ -3,7 +3,8 @@ import { carLabel, carOf } from '../../../sim/cars';
 import { regionById } from '../../regions';
 import type { TeamDef } from '../../../sim/types';
 import { championshipName, eventName, seasonDriver, seasonState, seasonTeam, type SeasonRecord } from '../../season';
-import { carPrice, isFactory, prizeFor, richPlace } from '../../money';
+import { carPrice, isFactory, oilPartner, oilPays, prizeFor, richPlace } from '../../money';
+import { paidBy } from '../../offSeason';
 import { driverSeason } from '../../stats';
 import { ratingBars } from '../callsView';
 import { carPicture } from '../carPictures';
@@ -11,7 +12,7 @@ import type { GarageView } from '../garageView';
 import { liveryPicker } from '../liveryPicker';
 import { badgeUrl } from '../badges';
 import { button, h, logo, ordinal, title } from '../dom';
-import { amount, contractLine } from '../money';
+import { amount, contractLine, OIL_NAMES, until } from '../money';
 import { teamTheme } from '../theme';
 import type { SeasonUi } from './ui';
 
@@ -96,19 +97,21 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
     stage,
     h('div', { class: 'tiles' },
       tile(place?.points ? ordinal(place.position) : '–', 'Teams’ championship'), tile(place?.points ?? 0, 'Points'), tile(place?.wins ?? 0, 'Wins'), tile(sum((x) => x.finals), 'Finals reached'), tile(sum((x) => x.starts), 'Starts')),
-    home.money ? moneyPanel(home, team) : null,
+    home.money ? moneyPanel(ui.saved, home, team) : null,
     h('div', { class: 'driver-cards' }, cards));
 }
 
 /** What the team has, what it pays each season, and what its place in the region would bring in. */
-function moneyPanel(home: SeasonRecord, team: TeamDef): HTMLElement {
+function moneyPanel(saved: SeasonRecord, home: SeasonRecord, team: TeamDef): HTMLElement {
   const money = home.money!;
   const drivers = home.drivers.filter((d) => d.team === team.id);
-  const salaries = drivers.reduce((sum, d) => sum + home.contracts![d.id].salary, 0);
+  const salaries = drivers.reduce((sum, d) => sum + paidBy(home.contracts![d.id]), 0);
   const { teams } = seasonState(home);
   const place = teams.find((t) => t.id === team.id)!;
   const { make } = carOf(team);
   const car = carPrice(team);
+  const deal = home.oil![team.id];
+  const partner = oilPartner(deal.partner);
   const line = (label: string, value: string, note: string) => h('li', {}, h('span', { class: 'two-lines' }, h('b', {}, label), h('small', {}, note)), h('b', { class: 'sum' }, value));
   return h('section', { class: 'panel money' },
     h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Money'), h('p', {}, 'In credits. Teams are paid, and pay, once a year in the winter.'))),
@@ -116,6 +119,7 @@ function moneyPanel(home: SeasonRecord, team: TeamDef): HTMLElement {
       line('In the bank', amount(money[team.id]), `${ordinal(richPlace(money, team.id))} richest of ${teams.length} in ${regionById(home.region!).name}. Richer teams get into more events.`),
       line('Drivers', amount(Math.round(salaries * 10) / 10), 'Their salaries for a season'),
       line('Cars', amount(car), isFactory(team.id) ? `The factory team of ${make}: it pays nothing for its cars` : `What ${make} asks for a season`),
+      line(deal.partner, amount(oilPays(partner, drivers.length)), `Oil partner until ${until(saved, deal.until)}. ${OIL_NAMES[partner.type]}`),
       line('Prize money', place.points ? amount(prizeFor(place.position, teams.length, drivers.length)) : '–', place.points ? `For ${ordinal(place.position)} place, if the season ended now` : 'Depends on the place in the teams’ championship')));
 }
 

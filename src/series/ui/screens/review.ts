@@ -4,9 +4,7 @@ import { regionById, regionOfTeam, REGIONS } from '../../regions';
 import { playerDrivers, seasonTeam, type PastSeason, type SeasonRecord } from '../../season';
 import { everyone, winterAfter } from '../../winter';
 import type { DriverDef, DriverRatings, FreeAgentDef } from '../../../sim/types';
-import type { Accounts } from '../../money';
 import { button, h, logo, ordinal, title } from '../dom';
-import { amount, credits } from '../money';
 import { table } from '../tables';
 import type { SeasonUi } from './ui';
 
@@ -35,19 +33,19 @@ export function reviewScreen(ui: SeasonUi): HTMLElement {
     h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, `Season ${year}`), title('Season review'),
       h('p', {}, past.mine ? `${team!.name} finished ${ordinal(past.mine.position)} of ${region.teams.length} teams in ${region.name}, with ${past.mine.points} points.` : 'The champions, and what changes before the next season.'))),
     h('section', { class: 'panel entry needs' },
-      h('div', {}, h('h2', {}, `Season ${year + 1}`), h('p', {}, 'The same drivers and teams carry on, one year older. The champions of this season are kept, but not its races.')),
+      h('div', {}, h('h2', {}, team ? 'The off-season' : `Season ${year + 1}`), h('p', {}, team ? 'Contracts end and drivers change teams. Talk to yours, sign new ones, then start the next season.' : 'Contracts end and drivers change teams before it starts. The champions of this season are kept, but not its races.')),
       h('div', { class: 'add' },
-        team ? h('a', { class: 'btn', href: `./new-season.html?slot=${ui.slot}` }, 'Take over another team') : null,
-        button(team ? `Carry on with ${team.name}` : `Start season ${year + 1}`, ui.beginNext, 'primary'))),
+        !team ? button(`Start season ${year + 1}`, ui.beginNext, 'primary')
+          : s.offSeason?.steps.length ? h('a', { class: 'btn primary', href: '#offseason' }, 'Go on with the off-season')
+          : [h('a', { class: 'btn', href: `./new-season.html?slot=${ui.slot}` }, 'Take over another team'), button(`Carry on with ${team.name}`, ui.beginOffSeason, 'primary')])),
     h('div', { class: 'home-columns' },
       h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Champions'))), championsList(s, past)),
-      team ? h('div', { class: 'stack' }, ownPanel(s, before, nextDrivers, winter.signed), accountsPanel(winter.accounts[team.id])) : null),
+      team ? ownPanel(s, before, nextDrivers) : null),
     h('section', { class: 'panel scroll' },
-      h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, `Retiring in ${region.name}`), h('p', {}, 'The best free agents take their seats.'))),
-      leaving.length ? table([{ label: 'Driver' }, { label: 'Age', cls: 'num' }, { label: 'Replaced by' }, { label: 'Age', cls: 'num' }, { label: 'Pace', cls: 'num' }], leaving.map((d) => {
-        const by = nextDrivers.get(winter.signed.find((x) => x.replaces === d.id)!.driver)!;
-        return { mine: d.team === s.teamId, cells: [seat(d), d.age ?? '–', h('span', { class: 'two-lines' }, h('b', {}, by.name), h('small', {}, by.nationality)), by.age!, by.ratings.pace] };
-      })) : h('p', { class: 'empty' }, 'Nobody with a seat is retiring this year.')),
+      h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, `Retiring in ${region.name}`), h('p', {}, 'Their seats are free in the off-season.'))),
+      leaving.length ? table([{ label: 'Driver' }, { label: 'From' }, { label: 'Age', cls: 'num' }, { label: 'Pace', cls: 'num' }], leaving.map((d) => ({
+        mine: d.team === s.teamId, cells: [seat(d), d.nationality, d.age ?? '–', d.ratings.pace],
+      }))) : h('p', { class: 'empty' }, 'Nobody with a seat is retiring this year.')),
     h('section', { class: 'panel scroll' },
       h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'New faces'), h('p', {}, 'Young drivers who join the free agents and wait for a seat.'))),
       arriving.length ? table([{ label: 'Driver' }, { label: 'From' }, { label: 'Age', cls: 'num' }, { label: 'Pace', cls: 'num' }, { label: 'Best at' }], arriving.map((d) => ({
@@ -62,26 +60,16 @@ function strongest(d: FreeAgentDef): string {
 }
 
 /** What the winter does to the player's own drivers. */
-function ownPanel(s: SeasonRecord, before: Map<string, DriverDef>, next: Map<string, DriverDef>, signed: { driver: string; replaces: string }[]): HTMLElement {
+function ownPanel(s: SeasonRecord, before: Map<string, DriverDef>, next: Map<string, DriverDef>): HTMLElement {
   return h('section', { class: 'panel' },
     h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Your drivers over the winter'), h('p', {}, 'Young drivers tend to learn, and older ones slowly fade.'))),
     h('ul', { class: 'winter' }, playerDrivers(s).map((id) => {
       const old = before.get(id)!;
       const now = next.get(id);
-      const by = now ? null : next.get(signed.find((x) => x.replaces === id)!.driver)!;
       return h('li', {}, h('b', {}, old.name),
         now ? h('span', { class: 'changes' }, changes(old.ratings, now.ratings))
-          : h('span', {}, `Retires at ${old.age}. ${by!.name} (${by!.nationality}, ${by!.age}) takes the seat.`));
+          : h('span', {}, `Retires at ${old.age}.`));
     })));
-}
-
-/** Where the player's money comes from and goes to. */
-function accountsPanel(a: Accounts): HTMLElement {
-  const line = (label: string, value: number, cls = '') => h('li', { class: cls }, h('span', {}, label), h('b', { class: 'sum' }, amount(value)));
-  return h('section', { class: 'panel money' },
-    h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Your money'), h('p', {}, a.after < 0 ? `You start next season ${credits(-a.after)} short.` : `You start next season with ${credits(a.after)}.`))),
-    h('ul', {}, line('In the bank', a.before), line('Prize money', a.prize), a.world ? line('For drivers in the World Championship', a.world) : null,
-      line('Cars for next season', -a.car), line('Drivers for next season', -a.salaries), line('Left', a.after, 'total')));
 }
 
 function changes(old: DriverRatings, now: DriverRatings): HTMLElement[] | string {

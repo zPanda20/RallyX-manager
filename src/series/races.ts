@@ -21,6 +21,8 @@ export interface SpecOptions {
   eventName?: string;
   /** The player's calls by driver id. Everyone else gets AI calls. */
   calls?: Record<string, RaceCalls>;
+  /** What each team's oil partner does to its failures, by team id. Leave out for none. */
+  engineRisk?: Record<string, number>;
   /** One-off livery ids by driver id. */
   liveries?: Record<string, string>;
   focusDriverIds?: string[];
@@ -44,7 +46,8 @@ export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
       // A generator per driver: one driver's calls never change what the others pick.
       const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${seedName(id)}`)), on);
       const livery = o.liveries?.[id];
-      return livery ? { driver, calls, livery } : { driver, calls };
+      const engineRisk = o.engineRisk?.[driver.team] ?? 1;
+      return { driver, calls, ...(engineRisk === 1 ? {} : { engineRisk }), ...(livery ? { livery } : {}) };
     }),
     weather: o.weather,
     round: race.round === 'quarter' ? 'semi' : race.round,

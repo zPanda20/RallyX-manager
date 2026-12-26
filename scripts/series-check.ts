@@ -3,10 +3,11 @@
  * Checks the event format:
  *   1. field sizes from 16 to 80 with made-up results (retirements, ties), no sim
  *   2. the regions, and made-up seasons with their World Championships: entries, standings, calendar, saving and loading after every race
- *   3. careers: five seasons in a row, and 40 winters
+ *   3. careers: five seasons in a row with off-seasons, and 40 winters
  *   4. a full regional season through the real race sim (--quick stops after the first event)
  * Exits with an error if anything is wrong.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { DRIVERS, FREE_AGENTS, TEAMS } from '../src/sim/field';
 import { KNOBS } from '../src/sim/knobs';
 import { initPhysics } from '../src/sim/physics';
@@ -14,6 +15,7 @@ import { createSimContext, simulateRace } from '../src/sim/raceSim';
 import { createRng } from '../src/sim/rng';
 import { Track } from '../src/track/track';
 import { TRACKS, trackDef } from '../src/track/tracks';
+import type { MarketDecision } from 'race-manager-3d-engine/market';
 import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
 import marketJson from '../config/market.json';
 import driverIds from '../data/driverIds.json';
@@ -24,7 +26,8 @@ import { REGIONS, roundsIn, seasonTracks } from '../src/series/regions';
 import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
 import { placesPerRegion, qualifiers, startWorld } from '../src/series/world';
 import { isComplete, nextSeason, yearOf } from '../src/series/career';
-import { carPrice, entryDraw, prizeFor, type Money } from '../src/series/money';
+import { carPrice, entryDraw, OIL_PARTNERS, oilPartner, oilPays, overall, PAINTED, prizeFor, type Money } from '../src/series/money';
+import { available, backingOf, decide, ending, interest, left, openSeats, paidBy, question, runOffSeason, settled, teamOf } from '../src/series/offSeason';
 import { everyone, winterAfter } from '../src/series/winter';
 import { clearSlot, continueSeason, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
 import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, liveryChoice, playerDrivers, seasonState, specFor, wearLivery, type SeasonRecord, type SeasonState } from '../src/series/season';
@@ -246,29 +249,35 @@ function checkVersion1(s: SeasonRecord, store: MemoryStore) {
   clearSlot(5, store);
 }
 
-/** A save from before money gets money and contracts for all regions, the same ones every time, and nothing else changes. */
+/** Saves from before money, and from before oil partners, get what they lack: the same every time, and nothing else changes. */
 function checkBeforeMoney(s: SeasonRecord, store: MemoryStore) {
-  const without = (r: SeasonRecord): SeasonRecord => ({ ...r, money: undefined, contracts: undefined, ...(r.others ? { others: r.others.map(without) } : {}) });
-  const old = JSON.stringify({ version: 2, savedAt: '', season: without(s) });
-  const load = () => {
-    store.setItem('rx.save.5', old);
-    const slot = readSlot(5, store);
-    if (slot.status !== 'ok') throw new Error('a version 2 save could not be read');
-    return slot.season;
-  };
-  const got = load();
-  checkMoney(got);
-  check(JSON.stringify(load()) === JSON.stringify(got), `${s.id}: a version 2 save got other money the second time`);
-  check(JSON.stringify(without(got)) === JSON.stringify(without(s)), `${s.id}: money changed something else in a version 2 save`);
+  for (const [version, missing] of [[2, { money: undefined, contracts: undefined, oil: undefined }], [3, { oil: undefined }]] as const) {
+    const without = (r: SeasonRecord): SeasonRecord => ({ ...r, ...missing, ...(r.others ? { others: r.others.map(without) } : {}) });
+    const old = JSON.stringify({ version, savedAt: '', season: without(s) });
+    const load = () => {
+      store.setItem('rx.save.5', old);
+      const slot = readSlot(5, store);
+      if (slot.status !== 'ok') throw new Error(`a version ${version} save could not be read`);
+      return slot.season;
+    };
+    const got = load();
+    checkMoney(got);
+    check(JSON.stringify(load()) === JSON.stringify(got), `${s.id}: a version ${version} save got something else the second time`);
+    check(isDeepStrictEqual(JSON.parse(JSON.stringify(without(got))), JSON.parse(JSON.stringify(without(s)))), `${s.id}: something else changed in a version ${version} save`);
+  }
   clearSlot(5, store);
 }
 
-/** Every team has money, and every driver a contract that counts this season. */
+/** Every team has money and an oil partner, and every driver a contract that counts this season. */
 function checkMoney(s: SeasonRecord) {
   for (const r of [s, ...(s.others ?? [])]) {
     check(sameSet(Object.keys(r.money!), r.teams.map((t) => t.id)) && Object.values(r.money!).every(Number.isFinite), `${r.id}: not every team has money`);
+    check(r.teams.every((t) => {
+      const { partner, until } = r.oil![t.id];
+      return OIL_PARTNERS.some((p) => p.id === partner) && until >= yearOf(s) && until < yearOf(s) + 3 && (!PAINTED[t.id] || PAINTED[t.id] === partner);
+    }) && Object.keys(r.oil!).length === r.teams.length, `${r.id}: a wrong oil partner`);
     check(sameSet(Object.keys(r.contracts!), r.drivers.map((d) => d.id)), `${r.id}: not every driver has a contract`);
-    check(Object.values(r.contracts!).every((c) => c.until >= yearOf(s) && c.until < yearOf(s) + 3 && c.salary >= 1 && c.salary <= 45), `${r.id}: an impossible contract`);
+    check(Object.values(r.contracts!).every((c) => c.until >= yearOf(s) && c.until < yearOf(s) + 3 && c.salary >= 0 && c.salary <= 50), `${r.id}: an impossible contract`);
   }
 }
 
@@ -504,23 +513,77 @@ function checkField(s: SeasonRecord): void {
   check(all.length === DRIVERS.length + FREE_AGENTS.length, `${s.id}: ${all.length} drivers`);
   for (const key of ['id', 'code', 'number'] as const) check(new Set(all.map((d) => String(d[key]))).size === all.length, `${s.id}: two drivers with the same ${key}`);
   check(all.every((d) => d.age! >= 16 && Object.values(d.ratings).every((v) => Number.isInteger(v) && v >= 30 && v <= 99)), `${s.id}: an impossible age or rating`);
-  check(REGIONS.every((r) => s.freeAgents!.filter((d) => d.region === r.id).length === FREE_AGENTS.filter((d) => d.region === r.id).length), `${s.id}: free agents moved to another region`);
+  check(s.freeAgents!.every((d) => !('team' in d) && REGIONS.some((r) => r.id === d.region)), `${s.id}: a free agent with a team, or without a region`);
   check(!s.gone!.some((id) => all.some((d) => d.id === id)), `${s.id}: someone who retired is back`);
 }
 
-/** Nobody's money appears or disappears, and nobody loses a contract that runs on. */
+/** Nobody's money appears or disappears, nobody loses a contract that runs on (though a manufacturer can move its own drivers), and the transfers are the ones that happened. */
 function checkWinterMoney(s: SeasonRecord, next: SeasonRecord): void {
-  const money = (x: SeasonRecord): Money => ({ money: Object.assign({}, ...[x, ...x.others!].map((r) => r.money)), contracts: Object.assign({}, ...[x, ...x.others!].map((r) => r.contracts)) });
+  const all = <K extends 'money' | 'contracts' | 'oil'>(x: SeasonRecord, key: K): Money[K] => Object.assign({}, ...[x, ...x.others!].map((r) => r[key]));
+  const money = (x: SeasonRecord): Money => ({ money: all(x, 'money'), contracts: all(x, 'contracts'), oil: all(x, 'oil') });
   const [old, now] = [money(s), money(next)];
   const through = new Set(s.world!.drivers.map((d) => d.id));
   for (const r of [s, ...s.others!]) for (const t of seasonState(r).teams) {
-    const drivers = r.drivers.filter((d) => d.team === t.id);
-    const paid = everyone(next).filter((d) => d.team === t.id).reduce((sum, d) => sum + now.contracts[d.id].salary, 0);
-    const want = old.money[t.id] + prizeFor(t.position, 24, 4) + 3 * drivers.filter((d) => through.has(d.id)).length - carPrice(TEAMS.find((x) => x.id === t.id)!) - paid;
-    check(Math.abs(now.money[t.id] - want) < 0.11, `${next.id}: ${t.id} has ${now.money[t.id]} credits, expected ${want}`);
+    const drivers = everyone(next).filter((d) => d.team === t.id);
+    const paid = drivers.reduce((sum, d) => sum + paidBy(now.contracts[d.id]) - backingOf(d.id), 0);
+    const want = old.money[t.id] + prizeFor(t.position, 24, 4) + 3 * r.drivers.filter((d) => d.team === t.id && through.has(d.id)).length
+      + oilPays(oilPartner(now.oil[t.id].partner), 4) - carPrice(TEAMS.find((x) => x.id === t.id)!) - paid;
+    // The prize, the oil money and the bank are each rounded to a tenth.
+    check(Math.abs(now.money[t.id] - want) < 0.16, `${next.id}: ${t.id} has ${now.money[t.id]} credits, expected ${want}`);
+    if (old.oil[t.id].until > yearOf(s)) check(JSON.stringify(now.oil[t.id]) === JSON.stringify(old.oil[t.id]), `${next.id}: ${t.id} dropped a running oil deal`);
   }
-  const here = new Set(everyone(next).map((d) => d.id));
-  check(Object.entries(old.contracts).every(([id, c]) => c.until <= yearOf(s) || !here.has(id) || JSON.stringify(now.contracts[id]) === JSON.stringify(c)), `${next.id}: a running contract changed`);
+  const was = new Map(everyone(s).map((d) => [d.id, d.team]));
+  const is = new Map(everyone(next).map((d) => [d.id, d.team]));
+  const gone = new Set(next.gone);
+  check(Object.entries(old.contracts).every(([id, c]) => c.until <= yearOf(s) || gone.has(id) || (c.maker && next.transfers!.some((t) => t.driver === id && t.reason === 'placed')) || (is.get(id) === was.get(id) && JSON.stringify(now.contracts[id]) === JSON.stringify(c))), `${next.id}: a running contract changed`);
+  const moved = [...new Set([...was.keys(), ...is.keys()])].filter((id) => !gone.has(id) && was.get(id) !== is.get(id));
+  check(sameSet(next.transfers!.map((t) => t.driver), moved) && next.transfers!.every((t) => (was.get(t.driver) ?? null) === t.from && (is.get(t.driver) ?? null) === t.to), `${next.id}: the transfers aren't the ones that happened`);
+}
+
+let offersMade = 0;
+let offersTaken = 0;
+
+/** An off-season with a player who makes all sorts of offers. What the screens tell them must come true. */
+function playOffSeason(s: SeasonRecord, team: string, rng: () => number): void {
+  s.offSeason = { team, steps: [] };
+  const run = runOffSeason(s, winterAfter(s));
+  const wanted = new Map<string, number>();
+  for (let asks = question(run); asks; asks = question(run)) {
+    const decisions: MarketDecision[] = [];
+    const says = new Map<string, number>();
+    if (asks === 'partners') decisions.push({ type: 'partner', team, partner: OIL_PARTNERS[Math.floor(rng() * OIL_PARTNERS.length)].id, seasons: 2 });
+    else {
+      const drivers = asks === 'retain' ? ending(run) : openSeats(run).map((seat, i) => ({ seat, driver: available(run)[i * 12 + Math.floor(rng() * 12)].id }));
+      let budget = left(run);
+      for (const { seat, driver } of drivers) {
+        const offer = { salary: Math.max(1, Math.round(run.usual.get(driver)! * (0.7 + rng()) * 10) / 10), status: rng() < 0.5 ? 'equal' as const : 'support' as const };
+        if (offer.salary > budget || rng() < 0.15) decisions.push({ type: 'no-offer', seat });
+        else {
+          budget = Math.floor((budget - offer.salary) * 10) / 10;
+          says.set(driver, interest(run, driver, offer));
+          decisions.push({ type: 'offer', seat, driver, seasons: 1 + Math.floor(rng() * 3), ...offer });
+        }
+      }
+    }
+    decide(run, decisions);
+    s.offSeason.steps.push(decisions);
+    check(sameSet(run.answers.map((a) => a.offer.driver), [...says.keys()]), `${s.id}: an offer got no answer`);
+    for (const { offer, yes, to } of run.answers) {
+      const likes = says.get(offer.driver)!;
+      check(yes ? likes >= -1e-9 : likes < 1e-9 || to !== null, `${s.id}: ${offer.driver} ${yes ? 'said yes' : 'said no'}, but looked like ${likes.toFixed(3)}`);
+      offersMade++;
+      if (yes) {
+        offersTaken++;
+        wanted.set(offer.driver, offer.salary);
+      }
+    }
+    // Halfway, the page is closed and opened again.
+    const again = runOffSeason(JSON.parse(JSON.stringify(s)), winterAfter(s));
+    check(JSON.stringify([again.state, again.answers]) === JSON.stringify([run.state, run.answers]), `${s.id}: the off-season went another way the second time`);
+  }
+  check(teamOf(run).seats.every((x) => x.driver !== null), `${s.id}: the off-season left the player a seat empty`);
+  const { drivers, market } = settled(run);
+  check([...wanted].every(([id, salary]) => market.contracts[id].salary === salary && drivers.find((d) => d.id === id)!.team === team), `${s.id}: a driver who said yes isn't in the team`);
 }
 
 // The draw for the entry list: the richest team's cars come first twice as often as the poorest's.
@@ -560,6 +623,7 @@ function checkWinterMoney(s: SeasonRecord, next: SeasonRecord): void {
     const race = seasonState(s).events[0].nextRace!;
     s.calls[race.id] = Object.fromEntries(playerDrivers(s).map((id) => [id, { joker: 'late', aggression: 'clean', start: 'safe', setup: { surfaceBias: 0.5, suspension: 0 }, tyres: 'dry' }]));
     playOut(s, createRng(s.seed));
+    if (i % 2 === 0) playOffSeason(s, team, createRng(s.seed + 1));
     const old = everyone(s);
     const before = JSON.stringify(s);
     // An older save has no ages and no free agents. It must be able to go on as well.
@@ -580,15 +644,15 @@ function checkWinterMoney(s: SeasonRecord, next: SeasonRecord): void {
       const last = [s, ...s.others!].find((x) => x.region === r.region)!.calendar.map((c) => c.trackId);
       check(REGIONS.find((x) => x.id === r.region)!.tracks.every((id) => last.includes(id) || r.calendar.some((c) => c.trackId === id)), `${r.id}: a track sat out twice running`);
     }
-    const now = everyone(next);
-    check(old.every((d) => now.some((x) => x.id === d.id && x.age === d.age! + 1 && x.team === d.team && x.seat === d.seat) || next.gone!.includes(d.id)), `${next.id}: a driver disappeared, or didn't get older`);
+    const now = [...everyone(next), ...next.freeAgents!];
+    check(old.every((d) => now.some((x) => x.id === d.id && x.age === d.age! + 1) || next.gone!.includes(d.id)), `${next.id}: a driver disappeared, or didn't get older`);
     check(playerDrivers(next).filter((id) => playerDrivers(s).includes(id)).every((id) => next.calls['last season'][id].joker === 'late'), `${next.id}: the player's calls weren't kept`);
     const { past } = next;
     const champion = seasonState(s.world!).drivers[0].id;
     check(past!.length === i + 1 && past![i].year === i + 1 && past![i].regions.length === 3 && past![i].world.driver === old.find((d) => d.id === champion)!.name, `${next.id}: wrong champions kept`);
     check(past![i].mine!.team === s.teamId, `${next.id}: the player's result wasn't kept`);
   }
-  console.log(`Careers: ${teams.length} seasons in a row, saved and reloaded. A new season starts at ${Math.round(store.getItem('rx.save.1')!.length / 1024)} KB.`);
+  console.log(`Careers: ${teams.length} seasons in a row, saved and reloaded. A new season starts at ${Math.round(store.getItem('rx.save.1')!.length / 1024)} KB. The player's offers: ${offersTaken} of ${offersMade} taken.`);
 
   // Winter after winter: the grid must stay as old, as good and as varied as it is today.
   const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
@@ -603,8 +667,17 @@ function checkWinterMoney(s: SeasonRecord, next: SeasonRecord): void {
     joinOthers(s, {}, drivers);
     Object.assign(s, { freeAgents, gone });
     checkField(s);
-    ({ drivers, freeAgents, gone } = winterAfter(s));
+    const winter = winterAfter(s);
+    gone = winter.gone;
     retired += gone.length - s.gone!.length;
+    // Without results there is no market, so the best free agents take the seats that are left.
+    const pool = [...winter.freeAgents].sort((a, b) => overall(b) - overall(a));
+    const seats = DRIVERS.filter(({ team, seat }) => !winter.drivers.some((d) => d.team === team && d.seat === seat));
+    drivers = [...winter.drivers, ...seats.map(({ team, seat }): DriverDef => {
+      const { region: _region, ...def } = pool.shift()!;
+      return { ...def, team, seat };
+    })];
+    freeAgents = pool;
     const all = [...drivers, ...freeAgents];
     check(Math.abs(mean(all.map((d) => d.age!)) - mean(today.map((d) => d.age!))) < 2.5, `winter ${year}: the average age is ${mean(all.map((d) => d.age!)).toFixed(1)}`);
     for (const k of Object.keys(all[0].ratings) as (keyof DriverDef['ratings'])[]) check(Math.abs(mean(all.map((d) => d.ratings[k])) - mean(today.map((d) => d.ratings[k]))) < 3.5, `winter ${year}: the average ${k} has moved to ${mean(all.map((d) => d.ratings[k])).toFixed(1)}`);

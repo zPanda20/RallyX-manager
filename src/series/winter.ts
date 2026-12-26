@@ -1,37 +1,32 @@
 /**
- * What happens between two seasons. Everybody gets a year older and their ratings move a little, some
- * drivers retire, the best free agents of the region take their seats, and newcomers join the free
- * agents. All of it follows from the season's seed, so every page works out the same winter.
+ * What a winter does to the drivers. Everybody gets a year older and their ratings move a little, some
+ * retire, and newcomers join the free agents. All of it follows from the season's seed, so every page
+ * works out the same winter. Who drives where next is settled after this, in offSeason.ts.
  */
 import careerJson from '../../config/career.json';
 import namesJson from '../../data/names.json';
 import { DRIVERS, FREE_AGENTS } from '../sim/field';
 import { createRng } from '../sim/rng';
 import type { DriverDef, DriverRatings, FreeAgentDef } from '../sim/types';
-import { moneyAfter, overall, type Accounts, type Money } from './money';
+import { overall } from './money';
 import { REGIONS, regionOfTeam } from './regions';
-import { seasonDriver, seasonState, type SeasonRecord } from './season';
+import { seasonDriver, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
 
 const NAMES = namesJson.nationalities as Record<string, { first: string[]; last: string[] }>;
 const RATINGS = Object.keys(careerJson.spread) as (keyof DriverRatings)[];
 
 export interface Winter {
-  /** Everyone with a seat next season, and the free agents. */
+  /** Everyone who had a seat and races on, still in that seat. */
   drivers: DriverDef[];
+  /** With the newcomers. */
   freeAgents: FreeAgentDef[];
   /** As they were in their last season. */
   retired: (DriverDef | FreeAgentDef)[];
-  /** Free agents who got the seat of someone who retired. */
-  signed: { driver: string; replaces: string }[];
   /** Ids of the free agents who are new to the game. */
   newcomers: string[];
   /** Ids of everybody who has ever retired, so that nobody gets their name. */
   gone: string[];
-  /** What every team has and every driver earns next season. */
-  market: Money;
-  /** By team id, how its money got there. */
-  accounts: Record<string, Accounts>;
 }
 
 /** All drivers of a regional season, with the other regions' too. */
@@ -122,25 +117,9 @@ export function winterAfter(s: SeasonRecord): Winter {
   const retired = all.filter((d) => stops.has(d.id));
   const gone = [...(s.gone ?? []), ...stops];
 
-  let pool = free.filter((d) => !stops.has(d.id)).map((d) => yearOlder(d, s.seed));
-  const next = new Map(drivers.filter((d) => !stops.has(d.id)).map((d) => [`${d.team}/${d.seat}`, yearOlder(d, s.seed)]));
-
-  // The better a team finished, the earlier it chooses.
-  const signed: Winter['signed'] = [];
-  for (const region of [s, ...s.others]) {
-    for (const team of seasonState(region).teams) {
-      for (const old of drivers.filter((d) => d.team === team.id && stops.has(d.id)).sort((a, b) => a.seat - b.seat)) {
-        const best = pool.filter((d) => d.region === region.region).sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1))[0];
-        if (!best) throw new Error(`no free agent left in ${region.region}`);
-        pool = pool.filter((d) => d !== best);
-        const { region: _from, ...driver } = best;
-        next.set(`${old.team}/${old.seat}`, { ...driver, team: old.team, seat: old.seat });
-        signed.push({ driver: best.id, replaces: old.id });
-      }
-    }
-  }
-
-  const racing = [...next.values(), ...pool];
+  const staying = drivers.filter((d) => !stops.has(d.id)).map((d) => yearOlder(d, s.seed));
+  const pool = free.filter((d) => !stops.has(d.id)).map((d) => yearOlder(d, s.seed));
+  const racing = [...staying, ...pool];
   const taken: Taken = {
     ids: new Set([...DRIVERS, ...FREE_AGENTS, ...racing].map((d) => d.id).concat(gone)),
     codes: new Set(racing.map((d) => d.code)),
@@ -152,16 +131,5 @@ export function winterAfter(s: SeasonRecord): Winter {
     return Array.from({ length: left }, () => newcomer(r.id, rng, taken));
   });
 
-  // In the order of the season before: the order decides nothing, but it keeps teammates together.
-  const seated = drivers.map((d) => next.get(`${d.team}/${d.seat}`)!);
-  const freeAgents = [...pool, ...newcomers];
-  return {
-    drivers: seated,
-    freeAgents,
-    ...moneyAfter(s, seated, freeAgents),
-    retired,
-    signed,
-    newcomers: newcomers.map((d) => d.id),
-    gone,
-  };
+  return { drivers: staying, freeAgents: [...pool, ...newcomers], retired, newcomers: newcomers.map((d) => d.id), gone };
 }

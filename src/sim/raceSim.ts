@@ -271,6 +271,9 @@ function mouthOf(track: Track, end: 'out' | 'in'): Mouth {
   return { len: 0, side: 1 };
 }
 
+/** The share of failures that are punctures. */
+const PUNCTURES = 0.45;
+
 export class RaceSim {
   readonly ctx: SimContext;
   readonly setup: RaceSetup;
@@ -1393,9 +1396,13 @@ export class RaceSim {
     for (const c of this.cars) {
       if (!this.racing(c) || c.lap < 1) continue;
       const p = (this.k.failureRate + this.k.damageFailureFactor * c.damage) * (0.8 + (c.aggr / 100) * 0.4);
-      if (this.rng() >= p / raceSeconds) continue;
-      const u = this.rng();
-      if (u < 0.45 && !c.puncture) this.fail(c, 'puncture');
+      // A car with a risk of 1 has exactly the races it had before there was one.
+      const risk = c.entry.engineRisk ?? 1;
+      const total = risk === 1 ? 1 : PUNCTURES + (1 - PUNCTURES) * risk;
+      if (this.rng() >= (p * total) / raceSeconds) continue;
+      let u = this.rng();
+      if (risk !== 1) u = u * total < PUNCTURES ? u * total : PUNCTURES + (u * total - PUNCTURES) / risk;
+      if (u < PUNCTURES && !c.puncture) this.fail(c, 'puncture');
       else if (u < 0.85 && !c.engine) this.fail(c, 'engine');
       else this.fail(c, 'retired');
     }

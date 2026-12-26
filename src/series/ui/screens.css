@@ -204,3 +204,31 @@
 .champions li { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 4px 18px; border-top: 1px solid var(--line); }
 .champions small { color: var(--muted); }
 .note { padding: 4px 18px 18px; }
+
+/* --- Off-season --- */
+.series :is(.answers, .transfers) ul { margin: 0; padding: 0 0 8px; list-style: none; }
+.answers { margin-bottom: 22px; padding-top: 8px; }
+.answers li { padding: 7px 18px; }
+.answers li::before { display: inline-block; width: 1.5em; font-weight: 800; }
+.answers .yes::before { content: '✓'; color: var(--green); }
+.answers .no::before { content: '✗'; color: var(--red); }
+.transfers { margin-top: 22px; }
+.transfers li { display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-top: 1px solid var(--line); }
+.transfers .mine { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+.budget { position: sticky; top: 70px; z-index: 2; background: linear-gradient(160deg, var(--bg2), var(--solid)); }
+.off-season .winter .chip { margin-left: 10px; }
+.offer { padding-top: 16px; }
+.offer header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.offer.gone { opacity: 0.6; }
+.offer .btn.small { justify-self: start; margin-top: 8px; }
+.chip.up { color: var(--green); }
+.chip.maybe { color: var(--yellow); }
+.chip.down { color: var(--red); }
+.partners { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 16px; }
+.partner { display: grid; align-content: start; gap: 8px; padding: 16px 18px; }
+.partner .big { font: 800 1.9rem/1 var(--head); }
+.partner .big small { font: 0.86rem Manrope, sans-serif; color: var(--muted); }
+.partner .add { display: flex; flex-wrap: wrap; gap: 8px; }
+.off-season .driver-cards { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.off-season .driver-cards + .panel { margin-top: 22px; }
+.off-season .home-columns { margin-bottom: 22px; }

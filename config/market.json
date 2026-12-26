@@ -1,5 +1,5 @@
 {
-  "note": "Money, in credits (src/series/money.ts). `start` is what every team begins a career with, give or take `spread`: move a team to another list to make it richer or poorer. `factory` teams get their cars for nothing, and the others pay their manufacturer `carPrice` a season. A driver usually earns between the two ends of `salary`, by how good they are. A region's best team gets the first `prize` for each of its cars, its last team the other one, and `worldBonus` comes on top for each driver who reaches the World Championship. New contracts last up to `maxSeasons`, and a team tries to keep `reserve` in the bank when it signs them.",
+  "note": "Money, in credits (src/series/money.ts). `start` is what every team begins a career with, give or take `spread`: move a team to another list to make it richer or poorer. `factory` teams get their cars for nothing, and the others pay their manufacturer `carPrice` a season. A driver usually earns between the two ends of `salary`, by how good they are. A region's best team gets the first `prize` for each of its cars, its last team the other one, and `worldBonus` comes on top for each driver who reaches the World Championship. New contracts last up to `maxSeasons`. `restless` (higher: more drivers change team) and `weights` say how drivers choose, as in docs/MARKET.md of race-manager-3d-engine. An `oil` partner pays `cash` for each car: `endurance` brings fewer engine failures, `budget` pays 1.6 times as much. Teams with a brand `painted` on their cars always keep it. `reliability` is how much fewer failures count when a team chooses.",
   "start": {
     "rich": {
       "money": 70,
@@ -37,5 +37,29 @@
   "salary": { "min": 1, "max": 30 },
   "prize": { "first": 14, "last": 3 },
   "worldBonus": 3,
-  "contracts": { "maxSeasons": 3, "reserve": 15 }
+  "contracts": { "maxSeasons": 3 },
+  "restless": 0.12,
+  "weights": { "car": 0.23, "status": 0.2, "salary": 0.15, "loyalty": 0.2, "brand": 0.1, "home": 0.12 },
+  "oil": {
+    "partners": [
+      { "id": "Castrol", "type": "endurance", "cash": 3.4 },
+      { "id": "Mobil 1", "type": "endurance", "cash": 3.8 },
+      { "id": "Shell", "type": "endurance", "cash": 3.6 },
+      { "id": "Motul", "type": "endurance", "cash": 2.8 },
+      { "id": "Liqui Moly", "type": "endurance", "cash": 2.6 },
+      { "id": "Petronas", "type": "endurance", "cash": 3.2 },
+      { "id": "Idemitsu", "type": "endurance", "cash": 3 },
+      { "id": "Gulf", "type": "budget", "cash": 3.2 },
+      { "id": "Repsol", "type": "budget", "cash": 3 },
+      { "id": "Valvoline", "type": "budget", "cash": 2.6 },
+      { "id": "Pennzoil", "type": "budget", "cash": 2.4 },
+      { "id": "Elf", "type": "budget", "cash": 2.8 },
+      { "id": "Fuchs", "type": "budget", "cash": 2.2 },
+      { "id": "PEAK", "type": "budget", "cash": 2.5 }
+    ],
+    "painted": {
+      "halcyon-racing": "Gulf", "torque-union-racing": "Repsol", "mobil-1-racing": "Mobil 1", "peak-racing": "PEAK", "mazda-motorsports": "Idemitsu"
+    },
+    "reliability": 0.3
+  }
 }
