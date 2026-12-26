@@ -325,6 +325,24 @@
     "end": [88, 95],
     "reel": 1
   },
+  "track-19": {
+    "title": "Midnight Intake",
+    "file": "midnight-intake.ogg",
+    "bpm": 175.92,
+    "firstBeat": 0.03,
+    "gainDb": 0.8,
+    "grid": [0, 16],
+    "levels": [
+      { "from": 16, "loop": [16, 32] },
+      { "from": 36, "loop": [36, 48] },
+      { "from": 84, "loop": [84, 96] },
+      { "from": 56, "loop": [56, 72] }
+    ],
+    "build": { "bars": [64, 80], "enterAt": [64, 68, 72, 76, 78] },
+    "last": { "from": 96, "loop": [96, 112] },
+    "end": [112, 124],
+    "reel": 1
+  },
   "track-20": {
     "title": "Redline Pursuit",
     "file": "redline-pursuit.ogg",
