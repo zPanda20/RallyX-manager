@@ -5,6 +5,7 @@ import type { RacePlan } from '../format';
 import { seasonDriver, seasonTeam, type SeasonRecord } from '../season';
 import { carPicture } from './carPictures';
 import { button, h, logo, ordinal } from './dom';
+import { liveryPicker } from './liveryPicker';
 
 interface Option<T> { value: T; label: string; hint: string }
 
@@ -92,13 +93,14 @@ export function ratingBars(ratings: Record<(typeof RATINGS)[number], number>): H
     h('div', {}, h('span', {}, k[0].toUpperCase() + k.slice(1)), h('i', {}, h('i', { style: `width: ${ratings[k]}%` })), h('b', {}, ratings[k]))));
 }
 
-/** Edits `calls` in place as the player clicks. */
-export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string, RaceCalls>, on: TrackConditions, liveries: Record<string, string> = {}): HTMLElement {
+/** Edits `calls` in place as the player clicks. `setLivery` gets a one-off for a driver, or null for the usual livery. */
+export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string, RaceCalls>, on: TrackConditions, liveries: Record<string, string> = {}, setLivery: (driverId: string, livery: string | null) => void): HTMLElement {
   return h('div', { class: 'calls' }, Object.entries(calls).map(([id, c]) => {
     const d = seasonDriver(s, id);
     const team = seasonTeam(s, d.team);
+    let picture = carPicture(d, 'corner', liveries[id]);
     return h('section', { class: 'panel call-card' },
-      h('header', {}, logo(team, 56), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `${d.nationality} · Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`)), carPicture(d, 'corner', liveries[id])),
+      h('header', {}, logo(team, 56), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `${d.nationality} · Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`)), picture),
       ratingBars(d.ratings),
       h('div', { class: 'call-grid' },
         choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),
@@ -106,6 +108,12 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
         choice('Surface setup', BIAS, c.setup.surfaceBias, (v) => (c.setup.surfaceBias = v)),
         choice('Suspension', suspensionOptions(on.weather), c.setup.suspension, (v) => (c.setup.suspension = v)),
         choice('Tyres', tyreOptions(on), c.tyres, (v) => (c.tyres = v)),
-        choice('Start', START, c.start, (v) => (c.start = v))));
+        choice('Start', START, c.start, (v) => (c.start = v))),
+      liveryPicker(s, id, (livery) => {
+        const before = picture;
+        picture = carPicture(d, 'corner', livery ?? undefined);
+        before.replaceWith(picture);
+        setLivery(id, livery);
+      }));
   }));
 }

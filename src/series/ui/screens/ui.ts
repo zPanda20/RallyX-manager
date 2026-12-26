@@ -27,6 +27,8 @@ export interface SeasonUi {
   skipUntil(stop: (race: RacePlan) => boolean): void;
   skipSeason(): void;
   addCar(driverId: string): void;
+  /** Put a one-off livery on one of the player's cars for this round, or null for the usual one. The screen updates itself. */
+  setLivery(driverId: string, livery: string | null): void;
   beginWorld(sim: boolean): void;
   /** Start the next season with the same team. */
   beginNext(): void;
