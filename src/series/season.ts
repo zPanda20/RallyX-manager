@@ -220,7 +220,7 @@ export interface SeasonState {
 }
 
 /** Points first, then the most wins, second places and so on; `fallback` settles what's left. */
-function rank(ids: string[], results: Map<string, { points: number; place: number }[][]>, fallback: string[]): Standing[] {
+export function rank(ids: string[], results: Map<string, { points: number; place: number }[][]>, fallback: string[]): Standing[] {
   const rows = ids.map((id) => {
     const perEvent = results.get(id) ?? [];
     return {

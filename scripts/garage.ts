@@ -1,11 +1,13 @@
 /**
  * Writes what the livery garage (zPanda20/livery-garage) shows of this game: `garage.json`, with the
  * cars, teams and liveries and where their files are, and a small picture of every livery in `garage/`.
- * `npm run build` runs it, so they are published with the game and always up to date.
+ * The manager screens show the same pictures, and those in `garage/top/`, which are from above, for the grids.
+ * `npm run build` runs it, so they are published with the game and always up to date. `npm run dev` puts
+ * them in public/, and only draws them again when a livery, a car or a team has changed.
  *
- *   npx tsx scripts/garage.ts [folder]     (default: dist)
+ *   npx tsx scripts/garage.ts [folder] [--if-changed]     (default: dist)
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import type { Object3D } from 'three';
@@ -15,10 +17,21 @@ import { drivers, teams } from '../data/teams.json';
 import list from '../liveries/liveries.json';
 import { DOOR_PLATE, PANELS, PX_PER_M, ROOF_PLATE, TEMPLATE_HEIGHT, TEMPLATE_WIDTH } from '../src/livery/layout';
 import type { LiveryEntry } from '../src/livery/liveries';
-import { HEIGHT, pictureOf, WIDTH } from './lib/garagePicture';
+import { HEIGHT, pictureOf, TOP_HEIGHT, TOP_WIDTH, WIDTH } from './lib/garagePicture';
 
 const root = resolve(import.meta.dirname, '..');
-const folder = resolve(process.argv[2] ?? join(root, 'dist'));
+const args = process.argv.slice(2);
+const folder = resolve(args.find((a) => !a.startsWith('--')) ?? join(root, 'dist'));
+
+if (args.includes('--if-changed') && existsSync(join(folder, 'garage.json'))) {
+  const made = statSync(join(folder, 'garage.json')).mtimeMs;
+  const from = ['data', 'liveries', 'assets/cars', 'assets/badges', 'scripts/garage.ts', 'scripts/lib/garagePicture.ts'].flatMap((path) => {
+    const at = join(root, path);
+    return statSync(at).isDirectory() ? readdirSync(at).map((f) => join(at, f)) : [at];
+  });
+  if (from.every((f) => statSync(f).mtimeMs < made)) process.exit();
+  console.log('Liveries or cars have changed: drawing their pictures again.');
+}
 const livery = { Paint: 1, Paint2: 2, Stripe: 2 } as const;
 /** The attributes in our own models that say where a corner takes its paint from: see docs/car-model.md. */
 const paintFrom = { position: '_livery', normal: '_liverynormal' };
@@ -81,24 +94,32 @@ const garage = {
   }),
 };
 
-mkdirSync(join(folder, 'garage'), { recursive: true });
+mkdirSync(join(folder, 'garage/top'), { recursive: true });
 const template = { width: TEMPLATE_WIDTH, height: TEMPLATE_HEIGHT, pxPerM: PX_PER_M, panels: PANELS };
 const canvas = createCanvas(TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 const ctx = canvas.getContext('2d');
-const small = createCanvas(WIDTH, HEIGHT);
-const smallCtx = small.getContext('2d');
+const views = [
+  { view: 'corner', path: 'garage', width: WIDTH, height: HEIGHT },
+  { view: 'top', path: 'garage/top', width: TOP_WIDTH, height: TOP_HEIGHT },
+] as const;
 // Car by car, so that what each pixel shows is worked out once for each model.
 for (const { id: carId } of garage.cars) {
   const wearing = garage.liveries.filter((l) => garage.teams.find((t) => t.id === l.team)!.car === carId);
   if (!wearing.length) continue;
-  const draw = pictureOf(models.get(carId)!, { template, livery, paintFrom });
-  for (const { image, picture, paint, paint2 } of wearing) {
+  const pictures = views.map(({ view, path, width, height }) => {
+    const small = createCanvas(width, height);
+    return { path, small, ctx: small.getContext('2d'), draw: pictureOf(models.get(carId)!, { template, livery, paintFrom, view }) };
+  });
+  for (const { id, image, paint, paint2 } of wearing) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(await loadImage(join(root, image)), 0, 0, canvas.width, canvas.height);
-    const data = smallCtx.createImageData(WIDTH, HEIGHT);
-    data.data.set(draw(ctx.getImageData(0, 0, canvas.width, canvas.height).data, paint, paint2));
-    smallCtx.putImageData(data, 0, 0);
-    writeFileSync(join(folder, picture), await small.encode('webp', 85));
+    const painting = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (const p of pictures) {
+      const data = p.ctx.createImageData(p.small.width, p.small.height);
+      data.data.set(p.draw(painting, paint, paint2));
+      p.ctx.putImageData(data, 0, 0);
+      writeFileSync(join(folder, p.path, `${id}.webp`), await p.small.encode('webp', 85));
+    }
   }
 }
 writeFileSync(join(folder, 'garage.json'), JSON.stringify(garage));

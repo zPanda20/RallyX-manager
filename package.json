@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "tsx scripts/garage.ts public --if-changed",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && tsx scripts/garage.ts",
     "preview": "vite preview",

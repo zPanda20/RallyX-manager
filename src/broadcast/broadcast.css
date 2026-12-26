@@ -20,12 +20,9 @@ body.race [hidden] { display: none !important; }
 
 /* A team: colour bar and logo. White rows use the logo made for light backgrounds. */
 .mark { --size: 24px; display: inline-flex; align-items: center; gap: 4px; }
-.mark .bar { width: 4px; height: 18px; }
-.mark .stripe { width: 13px; height: 18px; }
-.mark .bar, .mark .stripe { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.mark b { font-size: 0.68rem; }
 .logo { flex: none; width: var(--size); height: var(--size); background: var(--on-dark) center / contain no-repeat; }
 #tower li.onair .logo, #results tr.win .logo { background-image: var(--on-light); }
-#tower li.onair :is(.bar, .stripe), #results tr.win :is(.bar, .stripe) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
 
 /* Race header and timing tower: one column, top left. */
 #timing { position: absolute; left: 20px; top: 18px; width: 262px; }
@@ -46,7 +43,7 @@ body.race [hidden] { display: none !important; }
 
 #tower { position: relative; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
 #tower li { position: absolute; left: 0; right: 0; top: 0; height: 27px; cursor: pointer; background: var(--panel);
-  display: grid; grid-template-columns: 28px 34px 40px 1fr 30px 22px 60px; align-items: center; transition: transform 0.45s ease; }
+  display: grid; grid-template-columns: 28px 28px 40px 1fr 30px 22px 60px; align-items: center; transition: transform 0.45s ease; }
 #tower.still li { transition: none; }
 #tower .pos { text-align: center; font-weight: 700; }
 #tower .num { text-align: center; color: var(--dim); font-size: 0.78rem; }
@@ -94,7 +91,7 @@ body.race [hidden] { display: none !important; }
 #name-card { position: absolute; left: 20px; bottom: 62px; height: 64px; display: flex; background: var(--panel); pointer-events: none;
   clip-path: inset(0 100% 0 0); transition: clip-path 0.28s ease-out; }
 #name-card.show { clip-path: inset(0); }
-#name-card .plate { width: 74px; display: grid; place-items: center; }
+#name-card .plate { width: 74px; background: var(--panel-2); display: grid; place-items: center; }
 #name-card .plate span { min-width: 34px; padding: 1px 6px; text-align: center; font-size: 1.35rem; font-weight: 700; background: #fff; color: #0d1117; }
 #name-card .logo { --size: 52px; margin: 6px 0 6px 12px; }
 #name-card .who { display: flex; flex-direction: column; justify-content: center; padding: 0 22px 0 14px; }

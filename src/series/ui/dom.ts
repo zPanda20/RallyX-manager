@@ -21,17 +21,15 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 export const button = (label: string, onclick: () => void, cls = '', props: Props = {}) =>
   h('button', { type: 'button', class: `btn ${cls}`, onclick, ...props }, label);
 
-/** The team's two colours as a small flag. */
-export const flag = (team: TeamDef) =>
-  h('span', { class: 'flag', style: `background: linear-gradient(105deg, ${team.colours[0]} 58%, ${team.colours[1]} 58%)`, title: team.name });
-
 const logos = import.meta.glob('../../../liveries/logos/*-on-dark.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
-/** The team's logo, `size` px square (they look clean up to about 150). A team without one gets its flag. */
+export const logoUrl = (team: TeamDef): string | undefined => logos[`../../../liveries/logos/${team.id}-on-dark.svg`];
+
+/** The team's logo, `size` px square (they look clean up to about 150). A team without one gets its short name. */
 export function logo(team: TeamDef, size: number): HTMLElement {
-  const url = logos[`../../../liveries/logos/${team.id}-on-dark.svg`];
+  const url = logoUrl(team);
   // The team's name is always next to the logo, so it stays out of the way of screen readers.
-  return url ? h('img', { class: 'logo', src: url, width: size, height: size, alt: '', title: team.name }) : flag(team);
+  return url ? h('img', { class: 'logo', src: url, width: size, height: size, alt: '', title: team.name }) : h('span', { class: 'logo none', style: `width: ${size}px; height: ${size}px; font-size: ${size * 0.36}px`, title: team.name }, team.short);
 }
 
 const WEATHER_SVG: Record<Weather, string> = {
@@ -65,3 +63,15 @@ export function ordinal(n: number): string {
   const t = n % 100;
   return `${n}${t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 }
+
+/** A heading in the hub's style: its two shadows flicker now and then. */
+export const title = (text: string, cls = '') => h('h1', { class: `glitch ${cls}`, 'data-text': text }, text);
+
+/** The striped sun, the grid and the scan lines behind every manager screen. */
+export function backdrop(): HTMLElement {
+  return h('div', { class: 'backdrop', 'aria-hidden': 'true' }, h('i', { class: 'sun' }), h('i', { class: 'floor' }), h('i', { class: 'lines' }));
+}
+
+/** The bar at the top of the pages that aren't a season. */
+export const plainTopbar = (name: string) =>
+  h('header', { class: 'topbar' }, h('a', { class: 'brand', href: './index.html' }, 'RallyX', h('span', {}, 'Manager')), h('div', { class: 'event-name' }, name), h('span', { class: 'spacer' }), h('a', { class: 'btn small', href: './index.html' }, 'Main menu'));
