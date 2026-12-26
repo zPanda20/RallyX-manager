@@ -16,7 +16,7 @@ import { TRACKS, trackDef } from '../src/track/tracks';
 import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
 import driverIds from '../data/driverIds.json';
 import liveryFile from '../liveries/liveries.json';
-import { FORMAT, POINTS, pointsFor } from '../src/series/config';
+import { FORMAT, POINTS, pointsFor, type OldPointsConfig, type PointsTable } from '../src/series/config';
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { REGIONS, roundsIn, seasonTracks } from '../src/series/regions';
 import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
@@ -70,7 +70,7 @@ function checkEvent(ev: EventRecord, st: EventState) {
 
   // Who goes through, worked out again from the results.
   const ranked = st.heatRanking.map((h) => h.driverId);
-  check(sameSet(inStage('quarter'), ranked.slice(0, shape.quarterCars)), `${at}: the quarter-finals aren't the top ${shape.quarterCars} on event points`);
+  check(sameSet(inStage('quarter'), ranked.slice(0, shape.quarterCars)), `${at}: the quarter-finals aren't the top ${shape.quarterCars} on heat points`);
   check(sameSet(inStage('semi'), finishers('quarter', 1, shape.quarterAdvance)), `${at}: wrong drivers in the semis`);
   const direct = finishers('semi', 1, shape.semiAdvance);
   const lcq = inStage('lcq');
@@ -79,7 +79,7 @@ function checkEvent(ev: EventRecord, st: EventState) {
   check(new Set(lcq).size === lcq.length && !lcq.some((id) => direct.includes(id)), `${at}: a finalist or a repeat in the Last Chance Qualifier`);
   check(sameSet(fromSemis, finishers('semi', shape.semiAdvance + 1, shape.semiAdvance + FORMAT.lastChance.fromEachSemi)), `${at}: wrong drivers in the Last Chance Qualifier from the semis`);
   const others = ranked.filter((id) => !direct.includes(id) && !fromSemis.includes(id));
-  check(sameSet(fromPoints, others.slice(0, shape.lcqFromPoints)), `${at}: wrong drivers in the Last Chance Qualifier on event points`);
+  check(sameSet(fromPoints, others.slice(0, shape.lcqFromPoints)), `${at}: wrong drivers in the Last Chance Qualifier on heat points`);
   check(sameSet(inStage('final'), [...direct, ...finishers('lcq', 1, shape.lcqAdvance)]), `${at}: wrong drivers in the final`);
   check(finishers('semi', 1, 1).includes(inStage('final')[0]), `${at}: final pole isn't a semi-final winner`);
 
@@ -89,17 +89,48 @@ function checkEvent(ev: EventRecord, st: EventState) {
   check(c.every((x, i) => x.position === i + 1), `${at}: classification positions have gaps`);
   const entered: [string, string[]][] = [['final', inStage('final')], ['lcq', lcq], ['semi', inStage('semi')], ['quarter', inStage('quarter')], ['heats', ev.seeding]];
   check(c.every((x) => x.reached === entered.find(([, ids]) => ids.includes(x.driverId))![0]), `${at}: a driver has the wrong stage reached`);
-  const depth = entered.map(([r]) => r);
-  check(c.every((x, i) => i === 0 || depth.indexOf(c[i - 1].reached) <= depth.indexOf(x.reached)), `${at}: someone is placed ahead of a driver who got further`);
-  const winner = stage('final')!.races[0].result![0].driverId;
-  check(c[0].driverId === winner, `${at}: the event winner didn't win the final`);
+  const final = stage('final')!.races[0].result!.map((r) => r.driverId);
+  const { fromFinal, byPosition } = POINTS.championship;
+  check(c.slice(0, fromFinal).map((x) => x.driverId).join() === final.slice(0, fromFinal).join(), `${at}: the top ${fromFinal} isn't the finishing order of the final`);
 
-  // Championship points: the total handed out must be what the tables say.
-  const raceTotal = (key: string, table: typeof POINTS.heat) =>
-    stage(key)!.races.flatMap((r) => r.result!).reduce((a, r) => a + pointsFor(table, r.position, r.dnf), 0);
-  const want = raceTotal('semi', POINTS.championship.semi) + raceTotal('final', POINTS.championship.final);
-  const got = c.reduce((a, x) => a + x.points, 0);
-  check(got === want, `${at}: ${got} championship points handed out, expected ${want}`);
+  // Event points, counted again over every race.
+  const tables: [string, PointsTable][] = [...heatKeys.map((k): [string, PointsTable] => [k, POINTS.heat]), ['quarter', POINTS.quarter], ['semi', POINTS.semi], ['lcq', POINTS.lastChance], ['final', POINTS.final]];
+  const total = racePoints(st, tables);
+  check(c.every((x) => x.eventPoints === (total.get(x.driverId) ?? 0)), `${at}: a driver's event points don't add up`);
+  check(st.eventRanking!.every((x, i) => x.points === (total.get(x.driverId) ?? 0) && x.rank === i + 1), `${at}: the event points ranking is wrong`);
+  check(c.every((x, i) => i <= fromFinal || c[i - 1].eventPoints! >= x.eventPoints!), `${at}: places after the top ${fromFinal} don't go by event points`);
+  check(c.every((x, i) => x.points === (byPosition[i] ?? 0)), `${at}: championship points don't go by place`);
+}
+
+/** Points per driver over these stages, from the raw results. */
+function racePoints(st: EventState, tables: [string, PointsTable][]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [key, table] of tables) {
+    for (const r of st.stages.find((s) => s.key === key)!.races.flatMap((x) => x.result!)) {
+      out.set(r.driverId, (out.get(r.driverId) ?? 0) + pointsFor(table, r.position, r.dnf));
+    }
+  }
+  return out;
+}
+
+/** The points of seasons started before every race gave event points. */
+const OLD_POINTS: OldPointsConfig = {
+  heat: { byPosition: [15, 12, 10, 8, 7, 6, 5, 4, 3, 2], dnfScores: false },
+  championship: {
+    semi: { byPosition: [6, 5, 4, 3, 2, 1], dnfScores: false },
+    final: { byPosition: [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3], dnfScores: true },
+  },
+};
+
+/** The same results in a season from before: nobody is placed ahead of a driver who got further, and semis and final give the points. */
+function checkOldPoints(ev: EventRecord) {
+  const st = eventState(ev, FORMAT, OLD_POINTS);
+  const c = st.classification!;
+  const depth = ['final', 'lcq', 'semi', 'quarter', 'heats'];
+  check(st.eventRanking === null && c.every((x) => x.eventPoints === undefined), `${ev.id}: an older season got event points for every race`);
+  check(c.every((x, i) => i === 0 || depth.indexOf(c[i - 1].reached) <= depth.indexOf(x.reached)), `${ev.id}: an older season places someone ahead of a driver who got further`);
+  const want = racePoints(st, [['semi', OLD_POINTS.championship.semi], ['final', OLD_POINTS.championship.final]]);
+  check(c.every((x) => x.points === (want.get(x.driverId) ?? 0)), `${ev.id}: an older season's championship points changed`);
 }
 
 /** Heat 1 is a draw, heat 2 turns it round, heat 3 goes by the championship and heat 4 by event points. */
@@ -121,7 +152,7 @@ function checkHeatGrids(ev: EventRecord, st: EventState) {
   ev.seeding.slice(0, scorers).forEach((id, i) => check(starts[2].get(id) === Math.floor(i / k) + 1, `${at}: number ${i + 1} in the championship starts heat 3 from ${starts[2].get(id)}`));
   // Heat 4: the ranking after three rounds, worked out from an event that stops there.
   const three: EventRecord = { ...ev, results: Object.fromEntries(st.stages.slice(0, 3).flatMap((s) => s.races.map((r) => [r.id, r.result!]))) };
-  eventState(three, FORMAT, POINTS).heatRanking.forEach((h, i) => check(starts[3].get(h.driverId) === Math.floor(i / k) + 1, `${at}: number ${i + 1} on event points starts heat 4 from ${starts[3].get(h.driverId)}`));
+  eventState(three, FORMAT, POINTS).heatRanking.forEach((h, i) => check(starts[3].get(h.driverId) === Math.floor(i / k) + 1, `${at}: number ${i + 1} on heat points starts heat 4 from ${starts[3].get(h.driverId)}`));
 }
 
 async function runEvent(ev: EventRecord, run: (races: RacePlan[]) => RaceRow[][] | Promise<RaceRow[][]>): Promise<EventState> {
@@ -158,6 +189,7 @@ for (const gridSlots of [12, 15]) {
         });
       }));
       checkEvent(ev, st);
+      checkOldPoints(ev);
       check(JSON.stringify(eventState(JSON.parse(JSON.stringify(ev)), FORMAT, POINTS)) === JSON.stringify(st), `${ev.id}: a saved and loaded event gives a different state`);
     }
   }
@@ -503,7 +535,7 @@ function printEvent(name: string, e: EventState) {
   console.log('Pos  Driver  Heat rank  Event pts  Reached  Champ pts');
   for (const c of e.classification!.slice(0, 26)) {
     const h = heat.get(c.driverId)!;
-    console.log(`${String(c.position).padStart(3)}  ${code.get(c.driverId)!.padEnd(6)}  ${String(h.rank).padStart(9)}  ${String(h.points).padStart(9)}  ${c.reached.padEnd(7)}  ${String(c.points).padStart(9)}`);
+    console.log(`${String(c.position).padStart(3)}  ${code.get(c.driverId)!.padEnd(6)}  ${String(h.rank).padStart(9)}  ${String(c.eventPoints).padStart(9)}  ${c.reached.padEnd(7)}  ${String(c.points).padStart(9)}`);
   }
 }
 

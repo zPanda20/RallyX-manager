@@ -1,8 +1,12 @@
 {
-  "note": "Points by finishing position (first number = winner). Positions past the end of a list score 0. dnfScores: true means a retired car keeps the points for the position it was classified in; false means it scores 0. See docs/series.md.",
+  "note": "Points by finishing position (first number = winner). Positions past the end of a list score 0. dnfScores: true means a retired car keeps the points for the position it was classified in; false means it scores 0. heat to final are event points. championship is by place in the event: the first fromFinal places are the final's finishing order, the rest go by event points. See docs/series.md.",
   "heat": { "byPosition": [15, 12, 10, 8, 7, 6, 5, 4, 3, 2], "dnfScores": false },
+  "quarter": { "byPosition": [60, 50, 43, 37, 32, 28, 20, 16, 12, 9, 6, 4], "dnfScores": false },
+  "semi": { "byPosition": [120, 100, 86, 74, 64, 54, 46, 38, 31, 25, 18, 12], "dnfScores": false },
+  "lastChance": { "byPosition": [40, 34, 29, 24, 20, 17, 14, 12, 10, 8, 6, 4, 3, 2], "dnfScores": false },
+  "final": { "byPosition": [250, 210, 180, 155, 135, 120, 105, 95, 85, 75, 65, 55, 45], "dnfScores": true },
   "championship": {
-    "semi": { "byPosition": [6, 5, 4, 3, 2, 1], "dnfScores": false },
-    "final": { "byPosition": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3], "dnfScores": true }
+    "byPosition": [60, 50, 43, 37, 32, 28, 25, 22, 19, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    "fromFinal": 10
   }
 }

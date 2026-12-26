@@ -35,3 +35,9 @@
 - **File(s):** `CLAUDE.md` (the "Field" and "Event format" rows, and the "Event format" section)
 - **Need:** they still describe 32 drivers, 2 heat rounds and the old Last Chance Race. `docs/series.md` has the new format.
 - **Workaround meanwhile:** Series follows `docs/series.md`.
+
+## The new points in the spec   (status: open)
+- **To:** Luke
+- **File(s):** `CLAUDE.md` ("Event format" section)
+- **Need:** it still says event points come from the heats only, and championship points from the semis and the final. Every race now gives event points, and the top 25 of an event score championship points. `docs/series.md` has the details.
+- **Workaround meanwhile:** Series follows `docs/series.md`.

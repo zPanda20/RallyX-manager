@@ -10,7 +10,7 @@
 import type { RaceRound } from '../contracts/raceSpec';
 import type { CarResult } from '../sim/types';
 import { createRng } from '../sim/rng';
-import { pointsFor, type FormatConfig, type HeatGrid, type PointsConfig } from './config';
+import { everyRaceScores, pointsFor, type FormatConfig, type HeatGrid, type PointsTable, type SeasonPoints } from './config';
 import { seedFrom, shuffled } from './seeds';
 
 /** One driver's result in one race. The compact form that gets saved. */
@@ -76,6 +76,18 @@ export interface HeatStanding {
   bestLap: number | null;
 }
 
+export type Knockout = 'quarter' | 'semi' | 'lcq' | 'final';
+
+/** Event points from every race so far. */
+export interface EventStanding {
+  driverId: string;
+  rank: number;
+  points: number;
+  heats: number;
+  /** Points per knockout race, for the ones this driver has finished. */
+  knockouts: Partial<Record<Knockout, number>>;
+}
+
 /** How far a driver got. */
 export type Reached = 'heats' | 'quarter' | 'semi' | 'lcq' | 'final';
 
@@ -85,6 +97,8 @@ export interface Classified {
   reached: Reached;
   /** Championship points from this event. */
   points: number;
+  /** Missing in seasons where only the heats gave event points. */
+  eventPoints?: number;
 }
 
 export interface EventState {
@@ -92,6 +106,8 @@ export interface EventState {
   stages: Stage[];
   /** Ranking over the heats run so far (seeding order before the first one). */
   heatRanking: HeatStanding[];
+  /** Ranking over every race run so far. Null in seasons where only the heats gave event points. */
+  eventRanking: EventStanding[] | null;
   /** The next race to run, or null when the event is over. */
   nextRace: RacePlan | null;
   /** Full event result, once the final is done. */
@@ -213,18 +229,18 @@ function heatGrids(ev: EventRecord, how: HeatGrid | undefined, h: number, sizes:
 }
 
 /**
- * Event points: the ranking over the heats. Ties on points are split by the best finishes, then the most
+ * The ranking over the heats, which decides who goes through and the seeding. Ties on points are split by the best finishes, then the most
  * recent round, then the fastest lap, then the seeding.
  */
-function rankHeats(ev: EventRecord, rounds: RacePlan[][], points: PointsConfig): HeatStanding[] {
+function rankHeats(ev: EventRecord, rounds: RacePlan[][], table: PointsTable): HeatStanding[] {
   const seed = new Map(ev.seeding.map((id, i) => [id, i]));
-  const table = new Map<string, HeatStanding>(
+  const standings = new Map<string, HeatStanding>(
     ev.seeding.map((id) => [id, { driverId: id, rank: 0, points: 0, rounds: rounds.map(() => null), bestLap: null }]),
   );
   rounds.forEach((races, r) => {
     for (const row of races.flatMap((race) => race.result ?? [])) {
-      const s = table.get(row.driverId)!;
-      const p = pointsFor(points.heat, row.position, row.dnf);
+      const s = standings.get(row.driverId)!;
+      const p = pointsFor(table, row.position, row.dnf);
       s.rounds[r] = { position: row.position, dnf: row.dnf, points: p };
       s.points += p;
       if (row.bestLap !== null) s.bestLap = Math.min(s.bestLap ?? Infinity, row.bestLap);
@@ -245,7 +261,25 @@ function rankHeats(ev: EventRecord, rounds: RacePlan[][], points: PointsConfig):
     if (la !== lb) return la - lb;
     return seed.get(a.driverId)! - seed.get(b.driverId)!;
   };
-  const out = [...table.values()].sort(compare);
+  const out = [...standings.values()].sort(compare);
+  out.forEach((s, i) => (s.rank = i + 1));
+  return out;
+}
+
+/** Event points over every race. Ties go to the driver who got further, then to the better heat ranking. */
+function rankEvent(heats: HeatStanding[], knockouts: [Knockout, RaceRow[], PointsTable][]): EventStanding[] {
+  const table = new Map<string, EventStanding>(heats.map((h) => [h.driverId, { driverId: h.driverId, rank: 0, points: h.points, heats: h.points, knockouts: {} }]));
+  for (const [key, rows, points] of knockouts) {
+    for (const row of rows) {
+      const s = table.get(row.driverId)!;
+      const p = pointsFor(points, row.position, row.dnf);
+      s.knockouts[key] = p;
+      s.points += p;
+    }
+  }
+  const depth = (s: EventStanding) => Math.max(-1, ...knockouts.map(([key], i) => (s.knockouts[key] === undefined ? -1 : i)));
+  // The list starts in heat order, and sorting keeps it where the rest is equal.
+  const out = [...table.values()].sort((a, b) => b.points - a.points || depth(b) - depth(a));
   out.forEach((s, i) => (s.rank = i + 1));
   return out;
 }
@@ -253,9 +287,9 @@ function rankHeats(ev: EventRecord, rounds: RacePlan[][], points: PointsConfig):
 const byPosition = (rows: RaceRow[]) => [...rows].sort((a, b) => a.position - b.position);
 
 /** Everything about an event, worked out from its record. */
-export function eventState(ev: EventRecord, format: FormatConfig, points: PointsConfig): EventState {
+export function eventState(ev: EventRecord, format: FormatConfig, points: SeasonPoints): EventState {
   const shape = eventShape(format, ev.seeding.length, ev.gridSlots);
-  if (ev.final) return { shape, stages: [], heatRanking: [], nextRace: null, classification: ev.final };
+  if (ev.final) return { shape, stages: [], heatRanking: [], eventRanking: null, nextRace: null, classification: ev.final };
   const race = (key: string, round: StageRound, name: string, laps: number, size: number, grid: string[] | null): RacePlan => {
     const id = `${ev.id}-${key}`;
     return { id, round, name, laps, size, grid, result: grid ? (ev.results[id] ?? null) : null };
@@ -275,17 +309,17 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
       race(`heat${h}-r${i + 1}`, 'heat', `Heat ${h} · Race ${i + 1}`, format.heats.laps, size, grids?.[i] ?? null)));
     stages.push(st);
     heatRounds.push(st.races);
-    ranked = st.done ? rankHeats(ev, heatRounds, points).map((s) => s.driverId) : null;
+    ranked = st.done ? rankHeats(ev, heatRounds, points.heat).map((s) => s.driverId) : null;
   }
-  const heatRanking = rankHeats(ev, heatRounds, points);
+  const heatRanking = rankHeats(ev, heatRounds, points.heat);
 
-  /** The better finish goes ahead; the same finish in different races goes by event points. */
+  /** The better finish goes ahead; the same finish in different races goes by heat points. */
   const eventRank = new Map(heatRanking.map((r) => [r.driverId, r.rank]));
   const finishers = (st: Stage) => st.races.flatMap((r) => r.result ?? [])
     .sort((a, b) => a.position - b.position || eventRank.get(a.driverId)! - eventRank.get(b.driverId)!);
   const names = (rows: RaceRow[]) => rows.map((r) => r.driverId);
 
-  // Quarter-finals: the top of the event points.
+  // Quarter-finals: the top of the heat points.
   const quarterGrids = ranked && snake(ranked.slice(0, shape.quarterCars), shape.quarterRaces.length);
   const quarters = stage('quarter', 'Quarter-finals', 'quarter', shape.quarterRaces.map((size, i) =>
     race(`quarter${i + 1}`, 'quarter', `Quarter-final ${i + 1}`, format.quarters.laps, size, quarterGrids?.[i] ?? null)));
@@ -298,7 +332,8 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
   const semiOrder = finishers(semis);
   const direct = names(semiOrder.filter((r) => r.position <= shape.semiAdvance));
 
-  // Last Chance Qualifier: the next finishers of each semi, then the most event points among everyone else.
+  // Last Chance Qualifier: the next finishers of each semi, then the most heat points among everyone else. (On all
+  // event points these places would mostly go to the last cars of the semis, which already have points from two knockout races.)
   let lcqGrid: string[] | null = null;
   if (semis.done) {
     const next = names(semiOrder.filter((r) => r.position > shape.semiAdvance && r.position <= shape.semiAdvance + shape.lcqFromEachSemi));
@@ -314,30 +349,44 @@ export function eventState(ev: EventRecord, format: FormatConfig, points: Points
   const final = stage('final', 'Final', 'final', [race('final', 'final', 'Final', format.final.laps, shape.finalSize, finalGrid)]);
   stages.push(quarters, semis, lcq, final);
 
+  const eventRanking = everyRaceScores(points)
+    ? rankEvent(heatRanking, [['quarter', quarterOrder, points.quarter], ['semi', semiOrder, points.semi], ['lcq', lcqOrder, points.lastChance], ['final', finishers(final), points.final]])
+    : null;
+
   let classification: Classified[] | null = null;
   if (final.done) {
-    const champ = new Map<string, number>();
-    const score = (rows: RaceRow[], table: PointsConfig['heat']) => {
-      for (const r of rows) champ.set(r.driverId, (champ.get(r.driverId) ?? 0) + pointsFor(table, r.position, r.dnf));
-    };
-    score(semiOrder, points.championship.semi);
-    score(final.races[0].result!, points.championship.final);
+    const finalOrder = names(byPosition(final.races[0].result!));
     // Everyone at the furthest stage they reached. The Last Chance Qualifier comes after the semis.
     const order: [Reached, string[]][] = [
-      ['final', names(byPosition(final.races[0].result!))],
+      ['final', finalOrder],
       ['lcq', names(lcqOrder)],
       ['semi', names(semiOrder)],
       ['quarter', names(quarterOrder)],
       ['heats', ranked!],
     ];
     const placed = new Set<string>();
-    classification = order
-      .flatMap(([reached, ids]) => ids.filter((id) => !placed.has(id) && placed.add(id)).map((driverId) => ({ driverId, reached })))
-      .map((c, i) => ({ ...c, position: i + 1, points: champ.get(c.driverId) ?? 0 }));
+    const byStage = order.flatMap(([reached, ids]) => ids.filter((id) => !placed.has(id) && placed.add(id)).map((driverId) => ({ driverId, reached })));
+    if (everyRaceScores(points)) {
+      // The front of the final keeps its finishing order. Event points place everyone else, the rest of the final too.
+      const { byPosition: table, fromFinal } = points.championship;
+      const front = finalOrder.slice(0, fromFinal);
+      const reached = new Map(byStage.map((c) => [c.driverId, c.reached]));
+      const total = new Map(eventRanking!.map((r) => [r.driverId, r.points]));
+      classification = [...front, ...eventRanking!.map((r) => r.driverId).filter((id) => !front.includes(id))]
+        .map((driverId, i) => ({ driverId, reached: reached.get(driverId)!, position: i + 1, points: table[i] ?? 0, eventPoints: total.get(driverId)! }));
+    } else {
+      const champ = new Map<string, number>();
+      const score = (rows: RaceRow[], table: PointsTable) => {
+        for (const r of rows) champ.set(r.driverId, (champ.get(r.driverId) ?? 0) + pointsFor(table, r.position, r.dnf));
+      };
+      score(semiOrder, points.championship.semi);
+      score(final.races[0].result!, points.championship.final);
+      classification = byStage.map((c, i) => ({ ...c, position: i + 1, points: champ.get(c.driverId) ?? 0 }));
+    }
   }
 
   const nextRace = stages.flatMap((s) => s.races).find((r) => r.result === null) ?? null;
-  return { shape, stages, heatRanking, nextRace, classification };
+  return { shape, stages, heatRanking, eventRanking, nextRace, classification };
 }
 
 /** Whole milliseconds: enough to tell cars apart (the sim steps at 60 Hz), and a smaller save. */

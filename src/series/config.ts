@@ -59,10 +59,34 @@ export interface PointsTable {
   dnfScores: boolean;
 }
 
-export interface PointsConfig {
+/** Championship points by place in the event. */
+export interface ChampionshipPoints {
+  byPosition: number[];
+  /** The final's finishing order decides this many places. Everyone else is placed on event points. */
+  fromFinal: number;
+}
+
+/** Seasons started before every race gave event points: only the heats did, and the semis and final gave championship points. */
+export interface OldPointsConfig {
   heat: PointsTable;
   championship: { semi: PointsTable; final: PointsTable };
 }
+
+export interface PointsConfig {
+  /** Event points, for each kind of race. */
+  heat: PointsTable;
+  quarter: PointsTable;
+  semi: PointsTable;
+  lastChance: PointsTable;
+  final: PointsTable;
+  championship: ChampionshipPoints;
+}
+
+/** What a season can hold: it keeps the points it started with. */
+export type SeasonPoints = PointsConfig | OldPointsConfig;
+
+/** Whether every race gives event points. */
+export const everyRaceScores = (p: SeasonPoints): p is PointsConfig => 'byPosition' in p.championship;
 
 export const FORMAT: FormatConfig = formatJson as FormatConfig;
 export const POINTS: PointsConfig = pointsJson;

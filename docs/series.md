@@ -8,19 +8,23 @@ Luke's format. An event has 60 to 75 cars:
 
 | Stage | Races | Who races | Who goes through |
 |---|---|---|---|
-| Heats 1 to 4 | 10 to 15 cars, 4 laps | Everyone, once per round | The top 48 on event points |
-| Quarter-finals | 4 × 12 cars, 4 laps | The top 48, seeded on event points | Top 6 of each |
+| Heats 1 to 4 | 10 to 15 cars, 4 laps | Everyone, once per round | The top 48 on heat points |
+| Quarter-finals | 4 × 12 cars, 4 laps | The top 48, seeded on heat points | Top 6 of each |
 | Semi-finals | 2 × 12 cars, 5 laps | 24 cars | Top 5 of each go straight to the final |
-| Last Chance Qualifier | 14 cars, 4 laps | The next 5 from each semi, plus the 4 with the most event points who aren't in the final or already in this race | Top 3 |
+| Last Chance Qualifier | 14 cars, 4 laps | The next 5 from each semi, plus the 4 with the most heat points who aren't in the final or already in this race | Top 3 |
 | Final | 13 cars, 6 laps | 10 + 3 | |
 
-**Event points** come from the heats: the top 10 in each heat race score. They are separate from championship points.
+**Event points** come from every race, and the later ones pay far more (Luke's idea). A win is worth 15 in a heat, 60 in a quarter-final, 120 in a semi-final, 40 in the Last Chance Qualifier and 250 in the final. The top 10 score in a heat, and everyone who finishes scores in the other races.
+
+**Championship points** go to the top 25 of the event, from 60 for the winner down to 1. The first 10 places are the finishing order of the final. Everyone else is placed on event points, and that includes the rest of the final.
+
+**Who goes through** is still decided on heat points alone, meaning the event points from the four heats. The 4 extra places in the Last Chance Qualifier would otherwise mostly go to the last cars of the semis, because they already have points from two knockout races.
 
 With 60 to 75 cars and 15 to a race, that's 24 to 28 races.
 
-### 12 grid boxes for now
+### Grid boxes
 
-Every track has 12 grid boxes today, so the engine caps every race at the track's `grid.slots`. The heats run with up to 12 cars. The Last Chance Qualifier takes 2 drivers on event points instead of 4, and sends 2 instead of 3 into a 12-car final. An event is then 28 to 36 races. When World raises `grid.slots` to 15 (see [the request](requests/series.md)), new events use the full format without a code change.
+Every track has 15 grid boxes, which the full format needs. The engine caps every race at the track's `grid.slots`, so a track with fewer still works, with smaller races and fewer places in the Last Chance Qualifier and the final.
 
 ### Smaller fields
 
@@ -31,18 +35,19 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 - **Heat 1** is a random draw.
 - **Heat 2** mixes up the opponents and turns the start positions round: first in heat 1 starts last in heat 2. When the races aren't all the same size it can be one place out.
 - **Heat 3** goes by the championship. Drivers without points are drawn at random behind those who have some, so at the first event it's a random draw.
-- **Heat 4** goes by event points so far.
+- **Heat 4** goes by heat points so far.
 - `heats.grids` in `config/format.json` sets these. A season started before it existed keeps its old grids (every heat by the ranking so far).
 - **Heats 3 and 4, quarters and semis** are dealt in a snake (1-2-3-4, then 4-3-2-1), so the races are equally strong. The best-ranked driver in each race starts on pole.
-- **Quarters** are seeded on event points.
-- **Semis** are seeded on quarter-final finishes: the winners first, then the second places. Event points split equal finishes.
-- **Last Chance Qualifier:** the 10 from the semis start ahead of the 4 on event points.
+- **Quarters** are seeded on heat points.
+- **Semis** are seeded on quarter-final finishes: the winners first, then the second places. Heat points split equal finishes.
+- **Last Chance Qualifier:** the 10 from the semis start ahead of the 4 on heat points.
 - **Final:** the semi winners at the front, then the second places, and so on. The Last Chance qualifiers start at the back.
 
 ### Ties, retirements and penalties
 
-- **Ties on event points** are split by the best heat finishes, then the latest heat, then the fastest heat lap, then the seeding.
-- **Retired cars** are classified last, in order of distance covered. They score 0 in heats and semis, and in the final they keep the points for their position.
+- **Ties on heat points** are split by the best heat finishes, then the latest heat, then the fastest heat lap, then the seeding.
+- **Ties on event points** go to the driver who got further, then to the better heat ranking.
+- **Retired cars** are classified last, in order of distance covered. They score 0, except in the final, where they keep the points for their position.
 - **Time penalties** (jump start, missed joker) are already in the sim's race time, so they count in the finishing order.
 
 ## Season
@@ -79,7 +84,7 @@ After it, the season is over. A new one starts from the main menu, with everythi
 `src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 630 KB, with the other regions and the World Championship in it. The other regions' finished events keep only the final classification, not every race.
 
 - **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
-- **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Driver and team names, numbers and colours follow `data/teams.json`; ratings, teams and seats stay as they were.
+- **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Seasons from before every race gave event points keep the old rules: event points from the heats only, and championship points from the semis and the final. Driver and team names, numbers and colours follow `data/teams.json`; ratings, teams and seats stay as they were.
 - **Driver ids** had their team in them until version 2. `data/driverIds.json` has every old id with the new one, and must never lose or change a line: older saves are read with it (`driverIds.ts`), and the AI's calls are still seeded with a driver's first id, so a season under way keeps the races it would have had.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. An optional field that older saves can do without doesn't need one. A save from a newer version, or one that can't be read, is reported and left alone.
 
@@ -105,7 +110,7 @@ After it, the season is over. A new one starts from the main menu, with everythi
 ## Config
 
 - **`config/format.json`**: race sizes, laps, heat rounds, how each heat's grids are set, and how many go through at each stage. `entry` is the field size and how many get in on season points.
-- **`config/points.json`**: event points for the heats, and championship points for the semis and the final. A driver can score in both. `dnfScores` says whether a retired car keeps the points for its position.
+- **`config/points.json`**: event points for each kind of race, and championship points by place in the event. `championship.fromFinal` is how many places the final's finishing order decides. `dnfScores` says whether a retired car keeps the points for its position.
 
 ## Code
 
