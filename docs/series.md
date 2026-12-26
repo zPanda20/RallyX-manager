@@ -57,7 +57,7 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 - **Regions:** Europe, the Americas, and Africa, Asia and Pacific. `config/regions.json` says which teams and tracks belong to each. Luke settled the split, so ask before moving a team.
 - **The other two regions** run their own seasons alongside yours, round for round, in the real sim (`others.ts`). When you reach a round, their races for it start in the background on up to four workers, while the season page is open (`othersRunner.ts`). They stop while you watch a race and pick up when you come back. The home screen shows each region's latest winner and leader. The calendar, standings and paddock screens have a tab per region.
 - **Calendar:** six of the region's tracks (`regional.rounds` in `config/format.json`), in an order drawn from the season seed. In a region with more than six, the rest sit the season out. A track never sits out twice running, and a new track is raced in the first season after it was added. The browser remembers each region's last tracks under `rx.lastTracks`, apart from the save slots, so deleting a season doesn't upset the rotation. To add a track to a region, add its id to `config/regions.json`. Seasons under way keep their calendar.
-- **Entries:** 75 cars at every event (`regional.entry` in `config/format.json`). The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
+- **Entries:** 75 cars at every event (`regional.entry` in `config/format.json`). The top 30 in the championship get in automatically, and the rest are drawn from everyone else. In that draw a car of the region's richest team is twice as likely to come up as one of its poorest (`entry.richest`). The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
 - **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. Half of all events are dry. Rain is rare at the desert tracks (Abu Dhabi, Australia and India), where 9 in 10 are dry; `season.desert` lists them. It changes the grip and which tyres are quicker (`docs/race-sim.md`). The calls screen says what it means, and each of the player's cars starts on the usual tyres for the conditions. On a damp track a changed tyre call is kept for the rest of the event.
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
@@ -86,13 +86,26 @@ When the World Championship is over, the season review (`#review`) shows the cha
 
 - **Ratings** move a little. Each follows its usual line for the driver's age, measured from today's 332 drivers: racecraft and consistency grow, starts, jumps and aggression fade, and pace stays about level until the forties. Chance does the rest.
 - **Retirement** starts to be possible at 34 and gets likelier every year, a bit less for the better half of the drivers. About 16 of 332 retire each winter.
-- **Their seats** go to the best free agents of the same region. The better a team finished, the earlier it chooses. Contracts and transfers will replace this.
+- **Their seats** go to the best free agents of the same region. The better a team finished, the earlier it chooses. The transfer market will replace this.
 - **Newcomers** of 18 to 21 join the free agents, one for each driver who retired. `data/names.json` has the names, and nationalities come up as often as they do in the region today. Nobody gets the name of a driver who has raced before.
 - **What is kept** of a finished season is its champions and how the player's team did (`past` in the save), shown on the home screen. Its races are gone, as a finished season takes about 600 KB and browsers allow about 5 MB.
 - The numbers are in `config/career.json`. The grid stays as old, as good and as varied as it is today, however many seasons go by. `npm run series-check` tests that over 40 winters.
 - A spectator's regional season goes on the same way. A single event or a season from before regions doesn't.
 
 ([Screenshot](screenshots/series-season-review.jpg).)
+
+## Money and contracts
+
+Every team in a regional season has money in the bank, and every driver has a contract. Money is in made-up credits. `src/series/money.ts` has the sums and `config/market.json` the numbers. What a driver usually earns comes from the shared driver market in `race-manager-3d-engine`, which will also run the transfers.
+
+- **The start:** each team begins a career rich (70 credits), in the middle (45) or poor (20), give or take 8. To change a team, move its id to another list under `start`. Seasons under way keep their money.
+- **Salaries** go from 1 to 30 credits a season. They follow a driver's place among all 332 drivers, by the average of their ratings, and only the best earn a lot: the driver in the middle gets about 5.
+- **Contracts** last one to three seasons.
+- **Money moves once a year, in the winter.** Teams get prize money (56 credits for a region's best team of four cars, down to 12 for the last) and 3 for each driver who reached the World Championship. They pay for next season's cars, 2 to 8 credits depending on the manufacturer, and for their drivers. The eight factory teams get their cars for nothing.
+- **When a contract ends** the driver signs again with the same team, for now. A rich team pays up to half more than usual. A team that is short pays less, down to 1 credit, and signs for one season. Running contracts are always paid, so a team can go into the red.
+- **Being rich doesn't last by itself.** Prize money follows results, so after four or five seasons the teams that started rich have about as much as the others.
+- **Where it shows:** the garage (bank, salaries, cars, prize money as things stand, and each contract), the paddock, the team picker and the season review.
+- A single event has no money. Saves from before money get the start of a career when they are opened.
 
 ## Saves
 
@@ -101,6 +114,7 @@ When the World Championship is over, the season review (`#review`) shows the cha
 - **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Seasons from before every race gave event points keep the old rules: event points from the heats only, and championship points from the semis and the final. Driver and team names, numbers and colours follow `data/teams.json`; ratings, teams and seats stay as they were.
 - **Driver ids** had their team in them until version 2. `data/driverIds.json` has every old id with the new one, and must never lose or change a line: older saves are read with it (`driverIds.ts`), and the AI's calls are still seeded with a driver's first id, so a season under way keeps the races it would have had.
+- **Money** came with version 3.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. An optional field that older saves can do without doesn't need one. A save from a newer version, or one that can't be read, is reported and left alone.
 
 ## Pages
@@ -119,7 +133,7 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 |---|---|
 | Home (`#home`) | The next race, your drivers, the top of the championship, the last round and what's coming up |
 | Race weekend (`#weekend`) | Every race of a round side by side: its starting grid from above, or its result. Also the event points |
-| Garage (`#garage`) | Your four cars in 3D, and each driver's season and ratings. Click a car for a closer look. `#team/<id>` is any other team's |
+| Garage (`#garage`) | Your four cars in 3D, and each driver's season, contract and ratings, and the team's money. Click a car for a closer look. `#team/<id>` is any other team's |
 | Calendar (`#calendar`) | Every round, with its track, weather and winner |
 | Standings (`#standings`) | Drivers, teams and manufacturers, with the points of each round |
 | Paddock (`#paddock`) | Every team in the region |
@@ -140,7 +154,8 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 
 ## Config
 
-- **`config/format.json`**: race sizes, laps, heat rounds, how each heat's grids are set, and how many go through at each stage. `entry` is the field size and how many get in on season points.
+- **`config/format.json`**: race sizes, laps, heat rounds, how each heat's grids are set, and how many go through at each stage. `entry` is the field size, how many get in on season points, and how much a rich team helps in the draw.
+- **`config/market.json`**: money, prices and salaries (see Money and contracts).
 - **`config/points.json`**: event points for each kind of race, and championship points by place in the event. `championship.fromFinal` is how many places the final's finishing order decides. `dnfScores` says whether a retired car keeps the points for its position.
 
 ## Code

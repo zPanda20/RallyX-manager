@@ -1,0 +1,41 @@
+{
+  "note": "Money, in credits (src/series/money.ts). `start` is what every team begins a career with, give or take `spread`: move a team to another list to make it richer or poorer. `factory` teams get their cars for nothing, and the others pay their manufacturer `carPrice` a season. A driver usually earns between the two ends of `salary`, by how good they are. A region's best team gets the first `prize` for each of its cars, its last team the other one, and `worldBonus` comes on top for each driver who reaches the World Championship. New contracts last up to `maxSeasons`, and a team tries to keep `reserve` in the bank when it signs them.",
+  "start": {
+    "rich": {
+      "money": 70,
+      "teams": [
+        "audi-sport", "mercedes-motorsport", "sauber-racing", "kavant-works-racing", "jagermeister-racing", "imperial-racing", "halcyon-racing", "catalunya-racing",
+        "red-bull", "monster-energy", "mobil-1-racing", "north-face", "puma-racing", "torque-union-racing", "joest-racing", "silver-bullet",
+        "hyundai-n-motorsport", "mugen", "ralliart", "mazda-motorsports", "nvidia-racing", "al-saqr-racing", "paxon-racing", "red-lantern-racing"
+      ]
+    },
+    "middle": {
+      "money": 45,
+      "teams": [
+        "solvane-motorsport", "manthey-racing", "vantor-racing", "aureline-motorsport", "danseker-racing", "scalextric", "riftline-motorsport", "overvolt-motorsport",
+        "oakley-racing", "shadow-racing", "kodak", "peak-racing", "veyra-motorsport", "trident", "cobra-jet", "starforge-racing",
+        "ctic-team", "shell-racing", "sugar-rush", "sakura-works-racing", "insurgent-motorsport", "monarch-works", "mayura-racing", "chromapunk-racing"
+      ]
+    },
+    "poor": {
+      "money": 20,
+      "teams": [
+        "ironmile-racing", "kingswood-motorsport", "minardi-motorsport", "hesketh", "artemis-racing", "manor", "raven-shadows", "oakspeed",
+        "toxiforge-racing", "nulltrace-motorsport", "phantom-circuit-racing", "outlaw-performance", "backpocket", "jf-design", "muc-off", "escuderia-grifo",
+        "prismarc-racing", "tideglass-racing", "bluebolt-racing", "duneforge-rally", "jadewing-racing", "strakka-racing", "kyalami-racing", "palanca-negra"
+      ]
+    }
+  },
+  "spread": 8,
+  "factory": ["audi-sport", "hyundai-n-motorsport", "mazda-motorsports", "ralliart", "mercedes-motorsport", "sauber-racing", "mugen", "paxon-racing"],
+  "carPrice": {
+    "Mercedes": 8, "Audi": 8, "BMW": 7, "Polestar": 7, "Volvo": 6, "Alfa Romeo": 6, "Lancia": 6,
+    "Volkswagen": 6, "Toyota": 6, "Ford": 6, "Subaru": 6, "Alpine": 6, "Honda": 5, "Nissan": 5,
+    "Mitsubishi": 5, "Peugeot": 5, "Cupra": 5, "Renault": 4, "Mazda": 4, "Hyundai": 4, "Lynk & Co": 4,
+    "Citroën": 4, "MG": 3, "BYD": 3, "Wuling": 2, "Dacia": 2
+  },
+  "salary": { "min": 1, "max": 30 },
+  "prize": { "first": 14, "last": 3 },
+  "worldBonus": 3,
+  "contracts": { "maxSeasons": 3, "reserve": 15 }
+}

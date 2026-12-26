@@ -1,17 +1,19 @@
 /** Save slots in localStorage. Each slot is one season, stored with a version number. */
-import { nextSeason, tracksRaced } from './career';
+import { nextSeason, tracksRaced, withMoney } from './career';
 import { withNewDriverIds } from './driverIds';
 import { joinOthers } from './others';
 import { createSeason, type SeasonOptions, type SeasonRecord } from './season';
 
 /** Raise this when SeasonRecord changes shape, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_SLOTS = 6;
 
 /** MIGRATIONS[n] turns a version n season into version n + 1. */
 const MIGRATIONS: Record<number, (season: unknown) => unknown> = {
   // Driver ids without a team in them, and a seat for every driver.
   1: withNewDriverIds,
+  // Money for every team, and a contract for every driver.
+  2: (season) => withMoney(season as SeasonRecord),
 };
 
 interface SaveFile {

@@ -12,6 +12,7 @@ import { TRACKS, trackDef, trackName } from '../track/tracks';
 import { FORMAT, POINTS, type FormatConfig, type SeasonPoints } from './config';
 import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
+import { entryDraw, openingMoney, type Contract, type Money } from './money';
 import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
 import { regionById, roundsIn, seasonTracks } from './regions';
@@ -51,6 +52,10 @@ export interface SeasonRecord {
   teams: TeamDef[];
   format: FormatConfig;
   points: SeasonPoints;
+  /** What each team has in the bank, with this season's cars and drivers paid for. Only in regional seasons, like `contracts` (money.ts). */
+  money?: Record<string, number>;
+  /** By driver id. */
+  contracts?: Record<string, Contract>;
   /** The other regions' seasons, which run alongside this one (others.ts). */
   others?: SeasonRecord[];
   /** The World Championship that follows a regional season, once it has started (world.ts). */
@@ -80,6 +85,8 @@ export interface SeasonOptions {
   teams?: TeamDef[];
   format?: FormatConfig;
   points?: SeasonPoints;
+  /** What the teams and drivers of all regions bring from the season before. Leave out for a first season. */
+  market?: Money;
 }
 
 /** Every track comes up before any is repeated, and never twice running. */
@@ -127,6 +134,11 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
     format,
     points: o.points ?? POINTS,
   };
+  if (region) {
+    const { money, contracts } = o.market ?? openingMoney(season.teams, drivers, [...(o.drivers ?? DRIVERS), ...FREE_AGENTS], o.seed, 1);
+    season.money = Object.fromEntries(season.teams.map((t) => [t.id, money[t.id]]));
+    season.contracts = Object.fromEntries(drivers.map((d) => [d.id, contracts[d.id]]));
+  }
   if (o.teamId !== null && !season.teams.some((t) => t.id === o.teamId)) throw new Error(`unknown team "${o.teamId}"`);
   // A deep copy: the record must not share objects with the game's data.
   const copy = JSON.parse(JSON.stringify(season)) as SeasonRecord;
@@ -136,7 +148,8 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
 
 /**
  * The next event, with its entry list. The top drivers on season points get in
- * automatically and the rest are drawn at random from everyone else. Seeding is
+ * automatically and the rest are drawn at random from everyone else, where a rich
+ * team's cars have a better chance (entryDraw in money.ts). Seeding is
  * championship order; for the first event it's the draw.
  */
 function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
@@ -146,7 +159,8 @@ function enterEvent(s: SeasonRecord, standings: string[]): EventRecord {
   const rng = createRng(seedFrom(s.seed, `${id}/entry`));
   const size = Math.min(s.drivers.length, min + Math.floor(rng() * (max - min + 1)));
   const entered = new Set(standings.slice(0, automatic));
-  for (const d of shuffled(s.drivers.map((x) => x.id), rng)) if (entered.size < size) entered.add(d);
+  const others = s.money ? entryDraw(s.drivers, s.money, s.format.entry.richest ?? FORMAT.entry.richest!, rng) : shuffled(s.drivers.map((x) => x.id), rng);
+  for (const d of others) if (entered.size < size) entered.add(d);
   const order = standings.length ? standings : draw(s);
   const seeding = order.filter((d) => entered.has(d));
   return { id, seeding, scorers: scorers(s, seeding), gridSlots: trackDef(s.calendar[index].trackId).grid.slots, results: {}, liveries: oneOffs(s, id, seeding) };

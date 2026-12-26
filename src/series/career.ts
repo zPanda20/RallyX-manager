@@ -1,10 +1,11 @@
 /** From one season to the next: when a season can be followed by another, and what is left of it. */
+import { openingMoney } from './money';
 import { joinOthers } from './others';
 import { regionById, regionOfTeam } from './regions';
 import { createSeason, playerDrivers, seasonDriver, seasonState, seasonTeam, type PastSeason, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
 import type { RaceCalls } from '../sim/types';
-import { winterAfter } from './winter';
+import { everyone, freeAgentsOf, winterAfter } from './winter';
 
 /** Which season of its career this is, from 1. */
 export const yearOf = (s: SeasonRecord): number => s.year ?? 1;
@@ -32,6 +33,14 @@ export function summary(s: SeasonRecord): PastSeason {
 export const tracksRaced = (s: SeasonRecord): Record<string, string[]> =>
   Object.fromEntries([s, ...(s.others ?? [])].map((r) => [r.region!, r.calendar.map((c) => c.trackId)]));
 
+/** Give a season from before money the money and contracts it would have started with. */
+export function withMoney(s: SeasonRecord): SeasonRecord {
+  if (s.region === undefined || s.money) return s;
+  const all = [...everyone(s), ...freeAgentsOf(s)];
+  const add = (r: SeasonRecord): SeasonRecord => ({ ...r, ...openingMoney(r.teams, r.drivers, all, r.seed, yearOf(s)) });
+  return { ...add(s), ...(s.others ? { others: s.others.map(add) } : {}) };
+}
+
 /** The season after this one, for this team or for another. A spectator (null) stays in the same region. */
 export function nextSeason(s: SeasonRecord, teamId: string | null): SeasonRecord {
   if (!isComplete(s)) throw new Error('the season is not over yet');
@@ -39,8 +48,8 @@ export function nextSeason(s: SeasonRecord, teamId: string | null): SeasonRecord
   const winter = winterAfter(s);
   const last = tracksRaced(s);
   const region = teamId === null ? regionById(s.region!) : regionOfTeam(teamId);
-  const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers: winter.drivers });
-  joinOthers(next, last, winter.drivers);
+  const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers: winter.drivers, market: winter.market });
+  joinOthers(next, last, winter.drivers, winter.market);
   next.year = yearOf(s) + 1;
   next.freeAgents = winter.freeAgents;
   next.gone = winter.gone;

@@ -15,9 +15,11 @@ export type HeatGrid = 'draw' | 'reverse' | 'championship' | 'event';
 export interface FormatConfig {
   /**
    * Cars per event (drawn between min and max), and how many get in on season points.
-   * The player may bring their own team up to `playerMinimum` cars at an event.
+   * The player may bring their own team up to `playerMinimum` cars at an event. In the draw for the other
+   * places of a regional season, a car of the richest team is `richest` times as likely to get in as one
+   * of the poorest. Missing in older saved seasons, which use today's.
    */
-  entry: { min: number; max: number; automatic: number; playerMinimum: number };
+  entry: { min: number; max: number; automatic: number; playerMinimum: number; richest?: number };
   /** Everyone races once per round, in as few races as `maxRaceSize` allows. */
   heats: {
     rounds: number;
