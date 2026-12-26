@@ -414,5 +414,23 @@
     "last": { "from": 112, "loop": [112, 144] },
     "end": [136, 144],
     "reel": 1
+  },
+  "track-24": {
+    "title": "Curva Final",
+    "file": "curva-final.ogg",
+    "bpm": 209.5,
+    "firstBeat": 0.175,
+    "gainDb": -0.3,
+    "grid": [0, 18],
+    "levels": [
+      { "from": 18, "loop": [18, 50] },
+      { "from": 34, "loop": [18, 50] },
+      { "from": 54, "loop": [54, 70] },
+      { "from": 70, "loop": [70, 86] }
+    ],
+    "build": { "bars": [86, 104], "enterAt": [86, 88, 90, 92, 94, 96, 98, 100] },
+    "last": { "from": 104, "loop": [104, 136] },
+    "end": [136, 152],
+    "reel": 1
   }
 }
