@@ -53,6 +53,21 @@ interface RaceStats {
  * stats usually leave out the opening lap's shuffle the same way).
  */
 const START_WINDOW = (DRAMA.targets as { startWindow?: number }).startWindow ?? 20;
+/**
+ * The overtake target for a field size. The config gives it for a few sizes
+ * (more cars means more passing); sizes in between are interpolated, and sizes
+ * outside take the nearest one.
+ */
+function overtakeTarget(cars: number): [number, number] {
+  const byCars = Object.entries((DRAMA.targets as { overtakesPerRace: Record<string, [number, number]> }).overtakesPerRace)
+    .map(([n, range]) => ({ n: Number(n), range }))
+    .sort((a, b) => a.n - b.n);
+  const above = byCars.find((e) => e.n >= cars) ?? byCars[byCars.length - 1];
+  const below = byCars.filter((e) => e.n <= cars).pop() ?? byCars[0];
+  const u = above.n === below.n || above.n < cars || below.n > cars ? 0 : (cars - below.n) / (above.n - below.n);
+  const mix = (i: 0 | 1) => Math.round(below.range[i] + (above.range[i] - below.range[i]) * u);
+  return [mix(0), mix(1)];
+}
 /** A car this far behind the winner with nothing in the events to explain it was probably trapped. */
 const STUCK_GAP = 30;
 
@@ -185,7 +200,6 @@ if (isMainThread) {
 
 function report(name: string, all: RaceStats[], laps: number, cars: number, weather: Weather, wall: number, threads: number, changed: string[]) {
   const T = DRAMA.targets as {
-    overtakesPerRace: [number, number];
     leadChangeShare: number;
     incidentShare: number;
     closeFinishShare: number;
@@ -196,6 +210,7 @@ function report(name: string, all: RaceStats[], laps: number, cars: number, weat
   const per = (f: (s: RaceStats) => number) => sum(f) / n;
   const share = (f: (s: RaceStats) => boolean) => all.filter(f).length / n;
   const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+  const [minOvertakes, maxOvertakes] = overtakeTarget(cars);
   const ok = (b: boolean) => (b ? 'ok ' : 'OFF');
   const margins = all.map((s) => s.margin).filter((m): m is number => m !== null).sort((a, b) => a - b);
   const close = margins.filter((m) => m < T.closeFinishMargin).length / margins.length;
@@ -208,7 +223,7 @@ function report(name: string, all: RaceStats[], laps: number, cars: number, weat
   console.log(`${name}: ${n} races x ${laps} laps x ${cars} cars, ${weather} · ${threads} threads · ${wall.toFixed(0)} s (${ms[Math.floor(n / 2)].toFixed(0)} ms per race, median)`);
   console.log(changed.length ? `Knobs changed for this run: ${changed.join(', ')}\n` : '');
   console.log('Targets (config/drama.json)');
-  console.log(`  ${ok(overtakes >= T.overtakesPerRace[0] && overtakes <= T.overtakesPerRace[1])} overtakes per race         ${overtakes.toFixed(2)}   (target ${T.overtakesPerRace.join('-')}, after the start)`);
+  console.log(`  ${ok(overtakes >= minOvertakes && overtakes <= maxOvertakes)} overtakes per race         ${overtakes.toFixed(2)}   (target ${minOvertakes}-${maxOvertakes} with ${cars} cars, after the start)`);
   console.log(`  ${ok(leadShare >= T.leadChangeShare)} races with a lead change   ${pct(leadShare)}   (target >= ${pct(T.leadChangeShare)})`);
   console.log(`  ${ok(notable >= T.incidentShare)} races with an incident      ${pct(notable)}   (target >= ${pct(T.incidentShare)})`);
   console.log(`  ${ok(Math.abs(close - T.closeFinishShare) <= 0.1)} won by < ${T.closeFinishMargin} s              ${pct(close)}   (target about ${pct(T.closeFinishShare)})`);

@@ -172,26 +172,36 @@ The full TV director, replays and polished overlays come in milestone 4.
 
 ### Current numbers
 
+**The overtake target depends on the number of cars.** Luke likes how much passing there is today (2026-12-26), so the target was raised from 3–8 to fit the game, and the races were left alone. The ranges are in `targets.overtakesPerRace`; the harness works out the sizes in between (13 cars: 6–20). 100 races of 5 laps on each of the 24 tracks gave:
+
+| Cars | Average over all tracks | Quietest track | Busiest track | Target |
+|---|---|---|---|---|
+| 10 | 5.8 | 2.2 (Serra Alta) | 9.8 (Brazil) | 3–10 |
+| 12 | 10.2 | 5.1 (Serra Alta) | 15.7 (Brazil) | 5–16 |
+| 15 | 18.0 | 9.0 (Serra Alta) | 26.8 (Brazil) | 8–28 |
+
+Every track is inside its range except Serra Alta with 10 cars, which was just under the old target too. The number of laps matters much less: 15 cars over 4 laps average 17.4. Further down, the milestone 3 tables show the old 3–8 target.
+
 With real racing lines and drifting (`mistakeRate` 0.015, `offLinePenaltyInside` 0.045, `offLinePenaltyOutside` 0.03). The tables further down are from before that change.
 
 | Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target |
 |---|---|---|---|---|
 | **10 cars, 300 races** | | | | |
-| Overtakes per race (after the start) | 2.9 | 5.7 | 3.2 | 3–8 |
+| Overtakes per race (after the start) | 2.9 | 5.7 | 3.2 | 3–10 |
 | Races with a lead change | 67% | 68% | 70% | ≥ 40% |
 | Races with a notable incident | 95% | 98% | 90% | ≥ 70% |
 | Wins by under 1.5 s | 49% | 47% | 55% | about 50% |
 | Contacts per race | 4.4 | 5.8 | 4.3 | (not set) |
 | Spins per race | 1.0 | 0.6 | 0.7 | (not set) |
 | **15 cars, 130 races** | | | | |
-| Overtakes per race (after the start) | 7.1 | 18.7 | 10.2 | 3–8 (set for 10 cars) |
+| Overtakes per race (after the start) | 7.1 | 18.7 | 10.2 | 8–28 |
 | Races with a lead change | 62% | 65% | 62% | ≥ 40% |
 | Wins by under 1.5 s | 48% | 51% | 58% | about 50% |
 | Trapped cars | 0 | 0 | 0 | 0 |
 
 A lap alone on track takes about 45.5 s, 47 s and 41.5 s.
 
-**Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the 3–8 target about racing rather than the grid scramble. The window is `targets.startWindow`.
+**Overtakes leave out the start.** The first 20 s after lights out (the launch and the first two corners, where about 7–8 places change hands) are reported separately as "places changed at the start". This matches how motorsport overtaking stats usually work, and it keeps the target about racing rather than the grid scramble. The window is `targets.startWindow`.
 
 At the end of milestone 3, 1,000 races on track 1 gave:
 
@@ -256,9 +266,9 @@ Hell-Lanke has fewer corners the sim counts (turns 5 and 6 run together as one l
 
 Every track has 15 grid boxes now (the event format's biggest races). With the same knobs and 15 cars (1,000 races with the 108-driver field; 300 races with the 136-driver field gave the same picture, with no trapped cars):
 
-| Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target (set for 10 cars) |
+| Measure | Serra Alta | Vall d'Or | Hell-Lanke | Target |
 |---|---|---|---|---|
-| Overtakes per race (after the start) | 14.4 | 21.7 | 12.5 | 3–8 |
+| Overtakes per race (after the start) | 14.4 | 21.7 | 12.5 | 8–28 |
 | Races with a lead change | 71% | 70% | 70% | ≥ 40% |
 | Races with a notable incident | 100% | 100% | 99% | ≥ 70% |
 | Wins by under 1.5 s | 48% | 39% | 46% | about 50% |
@@ -268,7 +278,7 @@ Every track has 15 grid boxes now (the event format's biggest races). With the s
 | Winner from pole | 39% (front row 70%) | 46% (front row 80%) | 45% (front row 77%) | (not set) |
 | Trapped cars | 0 | 0 | 0 | 0 |
 
-The front of the race behaves as with 10 cars (lead changes, margins, pole), but there are two to three times as many overtakes and contacts, mostly further back. The 3–8 overtake target was set for 10-car races, so it may want to scale with the field size (`config/drama.json`); that is Luke's call.
+The front of the race behaves as with 10 cars (lead changes, margins, pole), but there are two to three times as many overtakes and contacts, mostly further back. That is why the overtake target goes up with the field size.
 
 
 What changed in tuning: spins came down (`spinChance` 0.5 → 0.3, `mistakeSpinShare` 0.12 → 0.06), along with mistakes (`mistakeRate` 0.012 → 0.009) and bad landings (`badLandingChance` 0.08 → 0.04). Each spin costs about 1.4 places, so spins were the biggest source of passes. Pole now wins 38% of the time, down from 75% in milestone 2.
