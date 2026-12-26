@@ -8,12 +8,15 @@ import { regionById, REGIONS, roundsIn } from '../regions';
 import { listSlots, startSeason } from '../saves';
 import type { CalendarEntry } from '../season';
 import { simulateInWorker } from '../simClient';
-import { trackFacts } from './callsView';
 import { conditionsAt } from '../conditions';
-import { button, flag, h, logo, seconds, weatherChip, WEATHER_NAME } from './dom';
-import { table } from './tables';
+import { backdrop, button, h, logo, plainTopbar, seconds, title, weatherChip, WEATHER_NAME } from './dom';
+import { carOf } from '../../sim/cars';
+import { carPicture } from './carPictures';
+import { makeCell, table } from './tables';
+import { trackFacts, trackOutline } from './trackArt';
 
 const root = document.getElementById('app')!;
+document.body.prepend(backdrop());
 const LAST_KEY = 'rx.quickRace';
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -118,12 +121,12 @@ function resultPanel(r: NonNullable<typeof result>) {
   const win = rows[0].totalTime;
   return h('section', { class: 'panel scroll quick-result' },
     h('h2', {}, `Result · ${r.spec.eventName}`, weatherChip(r.spec.weather)),
-    table([{ label: 'Pos', cls: 'pos' }, { label: 'Driver' }, { label: 'Team', cls: 'wide' }, { label: 'Grid', cls: 'num' }, { label: 'Best lap', cls: 'num' }, { label: 'Joker', cls: 'num' }, { label: 'Time', cls: 'num' }],
+    table([{ label: 'Pos', cls: 'pos' }, { label: 'Driver' }, { label: 'Team', cls: 'wide' }, { label: 'Manufacturer', cls: 'maker' }, { label: 'Grid', cls: 'num' }, { label: 'Best lap', cls: 'num' }, { label: 'Joker', cls: 'num' }, { label: 'Time', cls: 'num' }],
       rows.map((x) => {
         const d = r.spec.entries[x.car].driver;
         const team = teamOf(d);
         return {
-          cells: [x.position, h('span', { class: 'driver' }, team ? flag(team) : null, h('span', { class: 'no' }, d.number), d.name), team ? h('span', { class: 'driver' }, logo(team, 28), team.name) : '', x.gridPosition, seconds(x.bestLap),
+          cells: [x.position, h('span', { class: `driver ${x.position <= 3 ? 'big' : ''}` }, team ? logo(team, x.position <= 3 ? 48 : 24) : null, x.position <= 3 ? carPicture(d) : null, h('span', { class: 'no' }, d.number), h('span', { class: 'name' }, d.name)), team?.name ?? '', makeCell(carOf(team).make), x.gridPosition, seconds(x.bestLap),
             x.jokerLap === null ? '–' : `Lap ${x.jokerLap}`, x.status === 'dnf' ? 'DNF' : x.position === 1 || win === null ? seconds(x.totalTime) : `+${(x.totalTime! - win).toFixed(3)}`],
         };
       })));
@@ -136,15 +139,15 @@ function render() {
   const maxCars = Math.min(slots, DRIVERS.length);
   quick.cars = Math.min(quick.cars, maxCars);
   root.replaceChildren(
-    h('header', { class: 'topbar' }, h('a', { class: 'brand', href: './index.html' }, 'Rallycross Manager'), h('div', { class: 'event-name' }, 'Spectator'), h('span', { class: 'spacer' }), h('a', { class: 'btn', href: './index.html' }, 'Menu')),
+    plainTopbar('Spectator'),
     h('div', { class: 'alerts', role: 'status' }, problem ? h('p', { class: 'problem' }, problem) : null, busy ? h('p', { class: 'busy' }, 'Simulating the race…') : null),
     h('main', {},
-      h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'Spectator'), h('h1', {}, 'Sit back and watch'), h('p', {}, 'No team and no calls. The AI runs every car.'))),
+      h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'Spectator'), title('Sit back and watch'), h('p', {}, 'No team and no calls. The AI runs every car.'))),
       result ? resultPanel(result) : null,
       h('div', { class: 'modes' },
         h('section', { class: 'panel mode' }, h('h2', {}, 'Quick race'), h('p', {}, 'One race with a random grid.'),
           select('Track', trackOptions, quick.trackId, (v) => (quick.trackId = v)),
-          h('p', { class: 'facts' }, trackFacts(trackDef(quick.trackId))),
+          trackOutline(trackDef(quick.trackId)), h('p', { class: 'facts' }, trackFacts(trackDef(quick.trackId))),
           select('Weather', weatherOptions, quick.weather, (v) => (quick.weather = v)),
           h('div', { class: 'two' },
             select('Laps', range(2, 10), quick.laps, (v) => (quick.laps = v)),
@@ -152,7 +155,7 @@ function render() {
           h('div', { class: 'go' }, button('Result only', () => void skip(), '', { disabled: busy }), button('Watch race', watch, 'primary', { disabled: busy }))),
         h('section', { class: 'panel mode' }, h('h2', {}, 'Full event'), h('p', {}, `Four rounds of heats, then the knockouts, with ${DRIVERS.length < FORMAT.entry.min ? DRIVERS.length : `${FORMAT.entry.min} to ${FORMAT.entry.max}`} cars. Watch or skip each race.`),
           select('Track', trackOptions, event.trackId, (v) => (event = { ...event, trackId: v })),
-          h('p', { class: 'facts' }, trackFacts(trackDef(event.trackId))),
+          trackOutline(trackDef(event.trackId)), h('p', { class: 'facts' }, trackFacts(trackDef(event.trackId))),
           select('Weather', weatherOptions, event.weather, (v) => (event = { ...event, weather: v })),
           h('div', { class: 'go' }, button('Start event', () => begin({ calendar: [event] }), 'primary'))),
         h('section', { class: 'panel mode' }, h('h2', {}, 'Regional season'), h('p', {}, `A whole championship of ${rounds} rounds, each on a different track, with the weather drawn at random. Drop in for the races you want to see.`),

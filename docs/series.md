@@ -55,13 +55,14 @@ The engine works from 16 cars, and `npm run series-check` tests every size from 
 You pick a team, and its region's championship is your season: 24 teams, 96 drivers and six rounds, each on a different track of the region. `src/series/season.ts` runs it.
 
 - **Regions:** Europe, the Americas, and Africa, Asia and Pacific. `config/regions.json` says which teams and tracks belong to each. Luke settled the split, so ask before moving a team.
-- **The other two regions** run their own seasons alongside yours, round for round, in the real sim (`others.ts`). When you reach a round, their races for it start in the background on up to four workers, while the season page is open (`othersRunner.ts`). They stop while you watch a race and pick up when you come back. The season page shows each region's latest winner and leader, and its results, standings and calendar are in the side panel. ([Screenshot](screenshots/series-other-regions.jpg).)
+- **The other two regions** run their own seasons alongside yours, round for round, in the real sim (`others.ts`). When you reach a round, their races for it start in the background on up to four workers, while the season page is open (`othersRunner.ts`). They stop while you watch a race and pick up when you come back. The home screen shows each region's latest winner and leader. The calendar, standings and paddock screens have a tab per region.
 - **Calendar:** six of the region's tracks (`regional.rounds` in `config/format.json`), in an order drawn from the season seed. In a region with more than six, the rest sit the season out. A track never sits out twice running, and a new track is raced in the first season after it was added. The browser remembers each region's last tracks under `rx.lastTracks`, apart from the save slots, so deleting a season doesn't upset the rotation. To add a track to a region, add its id to `config/regions.json`. Seasons under way keep their calendar.
 - **Entries:** 75 cars at every event (`regional.entry` in `config/format.json`). The top 30 in the championship get in automatically, and the rest are drawn at random from everyone else. The first event is all draw. Teams can have up to 4 cars, and any number of them can be at an event.
 - **Your team** goes by the same rules. If fewer than 2 of your cars got in, you can add cars up to 2 (`entry.playerMinimum`) before the first race. Each one replaces the lowest-seeded car from the draw.
 - **Weather:** dry, damp or wet, drawn with the weights in `config/format.json`. Half of all events are dry. Rain is rare at the desert tracks (Abu Dhabi, Australia and India), where 9 in 10 are dry; `season.desert` lists them. It changes the grip and which tyres are quicker (`docs/race-sim.md`). The calls screen says what it means, and each of the player's cars starts on the usual tyres for the conditions. On a damp track a changed tyre call is kept for the rest of the event.
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
 - **Teams' standings:** the points of all its drivers added together.
+- **Manufacturers' standings:** at every event, the championship points of the best 2 cars of each make (`CARS_THAT_COUNT` in `manufacturers.ts`). A make has 2 to 4 teams, so counting every car would favour the makes with the most. They are worked out from the results, so older saves have them too.
 - **One-off liveries:** a team with one-offs in `liveries.json` (Monster Energy and Red Bull for now) has a 1 in 4 chance per event (`oneOffLiveries.chance`) of running one on one of its cars. It's drawn from the season seed, kept for the whole event and saved with it (`oneOffs.ts`). It never changes a race.
 - **A single event** is a season with one entry in its calendar and no region. Its field is drawn from all 288 drivers, 60 to 75 of them.
 - **Seasons from before regions** have no `region` in their save. They carry on as they were, with every team and 8 events.
@@ -94,18 +95,33 @@ After it, the season is over. A new one starts from the main menu, with everythi
 |---|---|
 | `index.html` | Main menu, saved seasons and dev tools |
 | `new-season.html` | Team picker by region, with the car in its livery |
-| `season.html?slot=1` | Event hub, pre-race calls, race results and standings |
+| `season.html?slot=1` | The season, with the screens below |
 | `spectator.html` | Quick race, full event or regional season, with no team |
 | `credits.html` | Credits. The car's credit must stay. Add new ones as another `<article>` |
 
+The season's screens are in `src/series/ui/screens/`, one file each, and each has its own address (`season.html?slot=1#garage`):
+
+| Screen | What it shows |
+|---|---|
+| Home (`#home`) | The next race, your drivers, the top of the championship, the last round and what's coming up |
+| Race weekend (`#weekend`) | Every race of a round side by side: its starting grid from above, or its result. Also the event points |
+| Garage (`#garage`) | Your four cars in 3D, and each driver's season and ratings. Click a car for a closer look. `#team/<id>` is any other team's |
+| Calendar (`#calendar`) | Every round, with its track, weather and winner |
+| Standings (`#standings`) | Drivers, teams and manufacturers, with the points of each round |
+| Paddock (`#paddock`) | Every team in the region |
+
+`#calls/<race>` and `#result/<race>` are the calls before a race and its result. Screenshots: [home](screenshots/series-home.jpg), [starting grids](screenshots/series-starting-grids.jpg), [garage](screenshots/series-garage.jpg), [calendar](screenshots/series-calendar.jpg), [standings](screenshots/series-standings.jpg), [manufacturers](screenshots/series-manufacturers.jpg).
+
+- **The look** follows Luke's zPanda hub: its fonts, sun, grid and hard shadows. The colours come from the team you manage (`theme.ts` works them out from `colours` in `data/teams.json` and keeps the text readable). Without a team they are the hub's pink and violet.
+- **Car pictures** come from the livery garage: `garage/<livery>.webp` from the corner and `garage/top/<livery>.webp` from above (`carPictures.ts`). `npm run build` draws them. `npm run dev` draws them into `public/`, which takes about 20 seconds the first time and again after a car or livery changes. They aren't committed.
 - **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
-- **Your entries** show on the event hub before the first race, with buttons to add cars when fewer than 2 got in.
+- **Your entries** show on the home screen before the first race, with buttons to add cars when fewer than 2 got in.
 - **Skip round** runs the rest of a heat or the quarter-finals. **Skip rest of event** runs everything. Both use those same calls for your drivers without asking.
 - **Watch** sends the race to the broadcast. The season page records the outcome when you come back. If you leave the broadcast early, the race is still there to run.
 - **Spectator events and seasons** are seasons without a team, so they use the same save slots. A quick race isn't saved.
 - **Skipped races** run in a Web Worker (`simWorker.ts`).
-- **Team logos** come from `liveries/logos/<teamId>-on-dark.svg`. A team without one shows its two colours instead.
-- The pages live in `src/series/ui/`, with their styles in `series.css`.
+- **Team logos** come from `liveries/logos/<teamId>-on-dark.svg`. A team without one shows its short name instead. In every table the top 3 also show their car.
+- The pages live in `src/series/ui/`, with their styles in `series.css` (shared) and `screens.css` (the season's screens).
 
 ## Config
 

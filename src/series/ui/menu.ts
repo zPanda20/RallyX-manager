@@ -2,10 +2,16 @@
 import './series.css';
 import { clearSlot, listSlots, type SlotContents } from '../saves';
 import { championshipName, eventName, seasonState, seasonTeam } from '../season';
-import { button, h, logo } from './dom';
+import seasonPicture from './art/menu-season.webp';
+import watchPicture from './art/menu-watch.webp';
+import { backdrop, button, h, logo } from './dom';
+import { applyTheme } from './theme';
+import { trackDef } from '../../track/tracks';
+import { trackPicture } from './trackArt';
 
 const menu = document.getElementById('menu')!;
 const saves = document.getElementById('saves')!;
+document.body.prepend(backdrop());
 let confirming: number | null = null;
 
 function render() {
@@ -16,12 +22,17 @@ function render() {
     saves.replaceChildren(h('p', { class: 'problem' }, 'This browser blocks storage for this site, so seasons can’t be saved.'));
   }
   const last = slots.flatMap((s) => (s.status === 'ok' ? [s] : [])).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
-  const link = (label: string, sub: string, href: string, cls = '') => h('a', { class: `menu-item ${cls}`, href }, h('b', {}, label), h('span', {}, sub));
+  // In the colours of the team you played last.
+  const lastSeason = last && (last.season.world ?? last.season);
+  const team = lastSeason?.teamId ? seasonTeam(lastSeason, lastSeason.teamId) : null;
+  applyTheme(team);
+  const link = (label: string, sub: string, href: string, cls = '', picture?: string) =>
+    h('a', { class: `card menu-item ${cls} ${picture ? 'has-picture' : ''}`, href, style: picture ? `--picture: url("${picture}")` : undefined }, cls === 'main' && team ? logo(team, 64) : null, h('b', {}, label), h('span', {}, sub), h('i', { class: 'go' }, '→'));
   menu.replaceChildren(
-    ...(last ? [link('Continue', describe(last), `./season.html?slot=${last.slot}`, 'main')] : []),
-    link('New season', 'Pick a team and race for your region’s title', './new-season.html', last ? '' : 'main'),
-    link('Spectator', 'Watch a race, an event or a whole season', './spectator.html'),
-    link('Credits', 'Who made what', './credits.html'));
+    ...(last ? [link('Continue', describe(last), `./season.html?slot=${last.slot}`, 'main', trackPicture(trackDef(lastSeason!.calendar[lastSeason!.events.length - 1].trackId)))] : []),
+    link('New season', 'Pick a team and race for your region’s title', './new-season.html', last ? '' : 'main', seasonPicture),
+    link('Spectator', 'Watch a race, an event or a whole season', './spectator.html', '', watchPicture),
+    link('Credits', 'Who made what', './credits.html', 'slim'));
   const used = slots.filter((s) => s.status !== 'empty');
   if (used.length) saves.replaceChildren(h('h2', {}, 'Saved seasons'), ...used.map(row));
   else if (slots.length) saves.replaceChildren();
@@ -38,7 +49,7 @@ function describe({ season: saved }: Extract<SlotContents, { status: 'ok' }>): s
 function row(s: SlotContents) {
   const asking = confirming === s.slot;
   return h('div', { class: 'save' },
-    s.status === 'ok' && s.season.teamId !== null ? logo(seasonTeam(s.season, s.season.teamId), 36) : h('span', { class: 'flag' }),
+    s.status === 'ok' && s.season.teamId !== null ? logo(seasonTeam(s.season, s.season.teamId), 36) : h('span', { class: 'logo none' }, '–'),
     h('span', { class: 'what' },
       h('b', {}, s.status === 'ok' ? describe(s) : s.status === 'newer' ? 'From a newer version of the game' : 'This save can’t be read'),
       s.status === 'ok' ? h('small', {}, `Slot ${s.slot} · saved ${new Date(s.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`) : h('small', {}, `Slot ${s.slot}`)),

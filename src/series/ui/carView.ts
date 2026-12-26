@@ -25,7 +25,7 @@ export async function createCarView(canvas: HTMLCanvasElement): Promise<CarView 
   const sun = new THREE.DirectionalLight('#fff4e2', 2.4);
   sun.position.set(4, 7, 5);
   scene.add(sun);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(2.6, 64), new THREE.MeshBasicMaterial({ color: '#151a20' }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(2.6, 64), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.4 }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);

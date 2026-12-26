@@ -7,3 +7,7 @@ dist/
 # Built by npm run template, one per car
 liveries/template/*
 !liveries/template/livery-template.png
+
+# Car pictures for the manager screens, drawn by npm run dev and npm run build
+/public/garage/
+/public/garage.json

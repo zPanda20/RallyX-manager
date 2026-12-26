@@ -74,4 +74,4 @@ The layout lives in one file, `src/livery/layout.ts`. The shader, the template g
 
 ## The livery garage
 
-The [livery garage](https://zpanda20.github.io/livery-garage/garage.html) shows every car and livery of Luke's games. `npm run build` ends with `scripts/garage.ts`, which writes `garage.json` (the cars, teams and liveries, and where their files are) and a small picture of every livery into `dist/`. They are published with the game, so a new livery shows up in the garage by itself. Nothing needs to be run or committed. A livery without a team isn't listed.
+The [livery garage](https://zpanda20.github.io/livery-garage/garage.html) shows every car and livery of Luke's games. `npm run build` ends with `scripts/garage.ts`, which writes `garage.json` (the cars, teams and liveries, and where their files are) and two small pictures of every livery, from the corner and from above, into `dist/`. The season's screens use both. They are published with the game, so a new livery shows up in the garage by itself. Nothing needs to be run or committed. A livery without a team isn't listed.

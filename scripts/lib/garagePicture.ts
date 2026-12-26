@@ -1,13 +1,17 @@
 /**
  * A small picture of a livery on a car, drawn in Node without a graphics card, for the livery garage
- * (zPanda20/livery-garage). The same file is in RallyX Manager and Parc Fermé.
+ * (zPanda20/livery-garage) and the manager screens. Parc Fermé has a copy without the view from above.
  */
 import * as THREE from 'three';
 
 export const WIDTH = 256;
 export const HEIGHT = 144;
+/** The view from above: nose up, every car at the same scale. */
+export const TOP_WIDTH = 96;
+export const TOP_HEIGHT = 208;
+/** Metres from the top to the bottom of that picture. The longest car is about 4.7 m. */
+const TOP_METRES = 5;
 const SCALE = 2; // Drawn twice as big, then shrunk, for smooth edges.
-const [W, H] = [WIDTH * SCALE, HEIGHT * SCALE];
 
 type Vec3 = readonly [number, number, number];
 export interface Template {
@@ -22,6 +26,8 @@ interface Options {
   livery: Record<string, 1 | 2>;
   /** Attributes that say where a corner takes its paint from, if the model has them. */
   paintFrom?: { position?: string; normal?: string };
+  /** `corner`: the front and one side, as big as fits (WIDTH x HEIGHT). `top`: from above (TOP_WIDTH x TOP_HEIGHT). */
+  view?: 'corner' | 'top';
 }
 
 const dot = (v: THREE.Vector3, a: Vec3) => v.x * a[0] + v.y * a[1] + v.z * a[2];
@@ -31,12 +37,23 @@ const rgb = (c: THREE.ColorRepresentation) => {
 };
 
 /** Works out once what every pixel of the picture shows, and gives a function that paints a livery on it. */
-export function pictureOf(root: THREE.Object3D, { template, livery, paintFrom = {} }: Options) {
+export function pictureOf(root: THREE.Object3D, { template, livery, paintFrom = {}, view = 'corner' }: Options) {
+  const top = view === 'top';
+  const [width, height] = top ? [TOP_WIDTH, TOP_HEIGHT] : [WIDTH, HEIGHT];
+  const [W, H] = [width * SCALE, height * SCALE];
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   const camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 50);
   const target = box.getCenter(new THREE.Vector3());
-  camera.position.set(4.6, 2.3, 6).add(target);
+  if (top) {
+    // From so far up that the sides of the car don't show.
+    const up = 80;
+    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(TOP_METRES / 2 / up));
+    camera.far = 200;
+    camera.updateProjectionMatrix();
+    camera.up.set(0, 0, 1);
+    camera.position.set(0, up, 0).add(target);
+  } else camera.position.set(4.6, 2.3, 6).add(target);
   camera.lookAt(target);
   camera.updateMatrixWorld();
   const sun = new THREE.Vector3(4, 8, 5).normalize();
@@ -55,7 +72,7 @@ export function pictureOf(root: THREE.Object3D, { template, livery, paintFrom = 
     }
   const size = seen.getSize(new THREE.Vector2());
   const middle = seen.getCenter(new THREE.Vector2());
-  const zoom = 1.9 / Math.max(size.x, size.y);
+  const zoom = top ? 1 : 1.9 / Math.max(size.x, size.y);
 
   const depth = new Float32Array(W * H).fill(Infinity);
   /** Per pixel: how light it is, colour 1 or 2 or 0 for a colour of its own, and then that colour or where its paint is. */
@@ -117,15 +134,15 @@ export function pictureOf(root: THREE.Object3D, { template, livery, paintFrom = 
     }
   }
 
-  /** @param painting RGBA pixels, as large as the template. @returns RGBA pixels, WIDTH x HEIGHT */
+  /** @param painting RGBA pixels, as large as the template. @returns RGBA pixels, as large as the view */
   return (painting: ArrayLike<number>, paint: string, paint2: string): Uint8ClampedArray => {
     const under = [rgb(paint), rgb(paint2)] as const;
-    const sum = new Float32Array(WIDTH * HEIGHT * 4);
+    const sum = new Float32Array(width * height * 4);
     for (let i = 0; i < W * H; i++) {
       const pixel = pixels[i];
       if (!pixel) continue;
       const base = pixel.slot ? under[pixel.slot === 1 ? 0 : 1] : pixel.colour;
-      const to = (Math.floor(Math.floor(i / W) / SCALE) * WIDTH + Math.floor((i % W) / SCALE)) * 4;
+      const to = (Math.floor(Math.floor(i / W) / SCALE) * width + Math.floor((i % W) / SCALE)) * 4;
       let [r, g, b, a, all] = [0, 0, 0, 0, 0];
       for (const [weight, at] of pixel.from) {
         const w = (weight * painting[at * 4 + 3]!) / 255;

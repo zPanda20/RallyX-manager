@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Credits · Rallycross Manager</title>
+    <title>Credits · RallyX Manager</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/series/ui/series.css" />
   </head>
   <body class="series credits">
     <header class="topbar">
-      <a class="brand" href="./index.html">Rallycross Manager</a>
+      <a class="brand" href="./index.html">RallyX<span>Manager</span></a>
       <div class="event-name">Credits</div>
       <span class="spacer"></span>
-      <a class="btn" href="./index.html">Menu</a>
+      <a class="btn small" href="./index.html">Menu</a>
     </header>
     <main>
-      <h1>Credits</h1>
+      <h1 class="glitch" data-text="Credits">Credits</h1>
       <!-- One section per kind of work. Add new credits as another <article>. -->
       <section>
         <h2>3D models</h2>
@@ -75,11 +75,23 @@
           <h3>Rapier</h3>
           <p>Physics, by Dimforge. <a href="https://github.com/dimforge/rapier">Source</a>, Apache 2.0 licence.</p>
         </article>
+        <article class="panel">
+          <h3>Fonts</h3>
+          <p>
+            <a href="https://github.com/ateliertriay/bricolage">Bricolage Grotesque</a>,
+            <a href="https://github.com/googlefonts/manrope">Manrope</a> and
+            <a href="https://github.com/googlefonts/silkscreen">Silkscreen</a>, under the
+            <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>.
+          </p>
+        </article>
       </section>
     </main>
     <script type="module">
       import { menuPage } from '/src/audio/music/frame.ts';
-      menuPage(async () => {});
+      menuPage(async () => {
+        const { backdrop } = await import('/src/series/ui/dom.ts');
+        document.body.prepend(backdrop());
+      });
     </script>
   </body>
 </html>

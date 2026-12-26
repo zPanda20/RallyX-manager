@@ -1,10 +1,9 @@
 /** The pre-race calls screen: one card per driver, each call with its trade-off. */
 import type { RaceCalls, Weather } from '../../sim/types';
 import { DAMP_WET_TYRES_FROM, type TrackConditions } from '../../sim/weather';
-import type { TrackDef } from '../../track/trackTypes';
-import { Track } from '../../track/track';
 import type { RacePlan } from '../format';
 import { seasonDriver, seasonTeam, type SeasonRecord } from '../season';
+import { carPicture } from './carPictures';
 import { button, h, logo, ordinal } from './dom';
 
 interface Option<T> { value: T; label: string; hint: string }
@@ -93,23 +92,13 @@ export function ratingBars(ratings: Record<(typeof RATINGS)[number], number>): H
     h('div', {}, h('span', {}, k[0].toUpperCase() + k.slice(1)), h('i', {}, h('i', { style: `width: ${ratings[k]}%` })), h('b', {}, ratings[k]))));
 }
 
-/** "38% gravel · 1 jump": what the setup calls depend on. */
-export function trackFacts(def: TrackDef): string {
-  const track = new Track(def);
-  let dirt = 0;
-  const steps = Math.floor(track.lapLength);
-  for (let s = 0; s < steps; s++) if (track.surfaceAt('main', s) === 'dirt') dirt++;
-  const jumps = def.jumps.length;
-  return `${Math.round(track.lapLength)} m lap · ${Math.round((dirt / steps) * 100)}% gravel · ${jumps} jump${jumps === 1 ? '' : 's'}`;
-}
-
 /** Edits `calls` in place as the player clicks. */
-export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string, RaceCalls>, on: TrackConditions): HTMLElement {
+export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string, RaceCalls>, on: TrackConditions, liveries: Record<string, string> = {}): HTMLElement {
   return h('div', { class: 'calls' }, Object.entries(calls).map(([id, c]) => {
     const d = seasonDriver(s, id);
     const team = seasonTeam(s, d.team);
-    return h('section', { class: 'panel call-card', style: `--team: ${team.colours[0]}` },
-      h('header', {}, logo(team, 60), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `${d.nationality} · Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`))),
+    return h('section', { class: 'panel call-card' },
+      h('header', {}, logo(team, 56), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `${d.nationality} · Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`)), carPicture(d, 'corner', liveries[id])),
       ratingBars(d.ratings),
       h('div', { class: 'call-grid' },
         choice('Joker lap', JOKER, c.joker, (v) => (c.joker = v)),

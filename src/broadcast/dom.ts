@@ -11,6 +11,3 @@ export function setText(el: Element, text: string) {
 export function setClass(el: Element, name: string, on: boolean) {
   if (el.classList.contains(name) !== on) el.classList.toggle(name, on);
 }
-
-/** The two team colours as one block, split on the slant. Outlined, so black and white teams show up too. */
-export const teamStripe = ([a, b]: [string, string]) => `linear-gradient(115deg, ${esc(a)} 0 62%, ${esc(b)} 62%)`;
