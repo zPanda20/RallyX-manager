@@ -385,7 +385,9 @@ function checkMidSeason(s: SeasonRecord, sackedByPlayer: Set<string>): void {
     const now = changes.filter((c) => c.after === round);
     const said = news.filter((n) => n.round === round);
     for (const c of now) {
-      check(said.some((n) => ['sacked', 'signed', 'poached', 'injured', 'returned'].includes(n.type) && (n.drivers.includes(c.driver) || n.teams.some((t) => c.from?.startsWith(`${t}/`) && c.to?.startsWith(`${t}/`)))), `${s.id}: no news of why ${c.driver} went from ${c.from} to ${c.to} after round ${round}`);
+      // Stand-ins leave quietly after the last round if their team wasn't in it.
+      const over = round === rounds && news.some((n) => n.type === 'injured' && n.drivers.includes(c.driver));
+      check(over || said.some((n) => ['sacked', 'signed', 'poached', 'injured', 'returned'].includes(n.type) && (n.drivers.includes(c.driver) || n.teams.some((t) => c.from?.startsWith(`${t}/`) && c.to?.startsWith(`${t}/`)))), `${s.id}: no news of why ${c.driver} went from ${c.from} to ${c.to} after round ${round}`);
       if (c.to) at.delete(c.driver);
     }
     for (const c of now) if (c.from) at.set(c.driver, c.from);

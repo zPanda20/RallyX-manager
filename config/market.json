@@ -43,7 +43,7 @@
   "midSeason": {
     "behind": { "min": 0.16, "max": 0.36 },
     "clashSpeed": 6,
-    "injury": { "speed": 19, "perRound": 2 }
+    "injury": { "speed": 19, "perRound": 3 }
   },
   "oil": {
     "partners": [
