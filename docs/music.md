@@ -41,8 +41,8 @@ The slider in the corner is the same music volume as in the race. Browsers only 
 4. `npm run music -- <track id> --laps 4` checks the entry, simulates a race and prints what plays when. Try 4, 5 and 6 laps, and `--speed 2` and `4`.
 5. Set `gainDb` so that it is as loud as the others. Redline in Luanda is 0, and its last lap measures about −11.4 LUFS.
 
-Every song has its own tempo: the drum and bass ones are at 160 to 176, the rest at 120 to 137. Carrera Prohibida is much slower, at 96. Its bars last 2.5 s, so a change could be more than a second off the line. It's listed as 192, which makes every "bar" in `songs.json` half a real one and halves that error. Its parts still start and end on real bars.
+Every song has its own tempo: the drum and bass ones are at 160 to 176, the rest at 120 to 137. Two are slower: Curva Final at 104.75 and Carrera Prohibida at 96. Their bars last more than 2 s, so a change could be over a second off the line. They're listed at double speed (209.5 and 192), which makes every "bar" in `songs.json` half a real one and halves that error. Their parts still start and end on real bars.
 
-Two songs needed help. Asphalt Teeth wandered between 135 and 136 bpm, so `asphalt-teeth.ogg` was made from a copy with every bar at 135.5 (0.4% faster or slower, too little to hear). Redline Tango has one and a half bars of silence before its drop, and `slips` takes the half bar out to keep the count.
+Three songs needed help. Asphalt Teeth wandered between 135 and 136 bpm, so `asphalt-teeth.ogg` was made from a copy with every bar at 135.5 (0.4% faster or slower, too little to hear). Redline Tango has one and a half bars of silence before its drop, and `slips` takes the half bar out to keep the count. Curva Final slowed for a moment about every 16 seconds, a tenth of a second each time, so `curva-final.ogg` was made from a copy with those tenths taken out in small cuts. The pitch stays the same.
 
 What makes a song easy to fit: one steady tempo all the way through, 4/4, and parts of 8 or 16 bars that sound right when they repeat.
