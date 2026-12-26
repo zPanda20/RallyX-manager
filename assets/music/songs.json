@@ -324,5 +324,23 @@
     "last": { "from": 72, "loop": [80, 88] },
     "end": [88, 95],
     "reel": 1
+  },
+  "track-20": {
+    "title": "Redline Pursuit",
+    "file": "redline-pursuit.ogg",
+    "bpm": 120,
+    "firstBeat": 0.08,
+    "gainDb": 0.2,
+    "grid": [0, 12],
+    "levels": [
+      { "from": 12, "loop": [12, 20] },
+      { "from": 44, "loop": [44, 56] },
+      { "from": 28, "loop": [28, 36] },
+      { "from": 36, "loop": [32, 40] }
+    ],
+    "build": { "bars": [74, 83], "enterAt": [74, 75, 77, 79, 81] },
+    "last": { "from": 60, "loop": [60, 72] },
+    "end": [83, 90],
+    "reel": 1
   }
 }
