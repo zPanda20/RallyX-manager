@@ -51,6 +51,16 @@ export function withMoney(s: SeasonRecord): SeasonRecord {
   return { ...add(s), ...(s.others ? { others: s.others.map(add) } : {}) };
 }
 
+/** Give a season from before teams could change manufacturer a deal for every team. An off-season under way starts again, as that comes first now. */
+export function withMakers(s: SeasonRecord): SeasonRecord {
+  if (s.region === undefined || s.makers) return s;
+  const add = (r: SeasonRecord): SeasonRecord => {
+    const { makers, cars } = openingMoney(r.teams, r.drivers, r.drivers, r.seed, yearOf(s));
+    return { ...r, makers, cars };
+  };
+  return { ...add(s), ...(s.others ? { others: s.others.map(add) } : {}), ...(s.offSeason ? { offSeason: { ...s.offSeason, steps: [] } } : {}) };
+}
+
 /** Give a season from before mid-season changes what those need. They start with its next round. An off-season under way starts again, as others are free now. */
 export function withMidSeason(s: SeasonRecord): SeasonRecord {
   if (s.region === undefined || s.midSeason) return s;
@@ -67,13 +77,14 @@ export function nextSeason(s: SeasonRecord, teamId: string | null): SeasonRecord
   if (!isComplete(s)) throw new Error('the season is not over yet');
   if (teamId !== null) seasonTeam(s, teamId);
   const winter = winterAfter(s);
-  const { drivers, freeAgents, market, transfers } = settled(runOffSeason(s, winter, teamId));
+  const { drivers, freeAgents, market, transfers, swaps } = settled(runOffSeason(s, winter, teamId));
   const last = tracksRaced(s);
   const region = teamId === null ? regionById(s.region!) : regionOfTeam(teamId);
   const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers, market, freeAgents });
   next.year = yearOf(s) + 1;
   joinOthers(next, last, drivers, market, freeAgents);
   next.transfers = transfers;
+  next.swaps = swaps;
   next.gone = winter.gone;
   next.past = [...(s.past ?? []), summary(s)];
   // The player's calls start from what they last used, for the drivers who are still there.

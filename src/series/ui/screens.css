@@ -236,3 +236,8 @@
 .panel.seats { margin-bottom: 22px; }
 .seats select { font: inherit; color: var(--text); background: var(--solid); border: 1px solid var(--line); border-radius: 4px; max-width: 300px; padding: 9px 12px; }
 .seats li { flex-wrap: wrap; }
+.maker img.car-corner { width: 100%; height: auto; }
+.maker h3 { display: flex; align-items: center; gap: 10px; }
+.maker h3 img { height: 26px; width: auto; }
+.maker .others { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: 0.86rem; }
+.maker.out { opacity: 0.55; }

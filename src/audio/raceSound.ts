@@ -71,7 +71,7 @@ export class RaceSound {
   setRace(tl: RaceTimeline, entries: Entry[]) {
     this.tl = tl;
     this.drive = new DriveTrace(tl);
-    this.send({ type: 'grid', engines: entries.map((e) => engineIndex(carOf(teamOf(e.driver)).engine)) });
+    this.send({ type: 'grid', engines: entries.map((e) => engineIndex(carOf(teamOf(e.driver), e.car).engine)) });
   }
 
   quiet() {

@@ -76,6 +76,8 @@ export interface Entry {
   engineRisk?: number;
   /** A one-off livery id for this race. Leave out for the usual livery. The sim ignores it. */
   livery?: string;
+  /** A car id from data/cars.json, for a team that has changed manufacturer. Leave out for the team's usual car. The sim ignores it. */
+  car?: string;
 }
 
 export interface RaceSetup {

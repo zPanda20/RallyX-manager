@@ -98,7 +98,7 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
   return h('div', { class: 'calls' }, Object.entries(calls).map(([id, c]) => {
     const d = seasonDriver(s, id);
     const team = seasonTeam(s, d.team);
-    let picture = carPicture(d, 'corner', liveries[id]);
+    let picture = carPicture(d, { oneOff: liveries[id], cars: s.cars });
     return h('section', { class: 'panel call-card' },
       h('header', {}, logo(team, 56), h('span', { class: 'big-no' }, d.number), h('div', {}, h('h3', {}, d.name), h('p', {}, `${d.nationality} · Starts ${ordinal(race.grid!.indexOf(id) + 1)} of ${race.size}`)), picture),
       ratingBars(d.ratings),
@@ -111,7 +111,7 @@ export function callsCards(s: SeasonRecord, race: RacePlan, calls: Record<string
         choice('Start', START, c.start, (v) => (c.start = v))),
       liveryPicker(s, id, (livery) => {
         const before = picture;
-        picture = carPicture(d, 'corner', livery ?? undefined);
+        picture = carPicture(d, { oneOff: livery ?? undefined, cars: s.cars });
         before.replaceWith(picture);
         setLivery(id, livery);
       }));

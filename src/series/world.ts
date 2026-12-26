@@ -53,6 +53,7 @@ export function startWorld(s: SeasonRecord): SeasonRecord {
     points: s.points,
   });
   world.level = 'world';
+  world.cars = Object.assign({}, ...regions.map((r) => r.cars));
   // The player's calls start from what they last used in the regional season.
   const last: Record<string, RaceCalls> = {};
   for (const calls of Object.values(s.calls)) Object.assign(last, calls);

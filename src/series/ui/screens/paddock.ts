@@ -17,7 +17,7 @@ export function paddockScreen(ui: SeasonUi, region?: string): HTMLElement {
       const team = seasonTeam(s, x.id);
       const drivers = racing(s).filter((d) => d.team === x.id).map((d) => seasonDriver(s, d.id)).sort((a, b) => a.seat - b.seat);
       return h('a', { class: `card ${x.id === s.teamId ? 'mine' : ''}`, href: x.id === s.teamId ? '#garage' : `#team/${x.id}` },
-        h('span', { class: 'card-top' }, logo(team, 56), h('span', { class: 'two-lines' }, h('b', {}, team.name), h('small', {}, carLabel(carOf(team)))), carPicture(drivers[0])),
+        h('span', { class: 'card-top' }, logo(team, 56), h('span', { class: 'two-lines' }, h('b', {}, team.name), h('small', {}, carLabel(carOf(team)))), carPicture(drivers[0], { cars: s.cars })),
         h('span', { class: 'names' }, drivers.map((d) => d.name).join(' · ')),
         h('span', { class: 'tags' },
           h('span', { class: 'tag' }, x.points ? `${ordinal(x.position)} · ${x.points} points` : 'No points yet'),

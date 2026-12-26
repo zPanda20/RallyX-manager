@@ -12,9 +12,9 @@ import { TRACKS, trackDef, trackName } from '../track/tracks';
 import { FORMAT, POINTS, type FormatConfig, type SeasonPoints } from './config';
 import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
-import { engineRisks, entryDraw, openingMoney, type Contract, type Money, type OilDeal } from './money';
+import { engineRisks, entryDraw, openingMoney, type Contract, type MakerDeal, type Money, type OilDeal } from './money';
 import { newMidSeason, noMoreChanges, noteCrashes, roundOver, type MidSeason } from './midSeason';
-import type { OffSeasonRecord, Transfer } from './offSeason';
+import type { OffSeasonRecord, Swap, Transfer } from './offSeason';
 import { drawOneOffs, oneOffsOf } from './oneOffs';
 import { buildSpec } from './races';
 import { regionById, roundsIn, seasonTracks } from './regions';
@@ -61,6 +61,10 @@ export interface SeasonRecord {
   contracts?: Record<string, Contract>;
   /** By team id. */
   oil?: Record<string, OilDeal>;
+  /** The teams' deals with their manufacturers, by team id. Factory teams don't need one. */
+  makers?: Record<string, MakerDeal>;
+  /** Car ids of the teams that no longer race the car in data/teams.json, by team id. */
+  cars?: Record<string, string>;
   /** The other regions' seasons, which run alongside this one (others.ts). */
   others?: SeasonRecord[];
   /** The World Championship that follows a regional season, once it has started (world.ts). */
@@ -79,6 +83,8 @@ export interface SeasonRecord {
   past?: PastSeason[];
   /** Who changed team in the winter before this season. */
   transfers?: Transfer[];
+  /** Which teams changed manufacturer that winter. */
+  swaps?: Swap[];
   /** The winter after this season, once the player has started it (offSeason.ts). */
   offSeason?: OffSeasonRecord;
 }
@@ -121,6 +127,9 @@ export function drawCalendar(seed: number, format: FormatConfig = FORMAT, trackI
   });
 }
 
+const ofRegion = <T>(byTeam: Record<string, T>, inRegion: (teamId: string) => boolean): Record<string, T> =>
+  Object.fromEntries(Object.entries(byTeam).filter(([id]) => inRegion(id)));
+
 export function createSeason(o: SeasonOptions): SeasonRecord {
   const region = o.region === undefined ? null : regionById(o.region);
   const inRegion = (teamId: string) => !region || region.teams.includes(teamId);
@@ -148,9 +157,11 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
     points: o.points ?? POINTS,
   };
   if (region) {
-    const { money, contracts, oil } = o.market ?? openingMoney(season.teams, drivers, [...(o.drivers ?? DRIVERS), ...FREE_AGENTS], o.seed, 1);
+    const { money, contracts, oil, makers, cars } = o.market ?? openingMoney(season.teams, drivers, [...(o.drivers ?? DRIVERS), ...FREE_AGENTS], o.seed, 1);
     season.money = Object.fromEntries(season.teams.map((t) => [t.id, money[t.id]]));
     season.oil = Object.fromEntries(season.teams.map((t) => [t.id, oil[t.id]]));
+    season.makers = ofRegion(makers, inRegion);
+    season.cars = ofRegion(cars, inRegion);
     season.contracts = Object.fromEntries(drivers.map((d) => [d.id, contracts[d.id]]));
     season.freeAgents = (o.freeAgents ?? FREE_AGENTS).filter((d) => d.region === region.id);
     season.midSeason = newMidSeason();
@@ -292,10 +303,12 @@ export function seasonDriver(s: SeasonRecord, id: string): DriverDef {
   return { ...saved, name, nationality, code, number, age: saved.age ?? live.age };
 }
 
+/** A team with today's name and colours, and the car it runs this season. */
 export function seasonTeam(s: SeasonRecord, id: string): TeamDef {
   const team = TEAMS.find((t) => t.id === id) ?? s.teams.find((t) => t.id === id);
   if (!team) throw new Error(`team "${id}" isn't in this season`);
-  return team;
+  const car = s.cars?.[id];
+  return car ? { ...team, car } : team;
 }
 
 /** The player's drivers who can race now. */
@@ -431,6 +444,7 @@ export function specFor(s: SeasonRecord, raceId: string, returnUrl: string): Rac
     calls: callsFor(s, found.race),
     engineRisk: s.oil && engineRisks(s.oil),
     liveries: s.events[found.event].liveries,
+    cars: s.cars,
     focusDriverIds: playerDrivers(s),
     returnUrl,
     drivers: s.drivers.map((d) => seasonDriver(s, d.id)),

@@ -27,6 +27,13 @@ export interface OilDeal {
   until: number;
 }
 
+/** A customer team's deal with the manufacturer of its cars. */
+export interface MakerDeal {
+  until: number;
+  /** Seasons it has raced with each manufacturer. A long history makes it more likely to stay. */
+  years: Record<string, number>;
+}
+
 export interface Money {
   /** By team id, with the season's cars and drivers paid for. */
   money: Record<string, number>;
@@ -34,6 +41,10 @@ export interface Money {
   contracts: Record<string, Contract>;
   /** By team id. */
   oil: Record<string, OilDeal>;
+  /** By team id, without the factory teams. */
+  makers: Record<string, MakerDeal>;
+  /** Car ids of the teams that no longer race the car in data/teams.json, by team id. */
+  cars: Record<string, string>;
 }
 
 /** A team's winter, in credits. */
@@ -61,13 +72,14 @@ export const CONFIG: MarketConfig = {
   maxSeasons: marketJson.contracts.maxSeasons,
   restless: marketJson.restless,
   weights: marketJson.weights,
-  // Without the car to look at, history with a manufacturer has to count for more.
-  deals: { ...DEFAULT_MARKET.deals, weights: { car: 0, price: 0.32, support: 0.37, history: 0.31 } },
+  deals: { ...DEFAULT_MARKET.deals, weights: marketJson.makers.weights },
   oil: { ...DEFAULT_MARKET.oil, weights: { ...DEFAULT_MARKET.oil.weights, reliability: marketJson.oil.reliability } },
   midSeason: { ...DEFAULT_MARKET.midSeason, ...marketJson.midSeason },
   salary: marketJson.salary,
   prize: marketJson.prize,
 };
+/** How many teams a manufacturer has cars for. */
+export const MAKER_TEAMS = marketJson.makers.teams;
 export const WORLD_BONUS = marketJson.worldBonus;
 export const PRICES: Record<string, number> = marketJson.carPrice;
 export const OIL_PARTNERS = marketJson.oil.partners as OilPartner[];
@@ -135,6 +147,8 @@ export function openingMoney(teams: TeamDef[], drivers: DriverDef[], all: Rated[
     money: Object.fromEntries(teams.map((t) => [t.id, tenths(start[startsAs(t.id)].money + spread * (2 * createRng(seedFrom(seed, `money/${t.id}`))() - 1))])),
     contracts: Object.fromEntries(drivers.map((d) => [d.id, { until: ends(`contract/${d.id}`, CONFIG.maxSeasons), salary: usual.get(d.id)! }])),
     oil: Object.fromEntries(teams.map((t) => [t.id, { partner: partnerOf(t), until: ends(`oil/until/${t.id}`, CONFIG.oil.maxSeasons) }])),
+    makers: Object.fromEntries(teams.filter((t) => !isFactory(t.id)).map((t) => [t.id, { until: ends(`maker/${t.id}`, CONFIG.deals.seasons.max), years: { [carOf(t).make]: marketJson.makers.history } }])),
+    cars: {},
   };
 }
 
