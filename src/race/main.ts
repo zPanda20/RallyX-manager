@@ -20,6 +20,7 @@ import { CarField } from '../broadcast/carField';
 import { PlaybackClock } from '../broadcast/clock';
 import { Director } from '../broadcast/director';
 import { DirectorDebug } from '../broadcast/directorDebug';
+import { setUpFullscreen } from '../broadcast/fullscreen';
 import { Overlays, WIPE_COVERS } from '../broadcast/overlays';
 import { Replays, type Incident } from '../broadcast/replays';
 import { pendingSession, quickSession, returnToSeries, sendDemoRace, type RaceSession } from '../broadcast/session';
@@ -255,6 +256,13 @@ for (const s of volumeSliders) {
   // Let go of the slider, so the controls can fade and the keys work.
   s.onchange = () => s.blur();
 }
+
+setUpFullscreen($<HTMLButtonElement>('fullscreen'));
+
+// A clicked or tapped button lets go, so the controls can fade. From the keyboard it keeps its place.
+$('controls').addEventListener('click', (e) => {
+  if (e.detail > 0) (e.target as Element).closest('button')?.blur();
+});
 
 // The controls fade out while the mouse is still.
 let idle = 0;

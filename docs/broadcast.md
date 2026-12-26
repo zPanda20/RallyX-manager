@@ -125,7 +125,9 @@ Colours mean something everywhere: team colours for the dots on the track map, y
 
 ## Playback controls
 
-Restart, pause (space), 1x/2x/4x, Replay (R), Skip to result, the volume and mute (M), and the camera menu. The sound itself is in [sound.md](sound.md). Escape leaves a replay. The number keys pick a car, like a click in the tower.
+Restart, pause (space), 1x/2x/4x, Replay (R), Skip to result, the volume and mute (M), the camera menu, and full screen (F). The sound itself is in [sound.md](sound.md). Escape leaves a replay. The number keys pick a car, like a click in the tower.
+
+Full screen (`fullscreen.ts`) shows the whole page, graphics included, and turns a phone on its side where the browser allows it. The browser ends it when the page changes, so it lasts for one race. iPhones can't do it, so the button is hidden there.
 
 ## Dust
 
