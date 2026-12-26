@@ -206,15 +206,14 @@
 .note { padding: 4px 18px 18px; }
 
 /* --- Off-season --- */
-.series :is(.answers, .transfers) ul { margin: 0; padding: 0 0 8px; list-style: none; }
+.series :is(.answers ul, .stories) { margin: 0; padding: 0 0 8px; list-style: none; }
 .answers { margin-bottom: 22px; padding-top: 8px; }
 .answers li { padding: 7px 18px; }
 .answers li::before { display: inline-block; width: 1.5em; font-weight: 800; }
 .answers .yes::before { content: '✓'; color: var(--green); }
 .answers .no::before { content: '✗'; color: var(--red); }
-.transfers { margin-top: 22px; }
-.transfers li { display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-top: 1px solid var(--line); }
-.transfers .mine { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+.stories li { display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-top: 1px solid var(--line); }
+.stories .mine { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
 .budget { position: sticky; top: 70px; z-index: 2; background: linear-gradient(160deg, var(--bg2), var(--solid)); }
 .off-season .winter .chip { margin-left: 10px; }
 .offer { padding-top: 16px; }
@@ -232,3 +231,8 @@
 .off-season .driver-cards { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .off-season .driver-cards + .panel { margin-top: 22px; }
 .off-season .home-columns { margin-bottom: 22px; }
+
+.panel:has(> .stories) + .panel:has(> .stories) { margin-top: 22px; }
+.panel.seats { margin-bottom: 22px; }
+.seats select { font: inherit; color: var(--text); background: var(--solid); border: 1px solid var(--line); border-radius: 4px; max-width: 300px; padding: 9px 12px; }
+.seats li { flex-wrap: wrap; }

@@ -6,7 +6,7 @@
  */
 import type { RaceOutcome, RaceSpec } from '../contracts/raceSpec';
 import { REGIONS } from './regions';
-import type { DriverDef } from '../sim/types';
+import type { DriverDef, FreeAgentDef } from '../sim/types';
 import type { Money } from './money';
 import { applyOutcome, createSeason, findRace, seasonState, specFor, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
@@ -14,12 +14,13 @@ import { seedFrom } from './seeds';
 /**
  * Start the other regions' seasons if this is a regional season that doesn't have them yet. True if it did.
  * `lastTracks` has the tracks of each region's last season, by region id. `drivers` defaults to the game's,
- * and `market` has the money and contracts of a season that follows another.
+ * and `market` and `freeAgents` have the rest of a season that follows another.
  */
-export function joinOthers(s: SeasonRecord, lastTracks: Record<string, string[]> = {}, drivers?: DriverDef[], market?: Money): boolean {
+export function joinOthers(s: SeasonRecord, lastTracks: Record<string, string[]> = {}, drivers?: DriverDef[], market?: Money, freeAgents?: FreeAgentDef[]): boolean {
   if (s.region === undefined || s.others) return false;
   s.others = REGIONS.filter((r) => r.id !== s.region).map((r) =>
-    createSeason({ seed: seedFrom(s.seed, r.id), teamId: null, region: r.id, lastTracks: lastTracks[r.id], drivers, market, format: s.format, points: s.points }));
+    createSeason({ seed: seedFrom(s.seed, r.id), teamId: null, region: r.id, lastTracks: lastTracks[r.id], drivers, market, freeAgents, format: s.format, points: s.points }));
+  if (s.year) for (const r of s.others) r.year = s.year;
   return true;
 }
 

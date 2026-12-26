@@ -3,7 +3,7 @@
  * cars of each brand count at every event.
  */
 import { carOf } from '../sim/cars';
-import { rank, seasonTeam, type SeasonRecord, type SeasonState, type Standing } from './season';
+import { rank, seasonTeam, teamAt, type SeasonRecord, type SeasonState, type Standing } from './season';
 
 /** Cars per manufacturer that count at an event. */
 export const CARS_THAT_COUNT = 2;
@@ -21,12 +21,12 @@ export function makerStandings(s: SeasonRecord, st: SeasonState): MakerStanding[
   const make = new Map(s.drivers.map((d) => [d.id, makeOf(s, d.team)]));
   const makes = [...new Set(make.values())].sort();
   const results = new Map(makes.map((m) => [m, [] as { points: number; place: number }[][]]));
-  for (const e of st.events) {
-    if (!e.classification) continue;
+  st.events.forEach((e, i) => {
+    if (!e.classification) return;
     for (const m of makes) {
-      const best = e.classification.filter((c) => make.get(c.driverId) === m).slice(0, CARS_THAT_COUNT);
+      const best = e.classification.filter((c) => makeOf(s, teamAt(s, c.driverId, i)) === m).slice(0, CARS_THAT_COUNT);
       results.get(m)!.push(best.map((c) => ({ points: c.points, place: c.position })));
     }
-  }
+  });
   return rank(makes, results, makes).map((x) => ({ ...x, driver: st.drivers.find((d) => make.get(d.id) === x.id)!.id }));
 }

@@ -41,6 +41,8 @@ export interface EventRecord {
   results: Record<string, RaceRow[]>;
   /** One-off liveries by driver id. Missing in seasons saved before they existed. */
   liveries?: Record<string, string>;
+  /** Hits that could matter to the teams: hard enough to rule a driver out, or between teammates (midSeason.ts). */
+  crashes?: { drivers: string[]; speed: number }[];
   /** A finished event kept as its classification only, to save space. Its `results` are gone. */
   final?: Classified[];
 }

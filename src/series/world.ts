@@ -7,7 +7,7 @@
 import type { RaceCalls } from '../sim/types';
 import { createRng } from '../sim/rng';
 import { FORMAT } from './config';
-import { createSeason, drawCalendar, playerDrivers, seasonState, type SeasonRecord } from './season';
+import { createSeason, drawCalendar, playerDrivers, racing, seasonState, type SeasonRecord } from './season';
 import { seedFrom, shuffled } from './seeds';
 
 /** Drivers who go through from each region. Seasons from before the World Championship use today's number. */
@@ -20,7 +20,9 @@ export function qualifiers(s: SeasonRecord): { region: string; drivers: string[]
   for (const r of [s, ...s.others]) {
     const st = seasonState(r);
     if (st.current !== null) return null;
-    out.push({ region: r.region!, drivers: st.drivers.slice(0, placesPerRegion(s)).map((d) => d.id) });
+    // Whoever has lost their seat stays at home.
+    const field = new Set(racing(r).map((d) => d.id));
+    out.push({ region: r.region!, drivers: st.drivers.filter((d) => field.has(d.id)).slice(0, placesPerRegion(s)).map((d) => d.id) });
   }
   return out;
 }

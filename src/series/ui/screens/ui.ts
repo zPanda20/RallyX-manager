@@ -31,6 +31,8 @@ export interface SeasonUi {
   addCar(driverId: string): void;
   /** Put a one-off livery on one of the player's cars for this round, or null for the usual one. The screen updates itself. */
   setLivery(driverId: string, livery: string | null): void;
+  /** Replace a driver of the player's, or pick a stand-in. Null takes it back. */
+  decideSeat(seat: string, decision: MarketDecision | null): void;
   beginWorld(sim: boolean): void;
   /** Start the off-season with the same team. */
   beginOffSeason(): void;

@@ -1,12 +1,14 @@
 /** From one season to the next: when a season can be followed by another, and what is left of it. */
+import { FREE_AGENTS } from '../sim/field';
+import { newMidSeason } from './midSeason';
 import { openingMoney } from './money';
 import { joinOthers } from './others';
 import { regionById, regionOfTeam } from './regions';
 import { createSeason, playerDrivers, seasonDriver, seasonState, seasonTeam, type PastSeason, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
-import type { RaceCalls } from '../sim/types';
+import type { FreeAgentDef, RaceCalls } from '../sim/types';
 import { runOffSeason, settled } from './offSeason';
-import { everyone, freeAgentsOf, winterAfter } from './winter';
+import { everyone, winterAfter } from './winter';
 
 /** Which season of its career this is, from 1. */
 export const yearOf = (s: SeasonRecord): number => s.year ?? 1;
@@ -34,12 +36,27 @@ export function summary(s: SeasonRecord): PastSeason {
 export const tracksRaced = (s: SeasonRecord): Record<string, string[]> =>
   Object.fromEntries([s, ...(s.others ?? [])].map((r) => [r.region!, r.calendar.map((c) => c.trackId)]));
 
+/** Seasons from before free agents have today's. */
+function allFreeAgents(s: SeasonRecord): FreeAgentDef[] {
+  if (s.freeAgents) return s.freeAgents;
+  const driving = new Set(everyone(s).map((d) => d.id));
+  return FREE_AGENTS.filter((d) => !driving.has(d.id));
+}
+
 /** Give a season from before money, or from before oil partners, what it would have started with. */
 export function withMoney(s: SeasonRecord): SeasonRecord {
   if (s.region === undefined || s.oil) return s;
-  const all = [...everyone(s), ...freeAgentsOf(s)];
+  const all = [...everyone(s), ...allFreeAgents(s)];
   const add = (r: SeasonRecord): SeasonRecord => ({ ...openingMoney(r.teams, r.drivers, all, r.seed, yearOf(s)), ...r });
   return { ...add(s), ...(s.others ? { others: s.others.map(add) } : {}) };
+}
+
+/** Give a season from before mid-season changes what those need. They start with its next round. An off-season under way starts again, as others are free now. */
+export function withMidSeason(s: SeasonRecord): SeasonRecord {
+  if (s.region === undefined || s.midSeason) return s;
+  const free = allFreeAgents(s);
+  const add = (r: SeasonRecord): SeasonRecord => ({ ...r, ...(s.year ? { year: s.year } : {}), freeAgents: free.filter((d) => d.region === r.region), midSeason: newMidSeason() });
+  return { ...add(s), ...(s.others ? { others: s.others.map(add) } : {}), ...(s.offSeason ? { offSeason: { ...s.offSeason, steps: [] } } : {}) };
 }
 
 /**
@@ -53,10 +70,9 @@ export function nextSeason(s: SeasonRecord, teamId: string | null): SeasonRecord
   const { drivers, freeAgents, market, transfers } = settled(runOffSeason(s, winter, teamId));
   const last = tracksRaced(s);
   const region = teamId === null ? regionById(s.region!) : regionOfTeam(teamId);
-  const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers, market });
-  joinOthers(next, last, drivers, market);
+  const next = createSeason({ seed: seedFrom(s.seed, 'next season'), teamId, region: region.id, lastTracks: last[region.id], drivers, market, freeAgents });
   next.year = yearOf(s) + 1;
-  next.freeAgents = freeAgents;
+  joinOthers(next, last, drivers, market, freeAgents);
   next.transfers = transfers;
   next.gone = winter.gone;
   next.past = [...(s.past ?? []), summary(s)];

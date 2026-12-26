@@ -9,6 +9,7 @@ import { sendRaceToBroadcast, takeRaceOutcome } from '../../contracts/raceSpec';
 import type { RaceCalls } from '../../sim/types';
 import type { RacePlan } from '../format';
 import { isComplete } from '../career';
+import { decideSeat } from '../midSeason';
 import { runOffSeason, decide, type OffSeasonRun } from '../offSeason';
 import { joinOthers } from '../others';
 import { runOtherRegions } from '../othersRunner';
@@ -21,6 +22,7 @@ import { backdrop, h, logo, title, weatherChip } from './dom';
 import { calendarScreen } from './screens/calendar';
 import { closeGarage, garageScreen } from './screens/garage';
 import { homeScreen, othersNews } from './screens/home';
+import { newsScreen } from './screens/news';
 import { offSeasonScreen, transfersScreen } from './screens/offSeason';
 import { paddockScreen } from './screens/paddock';
 import { callsScreen, resultScreen } from './screens/race';
@@ -50,7 +52,7 @@ if (loaded.status !== 'ok') {
 
 /** `saved` is what the slot holds: `season` itself, or the regional season its World Championship belongs to. */
 function run(saved: SeasonRecord, season: SeasonRecord) {
-  const mine = new Set(playerDrivers(season));
+  let mine = new Set(playerDrivers(season));
   const championship = championshipName(season);
   const team = season.teamId === null ? null : seasonTeam(season, season.teamId);
   /** A single event has no championship around it. */
@@ -205,6 +207,7 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
     if (name === 'offseason' && saved.offSeason) return offSeasonScreen(ui);
     if (name === 'review' && isComplete(saved)) return reviewScreen(ui);
     if (name === 'transfers' && saved.transfers) return transfersScreen(ui, id);
+    if (name === 'news' && season.midSeason) return newsScreen(ui, id);
     if (name === 'garage' && team) return garageScreen(ui, team.id);
     if (name === 'team') return garageScreen(ui, id);
     if (name === 'paddock') return paddockScreen(ui, id);
@@ -216,9 +219,10 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
 
   function render() {
     closeGarage();
+    mine = new Set(playerDrivers(season));
     const st = seasonState(season);
     const here = route().split('/')[0];
-    const tab = here === 'team' ? 'paddock' : here === 'calls' || here === 'result' ? 'weekend' : ['review', 'offseason', 'transfers'].includes(here) ? 'home' : here;
+    const tab = here === 'team' ? 'paddock' : here === 'calls' || here === 'result' ? 'weekend' : ['review', 'offseason', 'transfers', 'news'].includes(here) ? 'home' : here;
     const tabs = [full && ['home', 'Home'], ['weekend', 'Race weekend'], team && ['garage', 'Garage'], full && ['calendar', 'Calendar'], full && ['standings', 'Standings'], ['paddock', 'Paddock']].filter((x) => !!x) as [string, string][];
     root.replaceChildren(
       h('header', { class: 'topbar' },
@@ -242,6 +246,11 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
           wearLivery(season, id, livery);
           save();
           if (problem) render();
+        },
+        decideSeat: (seat, decision) => {
+          decideSeat(season, seat, decision);
+          save();
+          render();
         },
         beginWorld: (sim) => {
           startWorld(season);

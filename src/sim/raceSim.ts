@@ -274,6 +274,9 @@ function mouthOf(track: Track, end: 'out' | 'in'): Mouth {
 /** The share of failures that are punctures. */
 const PUNCTURES = 0.45;
 
+/** Contacts from this closing speed (m/s) are kept in the results. */
+const HARD_HIT = 5;
+
 export class RaceSim {
   readonly ctx: SimContext;
   readonly setup: RaceSetup;
@@ -1631,6 +1634,9 @@ export class RaceSim {
       return this.cars[b.car].progress - this.cars[a.car].progress;
     });
     results.forEach((r, i) => (r.position = i + 1));
+    for (const e of this.events) {
+      if (e.type === 'contact' && e.value! >= HARD_HIT) (results.find((r) => r.car === e.cars[0])!.hits ??= []).push({ car: e.cars[1], speed: Math.round(e.value! * 10) / 10 });
+    }
     this.events.sort((a, b) => a.t - b.t);
     const firstReach = Float32Array.from(this.firstReach.map((v) => (Number.isFinite(v) ? v : -1)));
     return {

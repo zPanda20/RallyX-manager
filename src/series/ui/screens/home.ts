@@ -9,14 +9,15 @@ import { carPicture } from '../carPictures';
 import { button, h, logo, ordinal, title, weatherChip } from '../dom';
 import { driverCell, placedDriver } from '../tables';
 import { trackFacts, trackOutline, trackPicture } from '../trackArt';
+import { newsPanel, seatsPanel } from './news';
 import { transfersPanel } from './offSeason';
 import { pastPanel } from './review';
 import type { SeasonUi } from './ui';
 
 export function homeScreen(ui: SeasonUi): HTMLElement {
-  return h('main', {}, hero(ui), worldPanel(ui), entryPanel(ui),
+  return h('main', {}, hero(ui), worldPanel(ui), seatsPanel(ui), entryPanel(ui),
     h('div', { class: 'home-columns' }, ui.season.teamId === null ? null : teamPanel(ui), topPanel(ui), lastRound(ui)),
-    transfersPanel(ui), othersPanel(ui), pastPanel(ui.saved));
+    newsPanel(ui), transfersPanel(ui), othersPanel(ui), pastPanel(ui.saved));
 }
 
 /** " · Season 2". A first season doesn't say it. */

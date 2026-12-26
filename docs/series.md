@@ -111,6 +111,22 @@ Contracts end, and drivers change teams. The driver market in `race-manager-3d-e
 - **Only the player's decisions are saved** (`offSeason`). The rest follows from the season's seed and takes about 0.1 s to work out again, so the page can be closed at any point.
 - Screenshots: [contract talks](screenshots/series-contract-talks.jpg), [free agents](screenshots/series-free-agents.jpg), [oil partners](screenshots/series-oil-partners.jpg), [transfer news](screenshots/series-transfer-news.jpg).
 
+## During the season
+
+After every round the paddock talks, and now and then a driver loses or changes seat. `src/series/midSeason.ts` asks the driver market in `race-manager-3d-engine` what happens, in each region on its own. Nothing is random: every change has a reason in the game, and the news says it.
+
+- **Pressure:** a driver who is far behind their best teammate over the last rounds gets a rumour, then a last chance, and only then can lose the seat. A team that is short of money, or teammates who keep hitting each other, can lead there too. Good results or a loyal boss save the seat.
+- **When:** nobody is replaced before two rounds have been raced, or after round 4. In most seasons a region has about seven last chances and up to three changes.
+- **Poaching:** another team can want a driver who does well. That is a rumour first, and the new team pays for the contract.
+- **Injuries:** a very hard crash (`injury.speed` in `config/market.json`) rules both drivers out, usually for a round or two. The game never says more than "ruled out". A free agent stands in. A driver can lose the seat to a stand-in who does clearly better.
+- **New drivers** are free agents of the region. Whoever loses their seat becomes one.
+- **The player decides about their own team**, on the home screen, until the next round's first race: keep a driver under pressure or sign a free agent, and who stands in for an injured one. Nobody replaces the player's drivers but the player. Other teams can still poach them. A decision can be changed or taken back.
+- **Points stay with the team** a driver scored them for. Each driver keeps their own.
+- **The World Championship** takes the best 24 who have a seat when the regional season ends. Nothing changes during it.
+- **Crash speeds** come from the race's results (`hits` in `CarResult`), so watched, skipped and background races count alike. Only the hits that matter are kept (`crashes` in an event).
+- **What happened is saved** (`midSeason`), not worked out again.
+- Screenshots: [a driver under pressure](screenshots/series-seats.jpg), [paddock news](screenshots/series-paddock-news.jpg).
+
 ## Money and contracts
 
 Every team in a regional season has money in the bank, and every driver has a contract. Money is in made-up credits. `src/series/money.ts` has the sums and `config/market.json` the numbers. What a driver usually earns comes from the shared driver market in `race-manager-3d-engine`.
@@ -126,12 +142,12 @@ Every team in a regional season has money in the bank, and every driver has a co
 
 ## Saves
 
-`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 630 KB, with the other regions and the World Championship in it. The other regions' finished events keep only the final classification, not every race.
+`src/series/saves.ts` keeps 6 slots in localStorage, as `rx.save.1` to `rx.save.6`. Each holds `{ version, savedAt, season }`. A finished season is about 660 KB, with the other regions and the World Championship in it. The other regions' finished events keep only the final classification, not every race.
 
 - **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Seasons from before every race gave event points keep the old rules: event points from the heats only, and championship points from the semis and the final. Driver and team names, numbers and colours follow `data/teams.json`; ratings, teams and seats stay as they were.
 - **Driver ids** had their team in them until version 2. `data/driverIds.json` has every old id with the new one, and must never lose or change a line: older saves are read with it (`driverIds.ts`), and the AI's calls are still seeded with a driver's first id, so a season under way keeps the races it would have had.
-- **Money** came with version 3, and **oil partners** with version 4. A save from before gets what a new career would have started with.
+- **Money** came with version 3, **oil partners** with version 4 and **changes during a season** with version 5. A save from before gets what a new career would have started with. A season under way goes on, and its first rumours come after its next round. An off-season under way starts again from its first step.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. An optional field that older saves can do without doesn't need one. A save from a newer version, or one that can't be read, is reported and left alone.
 
 ## Pages
@@ -157,6 +173,7 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 | Season review (`#review`) | The champions, who retires and who comes in, and the way into the off-season. Only once the season is complete |
 | Off-season (`#offseason`) | Your oil partner, contract talks and free agents, then your line-up for the next season |
 | Transfers (`#transfers`) | Who changed teams before this season, by region |
+| Paddock news (`#news`) | Rumours, injuries and changes of driver after each round, by region |
 
 `#calls/<race>` and `#result/<race>` are the calls before a race and its result. Screenshots: [home](screenshots/series-home.jpg), [starting grids](screenshots/series-starting-grids.jpg), [garage](screenshots/series-garage.jpg), [calendar](screenshots/series-calendar.jpg), [standings](screenshots/series-standings.jpg), [manufacturers](screenshots/series-manufacturers.jpg).
 
@@ -197,4 +214,4 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 4. a full regional season through the real sim
 5. the one-off liveries over 400 seasons: how often, and only on the team's own cars, and the player's picks for their own team
 
-It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. The region goes by the seed, so three seeds in a row cover all three. Real races are spread over threads by `scripts/series-pool.ts`.
+It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. It also checks that every change of driver during a season has a reason in the news, and that every seat always has one driver. Add a number for another season seed, or `-- --quick` to stop after the first real event. The region goes by the seed, so three seeds in a row cover all three. Real races are spread over threads by `scripts/series-pool.ts`.

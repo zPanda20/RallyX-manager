@@ -2,7 +2,7 @@
 import { carLabel, carOf } from '../../../sim/cars';
 import { regionById } from '../../regions';
 import type { TeamDef } from '../../../sim/types';
-import { championshipName, eventName, seasonDriver, seasonState, seasonTeam, type SeasonRecord } from '../../season';
+import { championshipName, eventName, racing, seasonDriver, seasonState, seasonTeam, seated, type SeasonRecord } from '../../season';
 import { carPrice, isFactory, oilPartner, oilPays, prizeFor, richPlace } from '../../money';
 import { paidBy } from '../../offSeason';
 import { driverSeason } from '../../stats';
@@ -32,7 +32,7 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
   const team = seasonTeam(s, teamId);
   // In the World Championship only the drivers who qualified are in the season, but the garage has all four cars.
   const home = [ui.saved, ...(ui.saved.others ?? [])].find((x) => x.drivers.some((d) => d.team === teamId)) ?? s;
-  const drivers = home.drivers.filter((d) => d.team === teamId).map((d) => seasonDriver(home, d.id)).sort((a, b) => a.seat - b.seat);
+  const drivers = racing(home).filter((d) => d.team === teamId).map((d) => seasonDriver(home, d.id)).sort((a, b) => a.seat - b.seat);
   const inSeason = drivers.filter((d) => s.drivers.some((x) => x.id === d.id));
   const event = s.events[s.events.length - 1];
   const place = st.teams.find((t) => t.id === teamId);
@@ -67,6 +67,7 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
     const d = drivers[i];
     const x = s!.drivers.some((y) => y.id === id) ? driverSeason(st, id) : null;
     const oneOff = event.liveries?.[id];
+    const injured = Object.entries(home.midSeason?.covers ?? {}).find(([, standIn]) => standIn === id)?.[0];
     const picture = h('span', {}, carPicture(d, 'corner', oneOff));
     const picker = own && s === ui.season ? liveryPicker(s, id, (livery) => {
       picture.replaceChildren(carPicture(d, 'corner', livery ?? undefined));
@@ -80,6 +81,7 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
       h('p', { class: 'muted' }, [d.nationality, d.age ? `${d.age} years` : null].filter(Boolean).join(' · ')),
       oneOff && !picker ? h('p', { class: 'tag' }, 'One-off livery this round') : null,
       home.contracts?.[id] ? contractLine(ui.saved, home.contracts[id]) : null,
+      injured ? h('p', { class: 'contract' }, `Stands in for ${seasonDriver(home, injured).name}, who is out injured`) : null,
       x ? h('div', { class: 'mini' }, tile(x.points ? ordinal(x.position) : '–', 'Place'), tile(x.points, 'Points'), tile(x.finals, 'Finals'), tile(x.best ? ordinal(x.best) : '–', 'Best'))
         : h('p', { class: 'muted' }, 'Did not qualify for this championship.'),
       x?.rounds.length ? h('ol', { class: 'form', 'aria-label': 'Results by round' }, x.rounds.map((r, k) =>
@@ -104,7 +106,7 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
 /** What the team has, what it pays each season, and what its place in the region would bring in. */
 function moneyPanel(saved: SeasonRecord, home: SeasonRecord, team: TeamDef): HTMLElement {
   const money = home.money!;
-  const drivers = home.drivers.filter((d) => d.team === team.id);
+  const drivers = seated(home).filter((d) => d.team === team.id);
   const salaries = drivers.reduce((sum, d) => sum + paidBy(home.contracts![d.id]), 0);
   const { teams } = seasonState(home);
   const place = teams.find((t) => t.id === team.id)!;
