@@ -17,7 +17,7 @@ import { drivers, teams } from '../data/teams.json';
 import list from '../liveries/liveries.json';
 import { DOOR_PLATE, PANELS, PX_PER_M, ROOF_PLATE, TEMPLATE_HEIGHT, TEMPLATE_WIDTH } from '../src/livery/layout';
 import type { LiveryEntry } from '../src/livery/liveries';
-import { HEIGHT, pictureOf, TOP_HEIGHT, TOP_WIDTH, WIDTH } from './lib/garagePicture';
+import { CAR_PAINT, HEIGHT, pictureOf, TOP_HEIGHT, TOP_WIDTH, WIDTH } from '../src/series/ui/drawPicture';
 
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -25,16 +25,14 @@ const folder = resolve(args.find((a) => !a.startsWith('--')) ?? join(root, 'dist
 
 if (args.includes('--if-changed') && existsSync(join(folder, 'garage.json'))) {
   const made = statSync(join(folder, 'garage.json')).mtimeMs;
-  const from = ['data', 'liveries', 'assets/cars', 'assets/badges', 'scripts/garage.ts', 'scripts/lib/garagePicture.ts'].flatMap((path) => {
+  const from = ['data', 'liveries', 'assets/cars', 'assets/badges', 'scripts/garage.ts', 'src/series/ui/drawPicture.ts'].flatMap((path) => {
     const at = join(root, path);
     return statSync(at).isDirectory() ? readdirSync(at).map((f) => join(at, f)) : [at];
   });
   if (from.every((f) => statSync(f).mtimeMs < made)) process.exit();
   console.log('Liveries or cars have changed: drawing their pictures again.');
 }
-const livery = { Paint: 1, Paint2: 2, Stripe: 2 } as const;
-/** The attributes in our own models that say where a corner takes its paint from: see docs/car-model.md. */
-const paintFrom = { position: '_livery', normal: '_liverynormal' };
+const { livery, paintFrom } = CAR_PAINT;
 
 type Vec3 = [number, number, number];
 interface Spot {

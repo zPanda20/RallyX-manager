@@ -25,6 +25,8 @@ export interface SpecOptions {
   engineRisk?: Record<string, number>;
   /** One-off livery ids by driver id. */
   liveries?: Record<string, string>;
+  /** Car ids of the teams that have changed manufacturer, by team id. */
+  cars?: Record<string, string>;
   focusDriverIds?: string[];
   returnUrl: string;
   /** Defaults to the game's field. */
@@ -46,8 +48,9 @@ export function buildSpec(race: RacePlan, o: SpecOptions): RaceSpec {
       // A generator per driver: one driver's calls never change what the others pick.
       const calls = o.calls?.[id] ?? aiCalls(driver, createRng(seedFrom(o.seasonSeed, `${race.id}/calls/${seedName(id)}`)), on);
       const livery = o.liveries?.[id];
+      const car = o.cars?.[driver.team];
       const engineRisk = o.engineRisk?.[driver.team] ?? 1;
-      return { driver, calls, ...(engineRisk === 1 ? {} : { engineRisk }), ...(livery ? { livery } : {}) };
+      return { driver, calls, ...(engineRisk === 1 ? {} : { engineRisk }), ...(livery ? { livery } : {}), ...(car ? { car } : {}) };
     }),
     weather: o.weather,
     round: race.round === 'quarter' ? 'semi' : race.round,

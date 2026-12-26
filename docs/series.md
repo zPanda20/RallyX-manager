@@ -99,17 +99,20 @@ When the World Championship is over, the season review (`#review`) shows the cha
 
 Contracts end, and drivers change teams. The driver market in `race-manager-3d-engine` runs it, the same for all 72 teams. `src/series/offSeason.ts` turns the finished season into a market and the result into the next season. The player decides for their own team on `#offseason`:
 
-1. **Oil partner**, when the deal has ended. Seven brands are good for reliability: engine trouble and retirements from failures happen 40% less often. Seven others pay more. A deal lasts one to three seasons. Teams with an oil brand painted on their cars (`painted` in `config/market.json`) always keep it.
-2. **Contract talks** with their own drivers whose contracts have ended: pay, seasons, and a place in the team (lead, equal or support), or let them go.
-3. **Free agents**, in up to six rounds. All teams bid in the same rounds, from every region. A driver takes the best offer that is good enough for them, and asks for less as the rounds go by.
+1. **Manufacturer**, when the deal has ended. A new one lasts two or three seasons. All cars are equally fast, but they look and sound different, and cost 2 to 8 credits a season.
+2. **Oil partner**, when the deal has ended. Seven brands are good for reliability: engine trouble and retirements from failures happen 40% less often. Seven others pay more. A deal lasts one to three seasons. Teams with an oil brand painted on their cars (`painted` in `config/market.json`) always keep it.
+3. **Contract talks** with their own drivers whose contracts have ended: pay, seasons, and a place in the team (lead, equal or support), or let them go.
+4. **Free agents**, in up to six rounds. All teams bid in the same rounds, from every region. A driver takes the best offer that is good enough for them, and asks for less as the rounds go by.
 
 - **What drivers look at** is how good the team is, the pay, their place in the team, loyalty, the make of car and their home region (`weights`). The screen says how they feel about an offer before it is sent. "Interested" means yes, unless someone offers more.
-- **Manufacturers** each pay for one of their drivers, in one of their customer teams or in the factory team. They can move that driver to the factory team while the contract runs. They never put one in the player's team.
+- **Changing manufacturer:** a team looks at the price, how the manufacturer's teams did last season, and how long they have been together (`makers` in `config/market.json`). About 8 of the 64 teams that can change do so each winter. The eight factory teams never change. A manufacturer has cars for four teams at most, its factory team included, and takes the best ones if more want them. The player's team can be turned down that way, and then gets its next best choice. Every manufacturer always keeps at least one team.
+- **A new car** comes with the team's own liveries, one-offs included. `cars` in a season holds the teams that no longer race the car in `data/teams.json`, and `seasonTeam` gives a team with the car it has now. Races get it as `car` on each entry (`Entry.car`), which the race view and the engine sound follow.
+- **Manufacturers** each pay for one of their drivers, in one of their customer teams or in the factory team. They can move that driver to the factory team while the contract runs. They never put one in the player's team. A driver they pay for in a team that leaves them goes back to them.
 - **Some drivers bring money** to whichever team they drive for.
 - **"Let the team decide the rest"** hands the rest of the off-season to the same rules as the other teams. An empty seat always gets somebody in the end, for little or nothing.
-- **Transfers** are kept in the new season (`transfers`), and shown on the home screen during the first round and on `#transfers`.
+- **Transfers** and changes of manufacturer are kept in the new season (`transfers`, `swaps`), and shown on the home screen during the first round and on `#transfers`.
 - **Only the player's decisions are saved** (`offSeason`). The rest follows from the season's seed and takes about 0.1 s to work out again, so the page can be closed at any point.
-- Screenshots: [contract talks](screenshots/series-contract-talks.jpg), [free agents](screenshots/series-free-agents.jpg), [oil partners](screenshots/series-oil-partners.jpg), [transfer news](screenshots/series-transfer-news.jpg).
+- Screenshots: [manufacturers](screenshots/series-pick-cars.jpg), [contract talks](screenshots/series-contract-talks.jpg), [free agents](screenshots/series-free-agents.jpg), [oil partners](screenshots/series-oil-partners.jpg), [transfer news](screenshots/series-transfer-news.jpg).
 
 ## During the season
 
@@ -147,7 +150,7 @@ Every team in a regional season has money in the bank, and every driver has a co
 - **What's saved** is the seed, team, calendar, each event's seeding, one-off liveries and results, and your calls. Standings and grids are worked out again on load.
 - **The field, format and points** are copied in when a season starts, so config changes only affect new seasons. Seasons from before every race gave event points keep the old rules: event points from the heats only, and championship points from the semis and the final. Driver and team names, numbers and colours follow `data/teams.json`; ratings, teams and seats stay as they were.
 - **Driver ids** had their team in them until version 2. `data/driverIds.json` has every old id with the new one, and must never lose or change a line: older saves are read with it (`driverIds.ts`), and the AI's calls are still seeded with a driver's first id, so a season under way keeps the races it would have had.
-- **Money** came with version 3, **oil partners** with version 4 and **changes during a season** with version 5. A save from before gets what a new career would have started with. A season under way goes on, and its first rumours come after its next round. An off-season under way starts again from its first step.
+- **Money** came with version 3, **oil partners** with version 4 and **changes during a season** with version 5 and **deals with manufacturers** with version 6. A save from before gets what a new career would have started with. A season under way goes on, and its first rumours come after its next round. An off-season under way starts again from its first step.
 - **Versions:** when `SeasonRecord` changes shape, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. An optional field that older saves can do without doesn't need one. A save from a newer version, or one that can't be read, is reported and left alone.
 
 ## Pages
@@ -171,14 +174,14 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 | Standings (`#standings`) | Drivers, teams and manufacturers, with the points of each round |
 | Paddock (`#paddock`) | Every team in the region |
 | Season review (`#review`) | The champions, who retires and who comes in, and the way into the off-season. Only once the season is complete |
-| Off-season (`#offseason`) | Your oil partner, contract talks and free agents, then your line-up for the next season |
-| Transfers (`#transfers`) | Who changed teams before this season, by region |
+| Off-season (`#offseason`) | Your manufacturer, oil partner, contract talks and free agents, then your line-up for the next season |
+| Transfers (`#transfers`) | Who changed teams or cars before this season, by region |
 | Paddock news (`#news`) | Rumours, injuries and changes of driver after each round, by region |
 
 `#calls/<race>` and `#result/<race>` are the calls before a race and its result. Screenshots: [home](screenshots/series-home.jpg), [starting grids](screenshots/series-starting-grids.jpg), [garage](screenshots/series-garage.jpg), [calendar](screenshots/series-calendar.jpg), [standings](screenshots/series-standings.jpg), [manufacturers](screenshots/series-manufacturers.jpg).
 
 - **The look** follows Luke's zPanda hub: its fonts, sun, grid and hard shadows. The colours come from the team you manage (`theme.ts` works them out from `colours` in `data/teams.json` and keeps the text readable). Without a team they are the hub's pink and violet.
-- **Car pictures** come from the livery garage: `garage/<livery>.webp` from the corner and `garage/top/<livery>.webp` from above (`carPictures.ts`). `npm run build` draws them. `npm run dev` draws them into `public/`, which takes about 20 seconds the first time and again after a car or livery changes. They aren't committed.
+- **Car pictures** come from the livery garage: `garage/<livery>.webp` from the corner and `garage/top/<livery>.webp` from above (`carPictures.ts`). `npm run build` draws them. `npm run dev` draws them into `public/`, which takes about 20 seconds the first time and again after a car or livery changes. They aren't committed. A team with another car than in `data/teams.json` gets its pictures drawn in the browser, by the same code (`drawPicture.ts`) in a web worker.
 - **Calls** come up before every race with one of your drivers, whether you watch or skip. They start from what you last used for that driver, or the defaults.
 - **Your entries** show on the home screen before the first race, with buttons to add cars when fewer than 2 got in.
 - **Skip round** runs the rest of a heat or the quarter-finals. **Skip rest of event** runs everything. Both use those same calls for your drivers without asking.

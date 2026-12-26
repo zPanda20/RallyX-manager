@@ -17,7 +17,7 @@ export function startingGrid(s: SeasonRecord, race: RacePlan, track: TrackDef, l
     // Same side for pole and same stagger as on the real grid.
     const place = `grid-area: ${Math.floor(i / perRow) + 1} / ${poleSide === 'right' ? perRow - col : col + 1}; --back: ${col}`;
     return h('li', { class: mine.has(id) ? 'mine' : '', style: place, title: `P${i + 1} · ${d.number} ${d.name} · ${team.name}` },
-      h('i', { class: 'box' }), carPicture(d, 'top', liveries[id]),
+      h('i', { class: 'box' }), carPicture(d, { view: 'top', oneOff: liveries[id], cars: s.cars }),
       h('span', { class: 'who' }, h('b', { class: 'place' }, i + 1), logo(team, 18), h('span', { class: 'code' }, d.code), h('span', { class: 'full' }, d.name)));
   }));
 }

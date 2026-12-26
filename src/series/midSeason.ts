@@ -101,7 +101,7 @@ function marketNow(s: SeasonRecord, rounds: Classified[][]): MarketState {
     season: s.year ?? 1,
     drivers: [...s.drivers, ...s.freeAgents!].map((d) => ({ ...marketDriver(d, s.region!), ...(mid.out[d.id] ? { outUntilRound: mid.out[d.id] } : {}) })),
     teams,
-    manufacturers: marketMakers(teams.length),
+    manufacturers: marketMakers(),
     oilPartners: OIL_PARTNERS,
     contracts: seated(s).map((d) => marketContract(s, d)),
     standings: [],

@@ -1,12 +1,15 @@
 /** The off-season: the player's decisions one at a time, and the transfers it led to. */
 import { OIL_TYPES, type ContractStatus, type MarketDecision } from 'race-manager-3d-engine/market';
+import { carLabel, CARS } from '../../../sim/cars';
 import type { DriverDef, FreeAgentDef } from '../../../sim/types';
 import { yearOf } from '../../career';
-import { CONFIG, OIL_PARTNERS, oilPays, overall } from '../../money';
-import { available, backingOf, ending, interest, left, openSeats, question, settled, teamOf, type OffSeasonRun, type Question, type Transfer } from '../../offSeason';
+import { CONFIG, OIL_PARTNERS, oilPays, overall, PRICES } from '../../money';
+import { available, backingOf, ending, favouriteMake, interest, left, openSeats, outOfReach, question, settled, teamOf, type OffSeasonRun, type Question, type Swap, type Transfer } from '../../offSeason';
 import { regionById, REGIONS, regionOfTeam } from '../../regions';
 import { seasonTeam, type SeasonRecord } from '../../season';
 import { everyone, freeAgentsOf } from '../../winter';
+import { badgeUrl } from '../badges';
+import { carPicture } from '../carPictures';
 import { button, h, logo, title } from '../dom';
 import { accountsList, amount, contractLine, credits, OIL_NAMES } from '../money';
 import { ratingBars } from '../callsView';
@@ -26,6 +29,7 @@ let drafts: { step: string; offers: Map<string, Draft> } = { step: '', offers: n
 let listed = 25;
 
 const TITLES: Record<Question, [string, string]> = {
+  makers: ['Pick your cars', 'Your deal with your manufacturer has ended. All cars are equally fast, but they look and sound different, and some cost more. Your livery comes with you.'],
   partners: ['Pick an oil partner', 'Your deal has ended. A partner pays you every season, and what you race on decides how often things break.'],
   retain: ['Talk to your drivers', 'These contracts have ended. Make an offer, or let a driver go. Those who say no can still hear you out later, but so will everyone else.'],
   bid: ['Sign free agents', 'Other teams are bidding too. Drivers take the best offer that is good enough, and ask for less as time goes on.'],
@@ -47,7 +51,7 @@ export function offSeasonScreen(ui: SeasonUi): HTMLElement {
       h('span', { class: 'spacer' }),
       asks ? button('Let the team decide the rest', ui.beginNext) : button(`Start season ${yearOf(ui.saved) + 1}`, ui.beginNext, 'primary')),
     answersPanel(ui.saved, run),
-    asks === 'partners' ? partners(ui, run) : asks ? offers(ui, run, asks) : done(ui, run));
+    asks === 'makers' ? makers(ui, run) : asks === 'partners' ? partners(ui, run) : asks ? offers(ui, run, asks) : done(ui, run));
 }
 
 const nameOf = (run: OffSeasonRun, id: string): string => run.drivers.get(id)!.name;
@@ -56,13 +60,46 @@ const seasonsText = (n: number): string => `${n} season${n === 1 ? '' : 's'}`;
 function answersPanel(s: SeasonRecord, run: OffSeasonRun): HTMLElement | null {
   // A manufacturer can move a driver it pays to its factory team.
   const taken = run.state.moves.filter((m) => m.reason === 'placed' && m.from === run.team && m.to !== null);
-  if (!run.answers.length && !taken.length) return null;
-  return h('section', { class: 'panel answers' }, h('ul', {}, taken.map((m) =>
+  const make = teamOf(run).manufacturer;
+  const before = run.makes.get(run.team!)!;
+  // Only right after the choice, and at the end.
+  const cars = run.refused ? h('li', { class: 'no' }, h('b', {}, run.refused), ` had better customers for its cars. You ${make === before ? 'stay with' : 'race with'} ${make}.`)
+    : make !== before ? h('li', { class: 'yes' }, 'You race with ', h('b', {}, make), ' from next season.') : null;
+  // The old manufacturer takes the drivers it pays for back.
+  const recalled = Object.entries(run.state.offSeason?.recalled ?? {}).filter(([id]) => run.state.offSeason!.from[id]?.startsWith(`${run.team}/`));
+  if (!run.answers.length && !taken.length && !cars) return null;
+  return h('section', { class: 'panel answers' }, h('ul', {}, cars, recalled.map(([id, by]) => h('li', { class: 'no' }, h('b', {}, nameOf(run, id)), ` was paid by ${by} and leaves.`)), taken.map((m) =>
     h('li', { class: 'no' }, h('b', {}, nameOf(run, m.driver)), ` is moved to ${seasonTeam(s, m.to!).name} by the manufacturer that pays them.`)),
   run.answers.map(({ offer, yes, to }) =>
     h('li', { class: yes ? 'yes' : 'no' }, h('b', {}, nameOf(run, offer.driver)),
       yes ? ` signs for ${seasonsText(offer.seasons)}, for ${credits(offer.salary)} a year.`
         : to ? ` turns you down and signs for ${seasonTeam(s, to).name}.` : ' turns you down, and is still free.'))));
+}
+
+// --- Manufacturers -----------------------------------------------------------------------------
+
+function makers(ui: SeasonUi, run: OffSeasonRun): HTMLElement {
+  const team = teamOf(run);
+  const driver = { team: team.id, seat: 1 };
+  const { min, max } = CONFIG.deals.seasons;
+  const lengths = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  const card = (make: string) => {
+    const car = CARS.find((c) => c.make === make)!;
+    const mine = make === team.manufacturer;
+    const others = run.state.teams.filter((t) => t.manufacturer === make && t.id !== team.id).map((t) => seasonTeam(ui.saved, t.id));
+    const problem = outOfReach(run, make);
+    const badge = badgeUrl(make);
+    return h('article', { class: `panel partner maker ${problem ? 'out' : ''}` },
+      carPicture(driver, { cars: { [team.id]: car.id } }),
+      h('h3', {}, badge ? h('img', { src: badge, alt: '' }) : null, carLabel(car)),
+      mine ? h('span', { class: 'tag' }, 'Your car so far') : null,
+      h('p', { class: 'big' }, amount(PRICES[make]), h('small', {}, ' a season')),
+      h('p', { class: 'muted others' }, others.length ? ['Also raced by', ...others.map((t) => logo(t, 24))] : 'No other team races it'),
+      problem ? h('p', { class: 'muted' }, problem === 'full' ? 'It has no room for another team.' : 'You can’t pay for it.')
+        : h('div', { class: 'add' }, lengths.map((n) => button(seasonsText(n), () => ui.decide([{ type: 'manufacturer', team: team.id, manufacturer: make, seasons: n }]), 'small', { 'aria-label': `Race with ${make} for ${seasonsText(n)}` }))));
+  };
+  const all = Object.keys(PRICES).sort((a, b) => Number(b === team.manufacturer) - Number(a === team.manufacturer) || PRICES[b] - PRICES[a] || a.localeCompare(b));
+  return h('div', { class: 'partners' }, all.map(card));
 }
 
 // --- Oil partners ------------------------------------------------------------------------------
@@ -148,7 +185,8 @@ function offerCard(ui: SeasonUi, run: OffSeasonRun, id: string, dropLabel: strin
 
 function describe(d: Driver): string {
   const brings = backingOf(d.id);
-  return [d.nationality, `${d.age} years`, brings ? `brings ${credits(brings)} a year` : null].filter(Boolean).join(' · ');
+  const make = favouriteMake(d.id);
+  return [d.nationality, `${d.age} years`, make ? `loves ${make}` : null, brings ? `brings ${credits(brings)} a year` : null].filter(Boolean).join(' · ');
 }
 
 function freeAgents(ui: SeasonUi, run: OffSeasonRun, seats: number): HTMLElement {
@@ -164,7 +202,7 @@ function freeAgents(ui: SeasonUi, run: OffSeasonRun, seats: number): HTMLElement
         const brings = backingOf(d.id);
         return {
           mine: last === team.id,
-          cells: [h('span', { class: 'two-lines' }, h('b', {}, d.name), h('small', {}, [d.nationality, brings ? `brings ${amount(brings)} a year` : null].filter(Boolean).join(' · '))),
+          cells: [h('span', { class: 'two-lines' }, h('b', {}, d.name), h('small', {}, [d.nationality, favouriteMake(d.id) ? `loves ${favouriteMake(d.id)}` : null, brings ? `brings ${amount(brings)} a year` : null].filter(Boolean).join(' · '))),
             last ? h('span', { class: 'driver' }, logo(seasonTeam(ui.saved, last), 24), h('span', { class: 'name' }, seasonTeam(ui.saved, last).name)) : '–',
             d.age!, Math.round(overall(d)), d.ratings.pace, amount(run.usual.get(d.id)!), h('span', { class: `chip ${cls}` }, text),
             button(drafts.offers.has(d.id) ? 'Offer ready' : 'Offer', () => {
@@ -203,6 +241,12 @@ const sorted = (transfers: Transfer[], drivers: Map<string, Driver>): Transfer[]
 
 const inRegion = (t: Transfer, region: string): boolean => [t.from, t.to].some((id) => id !== null && regionOfTeam(id).id === region);
 
+const swapsIn = (s: SeasonRecord, region: string): Swap[] => (s.swaps ?? []).filter((x) => regionOfTeam(x.team).id === region);
+
+function swapLine(s: SeasonRecord, { team, from, to }: Swap): HTMLElement {
+  return h('li', { class: team === s.teamId ? 'mine' : '' }, logo(seasonTeam(s, team), 32), h('span', {}, h('b', {}, seasonTeam(s, team).name), ` swap ${from} for ${to}`));
+}
+
 function transfersTable(s: SeasonRecord, transfers: Transfer[], drivers: Map<string, Driver>, region: string, team: string | null): HTMLElement {
   const side = (id: string | null) => (id === null ? h('span', { class: 'muted' }, 'Free agent') : h('span', { class: 'driver' }, logo(seasonTeam(s, id), 24), h('span', { class: 'name' }, seasonTeam(s, id).name, regionOfTeam(id).id === region ? null : h('small', {}, ` ${regionOfTeam(id).name}`))));
   const here = sorted(transfers.filter((t) => inRegion(t, region)), drivers);
@@ -222,6 +266,7 @@ export function transfersScreen(ui: SeasonUi, region = ui.saved.region!): HTMLEl
   return h('main', {},
     h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, `Before season ${yearOf(s)}`), title('Transfers'))),
     h('nav', { class: 'tabs', 'aria-label': 'Region' }, REGIONS.map((r) => h('a', { class: 'btn tab', href: `#transfers/${r.id}`, 'aria-current': r.id === region ? 'page' : undefined }, r.name))),
+    swapsIn(s, region).length ? h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('h2', {}, 'New cars')), h('ul', { class: 'stories' }, swapsIn(s, region).map((x) => swapLine(s, x)))) : null,
     transfersTable(s, s.transfers!, driversNow(s), region, s.teamId));
 }
 
@@ -232,6 +277,7 @@ export function transfersPanel({ saved: s, season }: SeasonUi): HTMLElement | nu
   const all = s.transfers.filter((t) => inRegion(t, s.region!));
   const own = all.filter((t) => s.teamId !== null && (t.from === s.teamId || t.to === s.teamId));
   const top = [...sorted(own, drivers), ...sorted(all.filter((t) => t.from && t.to && !own.includes(t)), drivers)].slice(0, Math.max(6, own.length));
+  const swaps = swapsIn(s, s.region!);
   const line = ({ driver, from, to }: Transfer) => {
     const name = h('b', {}, drivers.get(driver)!.name);
     const at = (id: string) => seasonTeam(s, id).name;
@@ -239,6 +285,6 @@ export function transfersPanel({ saved: s, season }: SeasonUi): HTMLElement | nu
     return from ? [name, ` moves from ${at(from)} to ${at(to)}`] : [name, ` joins ${at(to)} from the free agents`];
   };
   return h('section', { class: 'panel' },
-    h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Transfer news'), h('p', {}, `${all.length} moves in ${regionById(s.region!).name} this winter.`)), h('a', { class: 'btn small', href: '#transfers' }, 'All transfers')),
-    h('ul', { class: 'stories' }, top.map((t) => h('li', { class: own.includes(t) ? 'mine' : '' }, logo(seasonTeam(s, t.to ?? t.from!), 32), h('span', {}, ...line(t))))));
+    h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Transfer news'), h('p', {}, `${all.length} moves in ${regionById(s.region!).name} this winter${swaps.length ? `, and ${swaps.length} team${swaps.length === 1 ? '' : 's'} with new cars` : ''}.`)), h('a', { class: 'btn small', href: '#transfers' }, 'All transfers')),
+    h('ul', { class: 'stories' }, swaps.map((x) => swapLine(s, x)), top.map((t) => h('li', { class: own.includes(t) ? 'mine' : '' }, logo(seasonTeam(s, t.to ?? t.from!), 32), h('span', {}, ...line(t))))));
 }

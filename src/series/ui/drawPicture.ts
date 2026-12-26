@@ -1,6 +1,7 @@
 /**
- * A small picture of a livery on a car, drawn in Node without a graphics card, for the livery garage
- * (zPanda20/livery-garage) and the manager screens. Parc Fermé has a copy without the view from above.
+ * A small picture of a livery on a car, drawn without a graphics card, for the livery garage
+ * (zPanda20/livery-garage) and the manager screens. scripts/garage.ts draws every livery on its own car in
+ * Node, and pictureWorker.ts the ones on another car in the browser. Parc Fermé has a copy without the view from above.
  */
 import * as THREE from 'three';
 
@@ -29,6 +30,12 @@ interface Options {
   /** `corner`: the front and one side, as big as fits (WIDTH x HEIGHT). `top`: from above (TOP_WIDTH x TOP_HEIGHT). */
   view?: 'corner' | 'top';
 }
+
+/** Which materials are painted, and the attributes in our own models that say where a corner takes its paint from (docs/car-model.md). */
+export const CAR_PAINT = {
+  livery: { Paint: 1, Paint2: 2, Stripe: 2 },
+  paintFrom: { position: '_livery', normal: '_liverynormal' },
+} as const satisfies Pick<Options, 'livery' | 'paintFrom'>;
 
 const dot = (v: THREE.Vector3, a: Vec3) => v.x * a[0] + v.y * a[1] + v.z * a[2];
 const rgb = (c: THREE.ColorRepresentation) => {

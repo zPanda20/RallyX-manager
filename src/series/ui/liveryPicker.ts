@@ -21,7 +21,7 @@ export function liveryPicker(s: SeasonRecord, driverId: string, pick: (livery: s
     const b = h('button', { type: 'button', 'aria-pressed': String(id === now), onclick: () => {
       options.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
       pick(id);
-    } }, carPicture(d, 'corner', id ?? undefined), h('span', {}, name));
+    } }, carPicture(d, { oneOff: id ?? undefined, cars: s.cars }), h('span', {}, name));
     return b;
   });
   return h('div', { class: 'call livery-pick' }, h('h4', {}, 'Livery'),

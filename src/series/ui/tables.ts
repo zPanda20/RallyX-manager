@@ -39,7 +39,7 @@ export function placedDriver(s: SeasonRecord, id: string, position: number, oneO
   if (position > WITH_CAR) return driverCell(s, id);
   const d = seasonDriver(s, id);
   const team = seasonTeam(s, d.team);
-  return h('span', { class: 'driver big' }, logo(team, 48), carPicture(d, 'corner', oneOff), h('span', { class: 'two-lines' }, h('span', { class: 'name' }, d.name), h('small', {}, `${d.number} · ${team.name}`)));
+  return h('span', { class: 'driver big' }, logo(team, 48), carPicture(d, { oneOff, cars: s.cars }), h('span', { class: 'two-lines' }, h('span', { class: 'name' }, d.name), h('small', {}, `${d.number} · ${team.name}`)));
 }
 
 function placedTeam(s: SeasonRecord, st: SeasonState, id: string, position: number): HTMLElement {
@@ -47,7 +47,7 @@ function placedTeam(s: SeasonRecord, st: SeasonState, id: string, position: numb
   if (position > WITH_CAR) return teamCell(s, id);
   // The car of their best driver.
   const best = seasonDriver(s, st.drivers.find((d) => seasonDriver(s, d.id).team === id)!.id);
-  return h('a', { class: 'driver big', href: `#team/${id}` }, logo(t, 48), carPicture(best), h('span', { class: 'two-lines' }, h('span', { class: 'name' }, t.name), h('small', {}, `Best: ${best.name}`)));
+  return h('a', { class: 'driver big', href: `#team/${id}` }, logo(t, 48), carPicture(best, { cars: s.cars }), h('span', { class: 'two-lines' }, h('span', { class: 'name' }, t.name), h('small', {}, `Best: ${best.name}`)));
 }
 
 export function teamCell(s: SeasonRecord, id: string): HTMLElement {
@@ -133,7 +133,7 @@ export function standingsTable(s: SeasonRecord, st: SeasonState, kind: Standings
 function placedMake(s: SeasonRecord, make: string, driver: string, position: number): HTMLElement {
   if (position > WITH_CAR) return makeCell(make);
   const cars = new Set(s.drivers.filter((d) => makeOf(s, d.team) === make).map((d) => d.team)).size;
-  return h('span', { class: 'driver big' }, badge(make, 44), carPicture(seasonDriver(s, driver)), h('span', { class: 'two-lines' }, h('span', { class: 'name' }, make), h('small', {}, `${cars} team${cars === 1 ? '' : 's'}`)));
+  return h('span', { class: 'driver big' }, badge(make, 44), carPicture(seasonDriver(s, driver), { cars: s.cars }), h('span', { class: 'two-lines' }, h('span', { class: 'name' }, make), h('small', {}, `${cars} team${cars === 1 ? '' : 's'}`)));
 }
 
 export const MAKERS_NOTE = `The best ${CARS_THAT_COUNT} cars of each manufacturer count at every round.`;

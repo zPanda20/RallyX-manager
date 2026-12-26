@@ -3,13 +3,26 @@
  * cars of each brand count at every event.
  */
 import { carOf } from '../sim/cars';
-import { rank, seasonTeam, teamAt, type SeasonRecord, type SeasonState, type Standing } from './season';
+import { rank, seasonState, seasonTeam, teamAt, type SeasonRecord, type SeasonState, type Standing } from './season';
 
 /** Cars per manufacturer that count at an event. */
 export const CARS_THAT_COUNT = 2;
 
 /** The make of the car a team runs, e.g. "Audi". */
 export const makeOf = (s: SeasonRecord, teamId: string): string => carOf(seasonTeam(s, teamId)).make;
+
+/**
+ * All manufacturers, the best first, over every region of a finished season. A region counts only if a
+ * manufacturer has teams there, so it doesn't matter where they are.
+ */
+export function makersOverall(s: SeasonRecord): string[] {
+  const points = new Map<string, number[]>();
+  for (const r of [s, ...(s.others ?? [])]) {
+    for (const x of makerStandings(r, seasonState(r))) points.set(x.id, [...(points.get(x.id) ?? []), x.points]);
+  }
+  const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+  return [...points].sort(([a, x], [b, y]) => mean(y) - mean(x) || (a < b ? -1 : 1)).map(([make]) => make);
+}
 
 export interface MakerStanding extends Standing {
   /** The best driver of this make in the drivers' championship. */

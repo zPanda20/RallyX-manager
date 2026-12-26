@@ -10,10 +10,12 @@ import {
   offerScore, startOffSeason, stepOffSeason,
   type Contract as MarketContract, type ContractStatus, type MarketDecision, type MarketDriver, type MarketState, type MarketTeam, type MoveReason, type Offer,
 } from 'race-manager-3d-engine/market';
-import { carOf } from '../sim/cars';
+import { carOf, CARS } from '../sim/cars';
+import { TEAMS } from '../sim/field';
 import { createRng } from '../sim/rng';
 import type { DriverDef, FreeAgentDef } from '../sim/types';
-import { CONFIG, isFactory, OIL_PARTNERS, oilPartner, oilPays, overall, PAINTED, PRICES, prizeFor, salaries, tenths, WORLD_BONUS, type Accounts, type Contract, type Money, type Rated } from './money';
+import { CONFIG, isFactory, MAKER_TEAMS, OIL_PARTNERS, oilPartner, oilPays, overall, PAINTED, PRICES, prizeFor, salaries, tenths, WORLD_BONUS, type Accounts, type Contract, type Money, type Rated } from './money';
+import { makersOverall } from './manufacturers';
 import { regionOfTeam } from './regions';
 import { seasonState, seasonTeam, seated, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
@@ -32,6 +34,14 @@ export interface Transfer {
   from: string | null;
   to: string | null;
   reason: MoveReason;
+}
+
+/** A team that changed manufacturer. */
+export interface Swap {
+  team: string;
+  /** Makes, e.g. "Audi". */
+  from: string;
+  to: string;
 }
 
 /** What came of an offer of the player's. `to`: the team the driver signed for instead, or null when they are still free. */
@@ -57,10 +67,14 @@ export interface OffSeasonRun {
   income: Record<string, Pick<Accounts, 'before' | 'prize' | 'world'>>;
   /** The seats, in the order of the season before. */
   seats: string[];
+  /** The manufacturer each team raced with last season. */
+  makes: Map<string, string>;
+  /** The manufacturer the player asked for in the last step and didn't get, because it had better customers. */
+  refused: string | null;
 }
 
-/** What the player can be asked. `partners`: an oil partner. `retain`: their own drivers. `bid`: free agents. */
-export type Question = 'partners' | 'retain' | 'bid';
+/** What the player can be asked. `makers`: a manufacturer. `partners`: an oil partner. `retain`: their own drivers. `bid`: free agents. */
+export type Question = 'makers' | 'partners' | 'retain' | 'bid';
 
 /** What a driver is like to deal with. It stays the same all their career, so it isn't saved. */
 function character(id: string): Pick<MarketDriver, 'loyalty' | 'ambition' | 'brandTies' | 'backing'> {
@@ -74,12 +88,15 @@ function character(id: string): Pick<MarketDriver, 'loyalty' | 'ambition' | 'bra
 
 export const backingOf = (driverId: string): number => character(driverId).backing;
 
+/** The manufacturer a driver would love to race with, if any. */
+export const favouriteMake = (driverId: string): string | null => Object.entries(character(driverId).brandTies).find(([, v]) => v >= 40)?.[0] ?? null;
+
 function boss(teamId: string): MarketTeam['boss'] {
   const rng = createRng(seedFrom(0, `boss/${teamId}`));
   return { patience: Math.floor(rng() * 101), loyalty: Math.floor(rng() * 101) };
 }
 
-/** Manufacturers don't change yet, so every deal runs on. */
+/** Factory teams never leave their manufacturer. */
 const NEVER = 1e6;
 
 const byRating = (a: Rated, b: Rated): number => overall(b) - overall(a) || (a.id < b.id ? -1 : 1);
@@ -95,9 +112,9 @@ export function marketTeam(r: SeasonRecord, teamId: string, money: number): Mark
     id: teamId,
     kind: isFactory(teamId) ? 'factory' : 'customer',
     manufacturer: carOf(seasonTeam(r, teamId)).make,
-    manufacturerUntil: NEVER,
+    manufacturerUntil: r.makers![teamId]?.until ?? NEVER,
     setupKnowledge: 1,
-    brandHistory: {},
+    brandHistory: { ...r.makers![teamId]?.years },
     oil: { ...r.oil![teamId] },
     tyre: 'control',
     money,
@@ -107,8 +124,12 @@ export function marketTeam(r: SeasonRecord, teamId: string, money: number): Mark
   };
 }
 
-export const marketMakers = (teams: number): MarketState['manufacturers'] =>
-  Object.entries(PRICES).map(([id, price]) => ({ id, carLevel: 50, price, support: 50, customerSlots: teams }));
+/**
+ * A manufacturer has room for a few teams, its factory team included. Teams like to join one that does
+ * well, although the cars are equal: `order` has the best first. One without teams is in the middle.
+ */
+export const marketMakers = (order: string[] = []): MarketState['manufacturers'] =>
+  Object.entries(PRICES).map(([id, price]) => ({ id, carLevel: 50, price, support: order.includes(id) ? Math.round(100 * (1 - order.indexOf(id) / (order.length - 1))) : 50, customerSlots: MAKER_TEAMS - TEAMS.filter((t) => isFactory(t.id) && carOf(t).make === id).length }));
 
 export function marketContract(r: SeasonRecord, d: DriverDef): MarketContract {
   const { until, salary, status, maker } = r.contracts![d.id];
@@ -136,6 +157,7 @@ function marketOf(s: SeasonRecord, winter: Winter): Pick<OffSeasonRun, 'state' |
   const home = (d: DriverDef | FreeAgentDef) => ('team' in d ? regionOfTeam(d.team).id : d.region);
   const standings = regions.map((r) => seasonState(r).teams.map((t) => t.id));
   const income: OffSeasonRun['income'] = {};
+  const order = makersOverall(s);
   const teams = regions.flatMap((r, i) => r.teams.map((t): MarketTeam => {
     const before = r.money![t.id];
     const drivers = seated(r).filter((d) => d.team === t.id);
@@ -153,7 +175,7 @@ function marketOf(s: SeasonRecord, winter: Winter): Pick<OffSeasonRun, 'state' |
       // The market makes everybody a year older, which winter.ts has already done.
       drivers: [...winter.drivers, ...winter.freeAgents].map((d) => ({ ...marketDriver(d, home(d)), age: (d.age ?? 30) - 1 })),
       teams,
-      manufacturers: marketMakers(teams.length),
+      manufacturers: marketMakers(order),
       oilPartners: OIL_PARTNERS,
       contracts: regions.flatMap((r) => seated(r).map((d) => marketContract(r, d))),
       standings,
@@ -162,6 +184,16 @@ function marketOf(s: SeasonRecord, winter: Winter): Pick<OffSeasonRun, 'state' |
       moves: [],
     },
   };
+}
+
+/** Why the player can't race with this manufacturer. `money`: it's too dear. `full`: its other teams have deals that run on. */
+export function outOfReach(run: OffSeasonRun, make: string): 'money' | 'full' | null {
+  const { teams, manufacturers, season } = run.state;
+  const team = teamOf(run);
+  if (make === team.manufacturer) return null;
+  const { price, customerSlots } = manufacturers.find((m) => m.id === make)!;
+  const taken = teams.filter((t) => t.kind === 'customer' && t.manufacturer === make && t.manufacturerUntil > season).length;
+  return taken >= customerSlots ? 'full' : price > team.money ? 'money' : null;
 }
 
 /** The player's seats without a driver. */
@@ -187,11 +219,21 @@ export function question(run: OffSeasonRun): Question | null {
   const { offSeason, season } = run.state;
   if (!offSeason || run.team === null) return null;
   switch (offSeason.phase) {
+    case 'manufacturers': return teamOf(run).manufacturerUntil <= season ? 'makers' : null;
     case 'partners': return teamOf(run).oil.until <= season && !PAINTED[run.team] ? 'partners' : null;
     case 'retain': return ending(run).length ? 'retain' : null;
     case 'bid': return openSeats(run).length ? 'bid' : null;
     default: return null;
   }
+}
+
+/** For each manufacturer that could lose all its teams, the one that has been with it the longest. It stays, so no make leaves the sport. */
+function lastTeams({ teams, manufacturers, season }: MarketState): MarketTeam[] {
+  return manufacturers.flatMap(({ id }) => {
+    const theirs = teams.filter((t) => t.manufacturer === id);
+    if (theirs.some((t) => t.kind === 'factory' || t.manufacturerUntil > season)) return [];
+    return theirs.sort((a, b) => b.brandHistory[id] - a.brandHistory[id] || (a.id < b.id ? -1 : 1)).slice(0, 1);
+  });
 }
 
 /** One step of the market, with what the game itself decides. */
@@ -202,10 +244,14 @@ function step(run: OffSeasonRun, decisions: MarketDecision[]): void {
   if (phase === 'partners') {
     for (const t of state.teams) if (PAINTED[t.id] && t.oil.until <= state.season) own.push({ type: 'partner', team: t.id, partner: PAINTED[t.id]!, seasons: CONFIG.oil.maxSeasons });
   }
+  if (phase === 'manufacturers') own.push(...lastTeams(state).filter((t) => t.id !== team).map((t): MarketDecision => ({ type: 'manufacturer', team: t.id, manufacturer: t.manufacturer, seasons: CONFIG.deals.seasons.min })));
   // Only the player says who drives for them, not their manufacturer.
   if (phase === 'place' && team !== null) own.push(...openSeats(run).map((seat): MarketDecision => ({ type: 'no-offer', seat })));
   const { state: next, rejected } = stepOffSeason(state, own, CONFIG);
-  if (rejected.length) throw new Error(`the off-season refused ${JSON.stringify(rejected[0])}`);
+  for (const { decision, reason } of rejected) {
+    if (decision.type !== 'manufacturer' || reason !== 'no-place') throw new Error(`the off-season refused ${JSON.stringify({ decision, reason })}`);
+    run.refused = decision.manufacturer;
+  }
   run.state = next;
   const seats = new Set(team === null ? [] : teamOf(run).seats.map((x) => x.id));
   const asked = offers.filter((o) => seats.has(o.seat));
@@ -228,6 +274,7 @@ function goOn(run: OffSeasonRun): void {
 export function decide(run: OffSeasonRun, decisions: MarketDecision[]): void {
   if (question(run) === null) throw new Error('there is nothing to decide');
   run.answers = [];
+  run.refused = null;
   step(run, decisions);
   goOn(run);
 }
@@ -237,7 +284,7 @@ export function runOffSeason(s: SeasonRecord, winter: Winter, team: string | nul
   const everybody = [...winter.drivers, ...winter.freeAgents];
   const { state, income, seats } = marketOf(s, winter);
   const order = [...everybody].sort(byRating);
-  const run: OffSeasonRun = { state: startOffSeason(state, CONFIG), team, income, seats, answers: [], drivers: new Map(everybody.map((d) => [d.id, d])), places: new Map(order.map((d, i) => [d.id, 1 - i / (order.length - 1)])), usual: salaries(everybody) };
+  const run: OffSeasonRun = { state: startOffSeason(state, CONFIG), team, income, seats, answers: [], refused: null, makes: new Map(state.teams.map((t) => [t.id, t.manufacturer])), drivers: new Map(everybody.map((d) => [d.id, d])), places: new Map(order.map((d, i) => [d.id, 1 - i / (order.length - 1)])), usual: salaries(everybody) };
   goOn(run);
   if (s.offSeason && s.offSeason.team === team) for (const decisions of s.offSeason.steps) decide(run, decisions);
   return run;
@@ -248,6 +295,7 @@ export interface NextField {
   freeAgents: FreeAgentDef[];
   market: Money;
   transfers: Transfer[];
+  swaps: Swap[];
   accounts: Record<string, Accounts>;
 }
 
@@ -269,7 +317,12 @@ export function settled(run: OffSeasonRun): NextField {
   });
 
   const contracts = savedContracts(state.contracts);
-  const market: Money = { money: {}, contracts, oil: Object.fromEntries(state.teams.map((t) => [t.id, t.oil])) };
+  const market: Money = { money: {}, contracts, oil: Object.fromEntries(state.teams.map((t) => [t.id, t.oil])), makers: {}, cars: {} };
+  for (const t of state.teams) {
+    if (t.kind === 'customer') market.makers[t.id] = { until: t.manufacturerUntil, years: t.brandHistory };
+    const car = CARS.find((c) => c.make === t.manufacturer)!.id;
+    if (car !== TEAMS.find((x) => x.id === t.id)!.car) market.cars[t.id] = car;
+  }
   const accounts: Record<string, Accounts> = {};
   for (const t of state.teams) {
     const theirs = racing.filter((d) => d.team === t.id);
@@ -286,7 +339,8 @@ export function settled(run: OffSeasonRun): NextField {
   const transfers = state.moves
     .filter((m) => m.reason !== 'retired' && m.from !== m.to)
     .map(({ driver, from, to, reason }): Transfer => ({ driver, from, to, reason }));
-  return { drivers: racing, freeAgents, market, transfers, accounts };
+  const swaps = state.teams.filter((t) => t.manufacturer !== run.makes.get(t.id)).map((t): Swap => ({ team: t.id, from: run.makes.get(t.id)!, to: t.manufacturer }));
+  return { drivers: racing, freeAgents, market, transfers, swaps, accounts };
 }
 
 /** What the team itself pays: nothing for a driver whose manufacturer does. */

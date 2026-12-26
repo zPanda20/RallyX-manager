@@ -44,7 +44,7 @@ function hero(ui: SeasonUi): HTMLElement {
       h('div', { class: 'hero-actions' },
         next && ui.isMine(next) ? button('Set calls and race', () => ui.openCalls(next), 'primary') : null,
         button(over ? 'Look back at the last round' : 'Go to the race weekend', open, next && ui.isMine(next) ? '' : 'primary'))),
-    h('div', { class: 'hero-track' }, over ? carPicture(champion) : trackOutline(def)),
+    h('div', { class: 'hero-track' }, over ? carPicture(champion, { cars: season.cars }) : trackOutline(def)),
     over ? null : h('ol', { class: 'steps', 'aria-label': 'Stages of this round' }, e.stages.map((x) =>
       h('li', { class: x.done ? 'done' : x.races.some((r) => r.id === next?.id) ? 'now' : '' }, x.name))));
 }
@@ -61,7 +61,7 @@ function teamPanel(ui: SeasonUi): HTMLElement {
     h('div', { class: 'my-drivers' }, [...mine].map((id) => {
       const d = seasonDriver(season, id);
       const x = driverSeason(st, id);
-      return h('div', {}, carPicture(d, 'corner', season.events[season.events.length - 1].liveries?.[id]),
+      return h('div', {}, carPicture(d, { oneOff: season.events[season.events.length - 1].liveries?.[id], cars: season.cars }),
         h('div', {}, h('b', {}, d.name), h('small', {}, x.points ? `${ordinal(x.position)} · ${x.points} points` : 'No points yet')),
         st.current === null ? null : h('span', { class: `chip ${entered.has(id) ? 'on' : ''}` }, entered.has(id) ? 'Racing' : 'Not entered'));
     })),

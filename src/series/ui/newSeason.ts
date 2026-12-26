@@ -6,6 +6,7 @@ import { DRIVERS, TEAMS } from '../../sim/field';
 import type { TeamDef } from '../../sim/types';
 import { trackDef, trackName } from '../../track/tracks';
 import { REGIONS, regionOfTeam, roundsIn } from '../regions';
+import { seasonTeam } from '../season';
 import { isComplete, yearOf } from '../career';
 import { startsAs, type Wealth } from '../money';
 import { listSlots, readSlot, startSeason, writeSlot } from '../saves';
@@ -28,7 +29,11 @@ const field = winter?.drivers ?? DRIVERS;
 const START: Record<Wealth, string> = { rich: 'Big budget', middle: 'Medium budget', poor: 'Small budget' };
 const moneyOf = (t: TeamDef) => (winter ? credits([before!, ...before!.others!].find((r) => r.money![t.id] !== undefined)!.money![t.id]) : START[startsAs(t.id)]);
 const driversOf = (t: TeamDef) => field.filter((d) => d.team === t.id);
-const teams = TEAMS.filter((t) => driversOf(t).length > 0);
+const seasons = before ? [before, ...before.others!] : [];
+const teams = TEAMS.filter((t) => driversOf(t).length > 0).map((t) => {
+  const s = seasons.find((r) => r.teams.some((x) => x.id === t.id));
+  return s ? seasonTeam(s, t.id) : t;
+});
 const pace = (t: TeamDef) => Math.round(driversOf(t).reduce((a, d) => a + d.ratings.pace, 0) / driversOf(t).length);
 
 let team = teams.find((t) => t.id === before?.teamId) ?? teams.find((t) => REGIONS[0].teams.includes(t.id))!;
@@ -39,7 +44,7 @@ const canvas = h('canvas', { class: 'car', 'aria-label': 'The selected car' });
 const detail = h('div');
 const cards = new Map(teams.map((t) => [t.id,
   h('button', { type: 'button', class: 'card team-card', onclick: () => pick(t) },
-    h('span', { class: 'card-top' }, logo(t, 52), h('span', { class: 'two-lines' }, h('b', {}, t.name), h('small', {}, `Pace ${pace(t)} · ${moneyOf(t)}`)), carPicture(driversOf(t)[0])),
+    h('span', { class: 'card-top' }, logo(t, 52), h('span', { class: 'two-lines' }, h('b', {}, t.name), h('small', {}, `Pace ${pace(t)} · ${moneyOf(t)}`)), carPicture(driversOf(t)[0], { cars: { [t.id]: t.car } })),
     h('span', { class: 'names' }, driversOf(t).map((d) => d.name).join(' · ')))]));
 const tabs = REGIONS.map((r) => button(r.name, () => pick(teams.find((t) => r.teams.includes(t.id))!), 'tab'));
 const regionInfo = h('p', { class: 'region-tracks' });

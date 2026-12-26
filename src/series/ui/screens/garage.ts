@@ -68,9 +68,9 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
     const x = s!.drivers.some((y) => y.id === id) ? driverSeason(st, id) : null;
     const oneOff = event.liveries?.[id];
     const injured = Object.entries(home.midSeason?.covers ?? {}).find(([, standIn]) => standIn === id)?.[0];
-    const picture = h('span', {}, carPicture(d, 'corner', oneOff));
+    const picture = h('span', {}, carPicture(d, { oneOff, cars: home.cars }));
     const picker = own && s === ui.season ? liveryPicker(s, id, (livery) => {
-      picture.replaceChildren(carPicture(d, 'corner', livery ?? undefined));
+      picture.replaceChildren(carPicture(d, { oneOff: livery ?? undefined, cars: home.cars }));
       void view.then((v) => v?.wear(i, livery ?? undefined));
       if (focused !== i) focus(i);
       ui.setLivery(id, livery);
