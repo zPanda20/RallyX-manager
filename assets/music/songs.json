@@ -396,5 +396,23 @@
     "last": { "from": 43, "loop": [43, 59] },
     "end": [110, 119],
     "reel": 1
+  },
+  "track-23": {
+    "title": "Carrera Prohibida",
+    "file": "carrera-prohibida.ogg",
+    "bpm": 192,
+    "firstBeat": 0.105,
+    "gainDb": 1.5,
+    "grid": [0, 16],
+    "levels": [
+      { "from": 16, "loop": [16, 48] },
+      { "from": 32, "loop": [16, 48] },
+      { "from": 48, "loop": [48, 64] },
+      { "from": 96, "loop": [80, 112] }
+    ],
+    "build": { "bars": [4, 16], "enterAt": [4, 6, 8, 10, 12] },
+    "last": { "from": 112, "loop": [112, 144] },
+    "end": [136, 144],
+    "reel": 1
   }
 }
