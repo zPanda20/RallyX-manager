@@ -1,6 +1,6 @@
 /** Result and standings tables, with cut lines. */
-import { pointsFor } from '../config';
-import type { Classified, EventState, RacePlan, RaceRow, Reached } from '../format';
+import { everyRaceScores, pointsFor, type PointsTable } from '../config';
+import type { Classified, EventState, Knockout, RacePlan, RaceRow, Reached } from '../format';
 import { playerDrivers, seasonDriver, seasonTeam, type SeasonRecord, type SeasonState, type Standing } from '../season';
 import { placesPerRegion } from '../world';
 import { flag, h, logo, seconds } from './dom';
@@ -34,8 +34,20 @@ function teamCell(s: SeasonRecord, id: string): HTMLElement {
 /** The first row below position `after` gets the line, if there is one. */
 const cutAfter = (after: number, position: number, label: string) => (position === after + 1 ? label : undefined);
 
-export function heatRankingTable(s: SeasonRecord, e: EventState): HTMLElement {
+const KNOCKOUTS: [Knockout, string][] = [['quarter', 'QF'], ['semi', 'SF'], ['lcq', 'LC'], ['final', 'F']];
+
+/** Event points: heat by heat until the quarter-finals start, then stage by stage. */
+export function eventPointsTable(s: SeasonRecord, e: EventState): HTMLElement {
   const mine = new Set(playerDrivers(s));
+  if (e.eventRanking?.some((r) => r.knockouts.quarter !== undefined)) {
+    return table(
+      [POS, { label: 'Driver' }, { label: 'Heats', cls: NUM }, ...KNOCKOUTS.map(([, label]) => ({ label, cls: NUM })), { label: 'Pts', cls: NUM }],
+      e.eventRanking.map((r) => ({
+        mine: mine.has(r.driverId),
+        cells: [r.rank, driverCell(s, r.driverId), r.heats, ...KNOCKOUTS.map(([key]) => r.knockouts[key] ?? '–'), h('b', {}, r.points)],
+      })),
+    );
+  }
   return table(
     [POS, { label: 'Driver' }, ...e.stages.filter((x) => x.round === 'heat').map((x) => ({ label: x.name.replace('Heat ', 'H'), cls: NUM })), { label: 'Pts', cls: NUM }],
     e.heatRanking.map((r) => ({
@@ -50,9 +62,10 @@ const REACHED: Record<Reached, string> = { final: 'Final', lcq: 'Last Chance', s
 
 export function classificationTable(s: SeasonRecord, rows: Classified[]): HTMLElement {
   const mine = new Set(playerDrivers(s));
-  return table([POS, { label: 'Driver' }, { label: 'Reached' }, { label: 'Pts', cls: NUM }], rows.map((c) => ({
+  const total = rows[0].eventPoints !== undefined;
+  return table([POS, { label: 'Driver' }, { label: 'Reached' }, ...(total ? [{ label: 'Event', cls: NUM }] : []), { label: total ? 'Champ' : 'Pts', cls: NUM }], rows.map((c) => ({
     mine: mine.has(c.driverId),
-    cells: [c.position, driverCell(s, c.driverId), REACHED[c.reached], h('b', {}, c.points || '–')],
+    cells: [c.position, driverCell(s, c.driverId), REACHED[c.reached], ...(total ? [c.eventPoints!] : []), h('b', {}, c.points || '–')],
   })));
 }
 
@@ -70,24 +83,40 @@ export function standingsTable(s: SeasonRecord, st: SeasonState, kind: 'drivers'
 }
 
 /** Where each finishing position leads: the label drawn above that position. */
-function cutLines(race: RacePlan, e: EventState): Record<number, string> {
+function cutLines(s: SeasonRecord, race: RacePlan, e: EventState): Record<number, string> {
   const { quarterAdvance, semiAdvance, lcqFromEachSemi, lcqAdvance } = e.shape;
-  if (race.round === 'quarter') return { 1: 'Through to the semi-finals', [quarterAdvance + 1]: 'Out, unless their event points earn a Last Chance place' };
+  if (race.round === 'quarter') return { 1: 'Through to the semi-finals', [quarterAdvance + 1]: 'Out, unless their heat points earn a Last Chance place' };
   if (race.round === 'semi') {
     return {
       1: 'Through to the final',
       [semiAdvance + 1]: 'To the Last Chance Qualifier',
-      [semiAdvance + lcqFromEachSemi + 1]: 'Out, unless their event points earn a Last Chance place',
+      [semiAdvance + lcqFromEachSemi + 1]: 'Out, unless their heat points earn a Last Chance place',
     };
   }
   if (race.round === 'lcr') return { 1: 'Through to the final', [lcqAdvance + 1]: 'Out' };
+  if (race.round === 'final' && everyRaceScores(s.points)) return { [s.points.championship.fromFinal + 1]: 'Placed on event points' };
   return {};
+}
+
+type RowPoints = (r: RaceRow) => number;
+
+/** What a race pays: event points, championship points, both (the final) or neither. */
+function racePoints(s: SeasonRecord, e: EventState, race: RacePlan): { event: RowPoints | null; champ: RowPoints | null } {
+  const from = (t: PointsTable): RowPoints => (r) => pointsFor(t, r.position, r.dnf);
+  const { points } = s;
+  if (race.round === 'heat') return { event: from(points.heat), champ: null };
+  if (everyRaceScores(points)) {
+    const event = from({ quarter: points.quarter, semi: points.semi, lcr: points.lastChance, final: points.final }[race.round]);
+    const placed = new Map(race.round === 'final' ? e.classification?.map((c) => [c.driverId, c.points]) : []);
+    return { event, champ: placed.size ? (r) => placed.get(r.driverId)! : null };
+  }
+  return { event: null, champ: race.round === 'semi' ? from(points.championship.semi) : race.round === 'final' ? from(points.championship.final) : null };
 }
 
 export function raceResultTable(s: SeasonRecord, e: EventState, race: RacePlan): HTMLElement {
   const mine = new Set(playerDrivers(s));
-  const cuts = cutLines(race, e);
-  const points = race.round === 'heat' ? s.points.heat : race.round === 'semi' ? s.points.championship.semi : race.round === 'final' ? s.points.championship.final : null;
+  const cuts = cutLines(s, race, e);
+  const { event, champ } = racePoints(s, e, race);
   const win = race.result![0].time;
   const gap = (r: RaceRow) => (r.dnf ? 'DNF' : r.position === 1 || win === null ? seconds(r.time) : `+${(r.time! - win).toFixed(3)}`);
   const gained = (r: RaceRow) => {
@@ -96,7 +125,7 @@ export function raceResultTable(s: SeasonRecord, e: EventState, race: RacePlan):
   };
   return table(
     [POS, { label: 'Driver' }, { label: 'Team', cls: 'wide' }, { label: 'From grid', cls: NUM }, { label: 'Best lap', cls: NUM }, { label: 'Joker', cls: NUM }, { label: 'Time', cls: NUM },
-      ...(points ? [{ label: race.round === 'heat' ? 'Event pts' : 'Champ pts', cls: NUM }] : [])],
+      ...(event ? [{ label: 'Event pts', cls: NUM }] : []), ...(champ ? [{ label: 'Champ pts', cls: NUM }] : [])],
     race.result!.map((r) => ({
       mine: mine.has(r.driverId),
       cut: cuts[r.position],
@@ -104,7 +133,7 @@ export function raceResultTable(s: SeasonRecord, e: EventState, race: RacePlan):
         r.position, driverCell(s, r.driverId), teamCell(s, seasonDriver(s, r.driverId).team), gained(r), seconds(r.bestLap),
         r.jokerLap === null ? '–' : `Lap ${r.jokerLap}`,
         h('span', {}, r.penalty ? h('span', { class: 'pen', title: 'Time penalty, included' }, `${r.penalty}s pen `) : null, gap(r)),
-        ...(points ? [h('b', {}, pointsFor(points, r.position, r.dnf) || '–')] : []),
+        ...[event, champ].filter((points) => points !== null).map((points) => h('b', {}, points(r) || '–')),
       ],
     })),
   );

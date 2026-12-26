@@ -9,7 +9,7 @@ import { createRng } from '../sim/rng';
 import type { DriverDef, RaceCalls, TeamDef } from '../sim/types';
 import { usualTyres } from '../sim/weather';
 import { TRACKS, trackDef, trackName } from '../track/tracks';
-import { FORMAT, POINTS, type FormatConfig, type PointsConfig } from './config';
+import { FORMAT, POINTS, type FormatConfig, type SeasonPoints } from './config';
 import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
 import { drawOneOffs } from './oneOffs';
@@ -39,7 +39,7 @@ export interface SeasonRecord {
   drivers: DriverDef[];
   teams: TeamDef[];
   format: FormatConfig;
-  points: PointsConfig;
+  points: SeasonPoints;
   /** The other regions' seasons, which run alongside this one (others.ts). */
   others?: SeasonRecord[];
   /** The World Championship that follows a regional season, once it has started (world.ts). */
@@ -60,7 +60,7 @@ export interface SeasonOptions {
   drivers?: DriverDef[];
   teams?: TeamDef[];
   format?: FormatConfig;
-  points?: PointsConfig;
+  points?: SeasonPoints;
 }
 
 /** Every track comes up before any is repeated, and never twice running. */

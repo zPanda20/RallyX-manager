@@ -17,7 +17,7 @@ import { placesPerRegion, qualifiers, startWorld } from '../world';
 import { callsCards, trackFacts } from './callsView';
 import { conditionsAt } from '../conditions';
 import { button, h, logo, weatherChip, WEATHER_NOTE } from './dom';
-import { classificationTable, driverCell, heatRankingTable, raceResultTable, standingsTable } from './tables';
+import { classificationTable, driverCell, eventPointsTable, raceResultTable, standingsTable } from './tables';
 
 type View = { kind: 'hub' } | { kind: 'calls'; raceId: string; calls: Record<string, RaceCalls> } | { kind: 'result'; raceId: string };
 type Tab = 'event' | 'drivers' | 'teams' | 'calendar';
@@ -260,7 +260,7 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
           table !== season ? otherRegion(table) : null,
           table !== season ? null : h('div', { class: 'tabs', role: 'group', 'aria-label': 'Standings' }, available.map(([k, label]) =>
             button(label, () => { tab = k; render(); }, 'tab', { 'aria-pressed': String(tab === k) }))),
-          table !== season ? null : tab === 'event' ? (e.classification ? classificationTable(season, e.classification) : heatRankingTable(season, e))
+          table !== season ? null : tab === 'event' ? (e.classification ? classificationTable(season, e.classification) : eventPointsTable(season, e))
             : tab === 'calendar' ? calendar(season, st) : standingsTable(season, st, tab))));
   }
 
