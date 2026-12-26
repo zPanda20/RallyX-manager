@@ -360,5 +360,41 @@
     "last": { "from": 60, "loop": [60, 72] },
     "end": [83, 90],
     "reel": 1
+  },
+  "track-21": {
+    "title": "Asphalt and Incense",
+    "file": "asphalt-and-incense.ogg",
+    "bpm": 172,
+    "firstBeat": 0.135,
+    "gainDb": 0.3,
+    "grid": [0, 16],
+    "levels": [
+      { "from": 16, "loop": [16, 32] },
+      { "from": 24, "loop": [24, 32] },
+      { "from": 56, "loop": [56, 72] },
+      { "from": 34, "loop": [34, 48] }
+    ],
+    "build": { "bars": [78, 96], "enterAt": [78, 80, 82, 84, 86, 88, 90, 92, 94] },
+    "last": { "from": 96, "loop": [96, 112] },
+    "end": [116, 127],
+    "reel": 1
+  },
+  "track-22": {
+    "title": "Midnight Apex",
+    "file": "midnight-apex.ogg",
+    "bpm": 160,
+    "firstBeat": 0.115,
+    "gainDb": -1.5,
+    "grid": [0, 9],
+    "levels": [
+      { "from": 60, "loop": [60, 68] },
+      { "from": 64, "loop": [60, 76] },
+      { "from": 68, "loop": [68, 76] },
+      { "from": 18, "loop": [18, 34] }
+    ],
+    "build": { "bars": [26, 43], "enterAt": [26, 30, 34, 36, 38, 40] },
+    "last": { "from": 43, "loop": [43, 59] },
+    "end": [110, 119],
+    "reel": 1
   }
 }
