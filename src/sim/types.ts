@@ -72,6 +72,8 @@ export interface RaceCalls {
 export interface Entry {
   driver: DriverDef;
   calls: RaceCalls;
+  /** Multiplies the chance that the engine or the car fails, and leaves punctures alone. Default 1. The oil partner sets it (docs/series.md). */
+  engineRisk?: number;
   /** A one-off livery id for this race. Leave out for the usual livery. The sim ignores it. */
   livery?: string;
 }

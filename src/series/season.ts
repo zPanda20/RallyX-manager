@@ -12,7 +12,8 @@ import { TRACKS, trackDef, trackName } from '../track/tracks';
 import { FORMAT, POINTS, type FormatConfig, type SeasonPoints } from './config';
 import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
-import { entryDraw, openingMoney, type Contract, type Money } from './money';
+import { engineRisks, entryDraw, openingMoney, type Contract, type Money, type OilDeal } from './money';
+import type { OffSeasonRecord, Transfer } from './offSeason';
 import { drawOneOffs } from './oneOffs';
 import { buildSpec } from './races';
 import { regionById, roundsIn, seasonTracks } from './regions';
@@ -56,6 +57,8 @@ export interface SeasonRecord {
   money?: Record<string, number>;
   /** By driver id. */
   contracts?: Record<string, Contract>;
+  /** By team id. */
+  oil?: Record<string, OilDeal>;
   /** The other regions' seasons, which run alongside this one (others.ts). */
   others?: SeasonRecord[];
   /** The World Championship that follows a regional season, once it has started (world.ts). */
@@ -70,6 +73,10 @@ export interface SeasonRecord {
   gone?: string[];
   /** The seasons before this one, oldest first. */
   past?: PastSeason[];
+  /** Who changed team in the winter before this season. */
+  transfers?: Transfer[];
+  /** The winter after this season, once the player has started it (offSeason.ts). */
+  offSeason?: OffSeasonRecord;
 }
 
 export interface SeasonOptions {
@@ -135,8 +142,9 @@ export function createSeason(o: SeasonOptions): SeasonRecord {
     points: o.points ?? POINTS,
   };
   if (region) {
-    const { money, contracts } = o.market ?? openingMoney(season.teams, drivers, [...(o.drivers ?? DRIVERS), ...FREE_AGENTS], o.seed, 1);
+    const { money, contracts, oil } = o.market ?? openingMoney(season.teams, drivers, [...(o.drivers ?? DRIVERS), ...FREE_AGENTS], o.seed, 1);
     season.money = Object.fromEntries(season.teams.map((t) => [t.id, money[t.id]]));
+    season.oil = Object.fromEntries(season.teams.map((t) => [t.id, oil[t.id]]));
     season.contracts = Object.fromEntries(drivers.map((d) => [d.id, contracts[d.id]]));
   }
   if (o.teamId !== null && !season.teams.some((t) => t.id === o.teamId)) throw new Error(`unknown team "${o.teamId}"`);
@@ -360,6 +368,7 @@ export function specFor(s: SeasonRecord, raceId: string, returnUrl: string): Rac
     weather,
     eventName: eventName(s, found.event),
     calls: callsFor(s, found.race),
+    engineRisk: s.oil && engineRisks(s.oil),
     liveries: s.events[found.event].liveries,
     focusDriverIds: playerDrivers(s),
     returnUrl,
