@@ -107,7 +107,7 @@ Fun is the goal, so measure it. `npm run drama` simulates 1,000 seeded races per
 - how often the joker changes the outcome
 
 Put targets and tuning knobs in one `config/drama.json` (contact probability, spin chance, failure rate, pace spread, mistake rate, and so on). Tune until the numbers hit the targets. Starting targets, to adjust by watching:
-- 3–8 overtakes per race
+- 8–28 overtakes per race with 15 cars, 5–16 with 12 and 3–10 with 10 (raised to fit today's races, which Luke likes)
 - at least 1 lead change in 40% of races
 - at least 1 notable incident in 70% of races
 - finals decided by under 1.5 s about half the time

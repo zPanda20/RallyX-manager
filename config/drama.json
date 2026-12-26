@@ -57,7 +57,7 @@
     "dampWetTyresFrom": 0.4
   },
   "targets": {
-    "overtakesPerRace": [3, 8],
+    "overtakesPerRace": { "10": [3, 10], "12": [5, 16], "15": [8, 28] },
     "startWindow": 20,
     "leadChangeShare": 0.4,
     "incidentShare": 0.7,
