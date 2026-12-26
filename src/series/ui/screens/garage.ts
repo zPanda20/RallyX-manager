@@ -9,6 +9,7 @@ import { driverSeason } from '../../stats';
 import { ratingBars } from '../callsView';
 import { carPicture } from '../carPictures';
 import type { GarageView } from '../garageView';
+import { liveryPicker } from '../liveryPicker';
 import { badgeUrl } from '../badges';
 import { button, h, logo, ordinal, title } from '../dom';
 import { amount, contractLine, OIL_NAMES, until } from '../money';
@@ -66,16 +67,24 @@ export function garageScreen(ui: SeasonUi, teamId: string | null): HTMLElement {
     const d = drivers[i];
     const x = s!.drivers.some((y) => y.id === id) ? driverSeason(st, id) : null;
     const oneOff = event.liveries?.[id];
+    const picture = h('span', {}, carPicture(d, 'corner', oneOff));
+    const picker = own && s === ui.season ? liveryPicker(s, id, (livery) => {
+      picture.replaceChildren(carPicture(d, 'corner', livery ?? undefined));
+      void view.then((v) => v?.wear(i, livery ?? undefined));
+      if (focused !== i) focus(i);
+      ui.setLivery(id, livery);
+    }) : null;
     return h('article', { class: 'panel driver-card' },
-      h('button', { type: 'button', class: 'look', onclick: () => focus(focused === i ? null : i), 'aria-pressed': 'false', 'aria-label': `Look at ${d.name}’s car` }, carPicture(d, 'corner', oneOff), h('span', { class: 'big-no' }, d.number)),
+      h('button', { type: 'button', class: 'look', onclick: () => focus(focused === i ? null : i), 'aria-pressed': 'false', 'aria-label': `Look at ${d.name}’s car` }, picture, h('span', { class: 'big-no' }, d.number)),
       h('h3', {}, d.name),
       h('p', { class: 'muted' }, [d.nationality, d.age ? `${d.age} years` : null].filter(Boolean).join(' · ')),
-      oneOff ? h('p', { class: 'tag' }, 'One-off livery this round') : null,
+      oneOff && !picker ? h('p', { class: 'tag' }, 'One-off livery this round') : null,
       home.contracts?.[id] ? contractLine(ui.saved, home.contracts[id]) : null,
       x ? h('div', { class: 'mini' }, tile(x.points ? ordinal(x.position) : '–', 'Place'), tile(x.points, 'Points'), tile(x.finals, 'Finals'), tile(x.best ? ordinal(x.best) : '–', 'Best'))
         : h('p', { class: 'muted' }, 'Did not qualify for this championship.'),
       x?.rounds.length ? h('ol', { class: 'form', 'aria-label': 'Results by round' }, x.rounds.map((r, k) =>
         h('li', { class: r?.reached === 'final' ? 'good' : '', title: `${eventName(s!, k)}: ${r ? ordinal(r.position) : 'not entered'}` }, h('small', {}, `R${k + 1}`), r ? r.position : '–'))) : null,
+      picker,
       ratingBars(d.ratings));
   }
 

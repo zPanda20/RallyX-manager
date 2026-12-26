@@ -13,7 +13,7 @@ import { runOffSeason, decide, type OffSeasonRun } from '../offSeason';
 import { joinOthers } from '../others';
 import { runOtherRegions } from '../othersRunner';
 import { continueSeason, readSlot, writeSlot } from '../saves';
-import { addPlayerCar, applyOutcome, callsFor, championshipName, eventName, findRace, playerDrivers, seasonState, seasonTeam, specFor, type SeasonRecord } from '../season';
+import { addPlayerCar, applyOutcome, callsFor, championshipName, eventName, findRace, playerDrivers, seasonState, seasonTeam, specFor, wearLivery, type SeasonRecord } from '../season';
 import { simulateInWorker, simulateTogether } from '../simClient';
 import { winterAfter } from '../winter';
 import { startWorld } from '../world';
@@ -237,6 +237,11 @@ function run(saved: SeasonRecord, season: SeasonRecord) {
           addPlayerCar(season, id);
           save();
           render();
+        },
+        setLivery: (id, livery) => {
+          wearLivery(season, id, livery);
+          save();
+          if (problem) render();
         },
         beginWorld: (sim) => {
           startWorld(season);

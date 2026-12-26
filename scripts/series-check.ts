@@ -30,7 +30,7 @@ import { carPrice, entryDraw, OIL_PARTNERS, oilPartner, oilPays, overall, PAINTE
 import { available, backingOf, decide, ending, interest, left, openSeats, paidBy, question, runOffSeason, settled, teamOf } from '../src/series/offSeason';
 import { everyone, winterAfter } from '../src/series/winter';
 import { clearSlot, continueSeason, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
-import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
+import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, liveryChoice, playerDrivers, seasonState, specFor, wearLivery, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { shuffled } from '../src/series/seeds';
 import { RacePool } from './series-pool';
 import type { CarResult, DriverDef } from '../src/sim/types';
@@ -762,6 +762,28 @@ async function realEvent(index: number): Promise<EventState> {
   }
   const share = used / chances;
   check(Math.abs(share - FORMAT.oneOffLiveries!.chance) < 0.06, `one-off liveries turned up ${(share * 100).toFixed(0)}% of the time`);
+  // The player's team never gets one from the draw, and the other teams' draw stays the same.
+  for (const teamId of teams) for (let seed = 1; seed <= 40; seed++) {
+    const s = createSeason({ seed, teamId: teamId! });
+    const drawn = createSeason({ seed, teamId: null }).events[0].liveries!;
+    const [ev] = s.events;
+    const mine = playerDrivers(s);
+    check(JSON.stringify(ev.liveries) === JSON.stringify(Object.fromEntries(Object.entries(drawn).filter(([id]) => !mine.includes(id)))), `${ev.id}: ${teamId} got a one-off it didn't pick, or changed the others'`);
+    const { liveries, drivers } = liveryChoice(s)!;
+    check(liveries.length > 0 && liveries.every((l) => oneOffs.get(l) === teamId) && drivers.every((id) => mine.includes(id) && ev.seeding.includes(id)), `${ev.id}: wrong choice of one-offs for ${teamId}`);
+    const other = liveryFile.liveries.find((l) => 'oneOff' in l && l.team !== teamId)!.id;
+    const refused = (id: string, l: string) => { try { wearLivery(s, id, l); return false; } catch { return true; } };
+    check(refused(ev.seeding.find((id) => !mine.includes(id))!, liveries[0]), `${ev.id}: a one-off on another team's car`);
+    if (!drivers.length) continue;
+    check(refused(drivers[0], other), `${ev.id}: another team's one-off on ${teamId}`);
+    for (const id of drivers) wearLivery(s, id, liveries[0]);
+    // Adding a car draws the others' again, and keeps the player's.
+    const { canAdd, places } = entryChoice(s);
+    if (places) addPlayerCar(s, canAdd[0]);
+    check(drivers.every((id) => ev.liveries![id] === liveries[0]), `${ev.id}: a picked one-off was lost`);
+    wearLivery(s, drivers[0], null);
+    check(!(drivers[0] in ev.liveries!) && drivers.slice(1).every((id) => ev.liveries![id] === liveries[0]), `${ev.id}: the usual livery didn't come back`);
+  }
   console.log(`One-off liveries: on ${used} of ${chances} team entries (${(share * 100).toFixed(0)}%).`);
 }
 

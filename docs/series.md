@@ -63,7 +63,8 @@ You pick a team, and its region's championship is your season: 24 teams, 96 driv
 - **Drivers' standings:** points from every event. Ties go to the most event wins, then second places and so on, then the season's opening draw.
 - **Teams' standings:** the points of all its drivers added together.
 - **Manufacturers' standings:** at every event, the championship points of the best 2 cars of each make (`CARS_THAT_COUNT` in `manufacturers.ts`). A make has 2 to 4 teams, so counting every car would favour the makes with the most. They are worked out from the results, so older saves have them too.
-- **One-off liveries:** a team with one-offs in `liveries.json` (Monster Energy and Red Bull for now) has a 1 in 4 chance per event (`oneOffLiveries.chance`) of running one on one of its cars. It's drawn from the season seed, kept for the whole event and saved with it (`oneOffs.ts`). It never changes a race.
+- **One-off liveries:** a team with one-offs in `liveries.json` has a 1 in 4 chance per event (`oneOffLiveries.chance`) of running one on one of its cars. It's drawn from the season seed, kept for the whole event and saved with it (`oneOffs.ts`). It never changes a race.
+- **Your own team's one-offs** are never drawn: you choose them, in the garage or on the calls screen. Any of your cars in the event can run any of them. A pick lasts from the car's next race to the end of the event, then the usual livery is back (`wearLivery` in `season.ts`). ([Screenshot](screenshots/series-garage-liveries.jpg).)
 - **A single event** is a season with one entry in its calendar and no region. Its field is drawn from all 288 drivers, 60 to 75 of them.
 - **Seasons from before regions** have no `region` in their save. They carry on as they were, with every team and 8 events.
 
@@ -194,6 +195,6 @@ The season's screens are in `src/series/ui/screens/`, one file each, and each ha
 2. that every team and track is in exactly one region, that the tracks rotate between seasons with 5 to 8 of them, and 12 made-up seasons (3 of them regional, with the other regions alongside, and the 3 World Championships that follow), saved and reloaded after every race
 3. five seasons in a row for one player, with changes of team and region and off-seasons full of offers: every answer matches what the screen said, reloading changes nothing, and no money appears or disappears. Then 40 winters in a row
 4. a full regional season through the real sim
-5. the one-off liveries over 400 seasons: how often, and only on the team's own cars
+5. the one-off liveries over 400 seasons: how often, and only on the team's own cars, and the player's picks for their own team
 
 It checks that every driver is placed exactly once, the right drivers enter and go through at each stage, and the points and standings add up. Add a number for another season seed, or `-- --quick` to stop after the first real event. The region goes by the seed, so three seeds in a row cover all three. Real races are spread over threads by `scripts/series-pool.ts`.
