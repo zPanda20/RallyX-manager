@@ -1,4 +1,4 @@
-/** new-season.html: pick a team and start. */
+/** new-season.html: pick a team and start. With ?slot=1 it picks the team for the season that follows the one in that slot. */
 import './series.css';
 import { badgeUrl } from './badges';
 import { carLabel, carOf } from '../../sim/cars';
@@ -6,7 +6,9 @@ import { DRIVERS, TEAMS } from '../../sim/field';
 import type { TeamDef } from '../../sim/types';
 import { trackDef, trackName } from '../../track/tracks';
 import { REGIONS, regionOfTeam, roundsIn } from '../regions';
-import { listSlots, startSeason } from '../saves';
+import { isComplete, yearOf } from '../career';
+import { continueSeason, listSlots, readSlot, startSeason } from '../saves';
+import { winterAfter } from '../winter';
 import { ratingBars } from './callsView';
 import type { CarView } from './carView';
 import { carPicture } from './carPictures';
@@ -14,11 +16,17 @@ import { backdrop, button, h, logo, plainTopbar, title } from './dom';
 import { applyTheme } from './theme';
 
 const root = document.getElementById('app')!;
-const driversOf = (t: TeamDef) => DRIVERS.filter((d) => d.team === t.id);
+
+const slot = Number(new URLSearchParams(location.search).get('slot'));
+const found = slot ? readSlot(slot) : null;
+/** The season that has just ended, if this page is for the one after it. */
+const before = found?.status === 'ok' && isComplete(found.season) ? found.season : null;
+const field = before ? winterAfter(before).drivers : DRIVERS;
+const driversOf = (t: TeamDef) => field.filter((d) => d.team === t.id);
 const teams = TEAMS.filter((t) => driversOf(t).length > 0);
 const pace = (t: TeamDef) => Math.round(driversOf(t).reduce((a, d) => a + d.ratings.pace, 0) / driversOf(t).length);
 
-let team = teams.find((t) => REGIONS[0].teams.includes(t.id))!;
+let team = teams.find((t) => t.id === before?.teamId) ?? teams.find((t) => REGIONS[0].teams.includes(t.id))!;
 let shownDriver = 0;
 let car: CarView | null = null;
 
@@ -46,20 +54,31 @@ function pick(t: TeamDef, driver = 0) {
   }
   teams.forEach((x) => cards.get(x.id)!.setAttribute('aria-pressed', String(x === t)));
   const badge = badgeUrl(carOf(t).make);
-  const free = listSlots().find((s) => s.status === 'empty');
+  const free = before !== null || listSlots().some((s) => s.status === 'empty');
   detail.replaceChildren(
     h('h2', { class: 'team-name' }, logo(t, 72), t.name),
     h('p', { class: 'team-car' }, ...(badge ? [h('img', { src: badge, alt: '' })] : []), `Runs the ${carLabel(carOf(t))}`),
     h('div', { class: 'driver-tabs' }, driversOf(t).map((d, i) =>
       button(`${d.number} ${d.name}`, () => pick(t, i), 'tab', { 'aria-pressed': String(i === shownDriver) }))),
-    h('p', { class: 'nationality' }, driversOf(t)[shownDriver].nationality),
+    h('p', { class: 'nationality' }, [driversOf(t)[shownDriver].nationality, driversOf(t)[shownDriver].age ? `${driversOf(t)[shownDriver].age} years` : null].filter(Boolean).join(' · ')),
     ratingBars(driversOf(t)[shownDriver].ratings),
-    free ? button('Start season', begin, 'primary wide-btn')
+    free ? button(before ? `Start season ${yearOf(before) + 1}` : 'Start season', begin, 'primary wide-btn')
       : h('p', { class: 'problem' }, 'All save slots are in use. ', h('a', { href: './index.html' }, 'Delete one on the main menu'), ' first.'));
   void car?.show(driversOf(t)[shownDriver], t);
 }
 
 function begin() {
+  if (before) {
+    try {
+      continueSeason(slot, before, team.id);
+    } catch (err) {
+      console.error(err);
+      detail.append(h('p', { class: 'problem' }, 'The next season could not be saved. Free some storage or delete an old save, then try again.'));
+      return;
+    }
+    location.href = `./season.html?slot=${slot}`;
+    return;
+  }
   const free = listSlots().find((s) => s.status === 'empty');
   if (!free) return pick(team, shownDriver);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -74,8 +93,8 @@ function begin() {
 
 document.body.prepend(backdrop());
 root.append(
-  plainTopbar('New season'),
-  h('main', {}, h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, 'New season'), title('Pick your team'), h('p', {}, 'Each team races in its own region’s championship. The cars look and sound different but drive the same. The drivers and your calls make the difference.'))),
+  plainTopbar(before ? `Season ${yearOf(before) + 1}` : 'New season'),
+  h('main', {}, h('div', { class: 'bar' }, h('div', {}, h('p', { class: 'kicker' }, before ? `Season ${yearOf(before) + 1}` : 'New season'), title('Pick your team'), h('p', {}, 'Each team races in its own region’s championship. The cars look and sound different but drive the same. The drivers and your calls make the difference.'))),
     h('div', { class: 'picker' }, h('div', {}, h('div', { class: 'tabs', role: 'group', 'aria-label': 'Region' }, tabs), regionInfo, grid), h('aside', { class: 'panel team-detail' }, canvas, detail))));
 pick(team);
 

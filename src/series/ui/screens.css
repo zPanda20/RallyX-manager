@@ -175,3 +175,14 @@
   .steps li { flex-basis: 22%; }
 }
 .winner .driver .no { min-width: 0; }
+
+/* --- Season review --- */
+.home-columns + .panel, .others + .panel, .panel.scroll + .panel.scroll { margin-top: 22px; }
+.winter, .champions { margin: 0; padding: 0; list-style: none; }
+.winter li { display: grid; gap: 6px; padding: 10px 18px 12px; border-top: 1px solid var(--line); }
+.winter .changes { display: flex; flex-wrap: wrap; gap: 6px; }
+.winter .chip.up { color: #8df0b0; }
+.winter .chip.down { color: #ff9d9d; }
+.champions li { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 4px 18px; border-top: 1px solid var(--line); }
+.champions small { color: var(--muted); }
+.note { padding: 4px 18px 18px; }

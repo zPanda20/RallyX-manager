@@ -1,5 +1,6 @@
 /** index.html: the main menu and the save slots. */
 import './series.css';
+import { isComplete, yearOf } from '../career';
 import { clearSlot, listSlots, type SlotContents } from '../saves';
 import { championshipName, eventName, seasonState, seasonTeam } from '../season';
 import seasonPicture from './art/menu-season.webp';
@@ -42,8 +43,8 @@ function describe({ season: saved }: Extract<SlotContents, { status: 'ok' }>): s
   const season = saved.world ?? saved;
   const st = seasonState(season);
   const who = season.teamId === null ? 'Spectator' : seasonTeam(season, season.teamId).name;
-  const where = championshipName(season) ?? '';
-  return [who, where, st.current !== null ? eventName(season, st.current) : season.region === undefined ? 'finished' : 'finished, World Championship next'].filter(Boolean).join(' · ');
+  const where = [championshipName(season), yearOf(saved) > 1 ? `Season ${yearOf(saved)}` : ''].filter(Boolean).join(' · ');
+  return [who, where, st.current !== null ? eventName(season, st.current) : isComplete(saved) ? 'finished, next season to come' : season.region === undefined ? 'finished' : 'finished, World Championship next'].filter(Boolean).join(' · ');
 }
 
 function row(s: SlotContents) {

@@ -1,4 +1,5 @@
 /** The team's office: what's next, how the team stands and the news from the other regions. */
+import { isComplete, yearOf } from '../../career';
 import { trackDef, trackName } from '../../../track/tracks';
 import { roundUnderWay } from '../../others';
 import { championshipName, entryChoice, eventName, seasonDriver, seasonState, seasonTeam, type SeasonRecord } from '../../season';
@@ -8,13 +9,17 @@ import { carPicture } from '../carPictures';
 import { button, h, logo, ordinal, title, weatherChip } from '../dom';
 import { driverCell, placedDriver } from '../tables';
 import { trackFacts, trackOutline, trackPicture } from '../trackArt';
+import { pastPanel } from './review';
 import type { SeasonUi } from './ui';
 
 export function homeScreen(ui: SeasonUi): HTMLElement {
   return h('main', {}, hero(ui), worldPanel(ui), entryPanel(ui),
     h('div', { class: 'home-columns' }, ui.season.teamId === null ? null : teamPanel(ui), topPanel(ui), lastRound(ui)),
-    othersPanel(ui));
+    othersPanel(ui), pastPanel(ui.saved));
 }
+
+/** " · Season 2". A first season doesn't say it. */
+const seasonNo = (s: SeasonRecord): string => (yearOf(s) > 1 ? ` · Season ${yearOf(s)}` : '');
 
 function hero(ui: SeasonUi): HTMLElement {
   const { season, st, mine } = ui;
@@ -29,7 +34,7 @@ function hero(ui: SeasonUi): HTMLElement {
   const champion = seasonDriver(season, st.drivers[0].id);
   return h('section', { class: 'hero', style: picture ? `--picture: url("${picture}")` : undefined },
     h('div', { class: 'hero-text' },
-      h('p', { class: 'kicker' }, over ? `${championshipName(season) ?? 'Season'} · final result` : `${season.calendar.length > 1 ? `Round ${index + 1} of ${season.calendar.length} · ` : ''}${championshipName(season) ?? 'Next event'}`),
+      h('p', { class: 'kicker' }, over ? `${championshipName(season) ?? 'Season'}${seasonNo(ui.saved)} · final result` : `${season.calendar.length > 1 ? `Round ${index + 1} of ${season.calendar.length} · ` : ''}${championshipName(season) ?? 'Next event'}${seasonNo(ui.saved)}`),
       title(over ? `${champion.name} is champion` : trackName(def)),
       over ? h('p', {}, `Teams’ champion: ${seasonTeam(season, st.teams[0].id).name}.`)
         : [h('p', { class: 'conditions' }, weatherChip(weather), trackFacts(def)),
@@ -106,18 +111,19 @@ export function entryPanel(ui: SeasonUi, shown = ui.st.current ?? -1): HTMLEleme
 /** The way from the regional season to the World Championship, and back. */
 export function worldPanel(ui: SeasonUi): HTMLElement | null {
   const { season, saved, st, mine, slot } = ui;
-  const card = (heading: string, text: string, more?: HTMLElement) =>
-    h('section', { class: 'panel entry', id: 'world' }, h('div', {}, h('h2', {}, heading), h('p', {}, text)), more ? h('div', { class: 'add' }, more) : null);
+  const card = (heading: string, text: string, ...more: HTMLElement[]) =>
+    h('section', { class: 'panel entry', id: 'world' }, h('div', {}, h('h2', {}, heading), h('p', {}, text)), more.length ? h('div', { class: 'add' }, more) : null);
+  const review = isComplete(saved) ? [h('a', { class: 'btn primary', href: '#review' }, `Season review and season ${yearOf(saved) + 1}`)] : [];
   if (season.level === 'world') {
     return card(st.current === null ? 'The season is complete' : `The best ${placesPerRegion(saved)} drivers of each region`,
-      st.current === null ? 'Start a new season from the main menu.' : 'One round in each region. Everyone starts on zero points and races in every round.',
-      h('a', { class: 'btn', href: `./season.html?slot=${slot}&show=region` }, `Look back at the ${championshipName(saved)}`));
+      st.current === null ? 'See who won, who retires and who comes in, then start the next season.' : 'One round in each region. Everyone starts on zero points and races in every round.',
+      h('a', { class: 'btn', href: `./season.html?slot=${slot}&show=region` }, `Look back at the ${championshipName(saved)}`), ...review);
   }
   if (season.region === undefined || st.current !== null) return null;
   if (season.world) {
     const now = seasonState(season.world);
     return card('World Championship', now.current === null ? `${seasonDriver(season.world, now.drivers[0].id).name} is world champion.` : `${eventName(season.world, now.current)} is under way.`,
-      h('a', { class: 'btn primary', href: `./season.html?slot=${slot}` }, 'Go to the World Championship'));
+      h('a', { class: review.length ? 'btn' : 'btn primary', href: `./season.html?slot=${slot}` }, 'Go to the World Championship'), ...review);
   }
   const through = qualifiers(season);
   if (!through) return card('World Championship', 'It starts as soon as the other regions finish their last round. Keep this page open.');

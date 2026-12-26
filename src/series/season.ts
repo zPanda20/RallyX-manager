@@ -4,9 +4,9 @@
  * worked out again (see format.ts). A one-off event is a season of one.
  */
 import type { RaceOutcome, RaceSpec, Weather } from '../contracts/raceSpec';
-import { defaultCalls, DRIVERS, TEAMS } from '../sim/field';
+import { defaultCalls, DRIVERS, FREE_AGENTS, TEAMS } from '../sim/field';
 import { createRng } from '../sim/rng';
-import type { DriverDef, RaceCalls, TeamDef } from '../sim/types';
+import type { DriverDef, FreeAgentDef, RaceCalls, TeamDef } from '../sim/types';
 import { usualTyres } from '../sim/weather';
 import { TRACKS, trackDef, trackName } from '../track/tracks';
 import { FORMAT, POINTS, type FormatConfig, type SeasonPoints } from './config';
@@ -20,6 +20,17 @@ import { seedFrom, shuffled } from './seeds';
 export interface CalendarEntry {
   trackId: string;
   weather: Weather;
+}
+
+/** What stays of a finished season (career.ts). The driver's name is kept because drivers retire. */
+export interface PastSeason {
+  year: number;
+  /** Per region: its champion, their team, and the teams' champion. */
+  regions: { region: string; driver: string; team: string; teams: string }[];
+  /** The world champion and their team. */
+  world: { driver: string; team: string };
+  /** How the player's team did in its region. Missing for a spectator. */
+  mine?: { team: string; region: string; position: number; points: number };
 }
 
 export interface SeasonRecord {
@@ -46,6 +57,14 @@ export interface SeasonRecord {
   world?: SeasonRecord;
   /** Set on the World Championship itself. */
   level?: 'world';
+  /** Which season of its career this is. Missing in the first. The rest is only in seasons that followed another (career.ts). */
+  year?: number;
+  /** Drivers without a team. */
+  freeAgents?: FreeAgentDef[];
+  /** Ids of everybody who has retired. */
+  gone?: string[];
+  /** The seasons before this one, oldest first. */
+  past?: PastSeason[];
 }
 
 export interface SeasonOptions {
@@ -180,12 +199,14 @@ const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng
 
 // --- The field ---------------------------------------------------------------------------------
 
-/** A driver as shown and raced: today's name and number, the ratings, team and seat the season started with. */
+/** A driver as shown and raced: today's name and number, and the rest as the season started. */
 export function seasonDriver(s: SeasonRecord, id: string): DriverDef {
   const saved = s.drivers.find((d) => d.id === id);
   if (!saved) throw new Error(`driver "${id}" isn't in this season`);
-  const live = DRIVERS.find((d) => d.id === id);
-  return live ? { ...live, team: saved.team, seat: saved.seat, ratings: saved.ratings } : saved;
+  const live = DRIVERS.find((d) => d.id === id) ?? FREE_AGENTS.find((d) => d.id === id);
+  if (!live) return saved;
+  const { id: _id, name, nationality, code, number } = live;
+  return { ...saved, name, nationality, code, number, age: saved.age ?? live.age };
 }
 
 export function seasonTeam(s: SeasonRecord, id: string): TeamDef {
