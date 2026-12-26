@@ -41,3 +41,9 @@
 - **File(s):** `CLAUDE.md` ("Event format" section)
 - **Need:** it still says event points come from the heats only, and championship points from the semis and the final. Every race now gives event points, and the top 25 of an event score championship points. `docs/series.md` has the details.
 - **Workaround meanwhile:** Series follows `docs/series.md`.
+
+## Choosing one-off liveries in the spec   (status: open)
+- **To:** Luke
+- **File(s):** `CLAUDE.md` ("Liveries" section, "One-off liveries")
+- **Need:** it says one-offs turn up at random. That is now only for the teams you don't manage. For your own team you choose them.
+- **Workaround meanwhile:** Series follows `docs/series.md`.

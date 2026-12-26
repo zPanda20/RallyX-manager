@@ -15,6 +15,7 @@ export function callsScreen(ui: SeasonUi, raceId: string): HTMLElement {
   const { trackId, weather } = season.calendar[event];
   const def = trackDef(trackId);
   const { liveries } = season.events[event];
+  let grid = startingGrid(season, race, def, liveries);
   return h('main', {},
     h('div', { class: 'bar' },
       h('div', {}, h('p', { class: 'kicker' }, `${eventName(season, event)} · Pre-race calls`), title(race.name),
@@ -24,8 +25,13 @@ export function callsScreen(ui: SeasonUi, raceId: string): HTMLElement {
         button('Skip to result', () => ui.start(race, 'skip')),
         button('Watch race', () => ui.start(race, 'watch'), 'primary'))),
     h('div', { class: 'calls-columns' },
-      h('section', { class: 'panel race' }, h('header', {}, h('h3', {}, 'Starting grid')), startingGrid(season, race, def, liveries)),
-      callsCards(season, race, ui.calls, conditionsAt(trackId, weather), liveries)));
+      h('section', { class: 'panel race' }, h('header', {}, h('h3', {}, 'Starting grid')), grid),
+      callsCards(season, race, ui.calls, conditionsAt(trackId, weather), liveries, (id, livery) => {
+        ui.setLivery(id, livery);
+        const before = grid;
+        grid = startingGrid(season, race, def, season.events[event].liveries);
+        before.replaceWith(grid);
+      })));
 }
 
 export function resultScreen(ui: SeasonUi, raceId: string): HTMLElement {

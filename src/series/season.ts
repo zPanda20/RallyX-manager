@@ -13,7 +13,7 @@ import { FORMAT, POINTS, type FormatConfig, type SeasonPoints } from './config';
 import { conditionsAt } from './conditions';
 import { eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan } from './format';
 import { entryDraw, openingMoney, type Contract, type Money } from './money';
-import { drawOneOffs } from './oneOffs';
+import { drawOneOffs, oneOffsOf } from './oneOffs';
 import { buildSpec } from './races';
 import { regionById, roundsIn, seasonTracks } from './regions';
 import { seedFrom, shuffled } from './seeds';
@@ -172,9 +172,9 @@ function scorers(s: SeasonRecord, seeding: string[]): number {
   return seeding.filter((id) => scored.has(id)).length;
 }
 
-/** Seasons started before one-off liveries use today's chance. */
+/** The other teams' one-offs: the player picks their own. Seasons started before one-off liveries use today's chance. */
 function oneOffs(s: SeasonRecord, eventId: string, seeding: string[]): Record<string, string> {
-  return drawOneOffs(s.seed, eventId, seeding, s.drivers, (s.format.oneOffLiveries ?? FORMAT.oneOffLiveries)?.chance ?? 0);
+  return drawOneOffs(s.seed, eventId, seeding, s.drivers.filter((d) => d.team !== s.teamId), (s.format.oneOffLiveries ?? FORMAT.oneOffLiveries)?.chance ?? 0);
 }
 
 /**
@@ -205,8 +205,30 @@ export function addPlayerCar(s: SeasonRecord, driverId: string): void {
   const entered = new Set([...ev.seeding.filter((id) => id !== out), driverId]);
   ev.seeding = order.filter((id) => entered.has(id));
   ev.scorers = scorers(s, ev.seeding);
-  // The car that made way may have had one.
-  ev.liveries = oneOffs(s, ev.id, ev.seeding);
+  // The car that made way may have had one. The player's own picks stay.
+  const picked = Object.entries(ev.liveries ?? {}).filter(([id]) => playerDrivers(s).includes(id));
+  ev.liveries = { ...oneOffs(s, ev.id, ev.seeding), ...Object.fromEntries(picked) };
+}
+
+/**
+ * The one-off liveries the player can put on their cars, and which of their
+ * drivers are in the current event to wear them. Null when there is nothing
+ * to choose: no such liveries, or the season is over.
+ */
+export function liveryChoice(s: SeasonRecord): { liveries: string[]; drivers: string[] } | null {
+  const liveries = s.teamId === null ? [] : oneOffsOf(s.teamId);
+  if (!liveries.length || seasonState(s).current === null) return null;
+  const { seeding } = s.events[s.events.length - 1];
+  return { liveries, drivers: playerDrivers(s).filter((id) => seeding.includes(id)) };
+}
+
+/** Put a one-off on one of the player's cars from its next race to the end of the event, or null for the usual livery. */
+export function wearLivery(s: SeasonRecord, driverId: string, livery: string | null): void {
+  const choice = liveryChoice(s);
+  if (!choice?.drivers.includes(driverId) || (livery !== null && !choice.liveries.includes(livery))) throw new Error(`${driverId} can't run ${livery ?? 'the usual livery'}`);
+  const ev = s.events[s.events.length - 1];
+  const { [driverId]: _before, ...rest } = ev.liveries ?? {};
+  ev.liveries = livery === null ? rest : { ...rest, [driverId]: livery };
 }
 
 const draw = (s: SeasonRecord) => shuffled(s.drivers.map((d) => d.id), createRng(seedFrom(s.seed, 'draw')));

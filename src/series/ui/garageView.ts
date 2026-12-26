@@ -11,6 +11,8 @@ import type { Theme } from './theme';
 export interface GarageView {
   /** Move in on one car, or back to all of them. */
   focus(index: number | null): void;
+  /** Change one car's livery. Undefined is its usual one. */
+  wear(index: number, livery?: string): Promise<void>;
   dispose(): void;
 }
 
@@ -74,11 +76,14 @@ export async function createGarageView(canvas: HTMLCanvasElement, team: TeamDef,
     scene.add(sign);
   }
 
+  const liveryOf = (driver: DriverDef, liveryId?: string) => resolveLivery({ liveryId, teamId: team.id, seat: driver.seat, teamColours: team.colours });
   const shadow = flat('#000000', 0.45);
   const shadowShape = own(new THREE.CircleGeometry(1, 40));
+  const raceCars: RaceCar[] = [];
   const placed = await Promise.all(cars.map(async ({ driver, livery }, i) => {
     const car = own(new RaceCar(await loadCar(carOf(team).id)));
-    await car.applyLivery(resolveLivery({ liveryId: livery, teamId: team.id, seat: driver.seat, teamColours: team.colours }));
+    raceCars[i] = car;
+    await car.applyLivery(liveryOf(driver, livery));
     car.setNumber(driver.number);
     const spot = new THREE.Group();
     spot.position.x = (i - (cars.length - 1) / 2) * BAY;
@@ -93,6 +98,8 @@ export async function createGarageView(canvas: HTMLCanvasElement, team: TeamDef,
     return spot;
   }));
 
+  /** One change at a time, so the last one asked for is the one that stays. */
+  let painting = Promise.resolve();
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 80);
   const eye = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -157,6 +164,9 @@ export async function createGarageView(canvas: HTMLCanvasElement, team: TeamDef,
     focus(index) {
       chosen = index;
       turned = 0;
+    },
+    wear(index, livery) {
+      return (painting = painting.then(() => raceCars[index].applyLivery(liveryOf(cars[index].driver, livery))));
     },
     dispose() {
       renderer.setAnimationLoop(null);
