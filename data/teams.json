@@ -47,7 +47,7 @@
     { "id": "hyundai-n-motorsport", "name": "Hyundai N Motorsport", "short": "HYN", "car": "hyundai-pony", "colours": ["#A7CCE4", "#172D4A"] },
     { "id": "artemis-racing", "name": "Artemis Racing", "short": "ART", "car": "lynk-co", "colours": ["#202B65", "#B4B9C8"] },
     { "id": "puma-racing", "name": "Puma Racing", "short": "PUM", "car": "toyota-celica", "colours": ["#E1251B", "#1B1D20"] },
-    { "id": "oakley-racing", "name": "Oakley Racing", "short": "OAK", "car": "dacia-1300", "colours": ["#BF6634", "#26353B"] },
+    { "id": "oakley-racing", "name": "Copperline Racing", "short": "CPL", "car": "dacia-1300", "colours": ["#BF6634", "#26353B"] },
     { "id": "manor", "name": "Manor", "short": "MNR", "car": "mg-metro", "colours": ["#F7F4E9", "#E58538"] },
     { "id": "peak-racing", "name": "PEAK Racing", "short": "PEK", "car": "peugeot-205", "colours": ["#BDE7F3", "#F4F5F2"] },
     { "id": "shell-racing", "name": "Zugvogel Rennsport", "short": "ZUG", "car": "bmw-m3", "colours": ["#14171A", "#F3C830"] },
