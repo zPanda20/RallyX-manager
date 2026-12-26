@@ -112,7 +112,7 @@ body.race [hidden] { display: none !important; }
 #map .out { opacity: 0.35; }
 
 /* Controls: gone while nobody touches the mouse, like on TV. */
-#controls { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; width: max-content; display: flex; gap: 4px; align-items: center; padding: 6px;
+#controls { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; width: max-content; max-width: calc(100vw - 16px); box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; align-items: center; padding: 6px;
   background: var(--panel); white-space: nowrap; transition: opacity 0.25s; z-index: 2; }
 body.idle #controls:not(:focus-within, :hover, :has(#sound-panel:not([hidden]))) { opacity: 0; }
 body.idle { cursor: none; }
@@ -123,6 +123,9 @@ body.idle { cursor: none; }
 #controls button.active { background: #fff; color: #0d1117; }
 #controls button:focus-visible, #controls select:focus-visible, #results button:focus-visible, #gap-mode:focus-visible { outline: 2px solid var(--joker); outline-offset: 1px; }
 #controls .sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.2); margin: 0 4px; }
+#fullscreen { display: grid; place-items: center; }
+#fullscreen svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+#fullscreen:not(.on) .leave, #fullscreen.on .enter { display: none; }
 #sound { position: relative; }
 #sound-panel:not([hidden]) { position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; display: grid; gap: 4px; padding: 12px 14px 8px; background: var(--panel); font-size: 0.86rem; }
 #sound-panel label { display: grid; grid-template-columns: 58px 150px 40px; align-items: center; gap: 8px; }
@@ -169,6 +172,8 @@ body.idle { cursor: none; }
   #map { width: 150px; }
   #name-card { zoom: 0.85; }
 }
+/* The controls take two or three rows here. */
+@media (max-width: 900px) { #sound-hint { bottom: 136px; } }
 @media (prefers-reduced-motion: reduce) {
   #tower li, #popup, #name-card { transition: none; }
   #tower .joker.on { animation: none; }
