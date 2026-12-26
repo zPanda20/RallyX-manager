@@ -176,6 +176,8 @@ export interface CarResult {
   /** 'dnf' after a retirement. */
   status: 'finished' | 'dnf';
   note?: string;
+  /** Hard contacts this car caused: the other car, and the closing speed (m/s). Missing without any. */
+  hits?: { car: number; speed: number }[];
 }
 
 /**

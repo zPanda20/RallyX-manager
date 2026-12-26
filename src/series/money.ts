@@ -64,6 +64,7 @@ export const CONFIG: MarketConfig = {
   // Without the car to look at, history with a manufacturer has to count for more.
   deals: { ...DEFAULT_MARKET.deals, weights: { car: 0, price: 0.32, support: 0.37, history: 0.31 } },
   oil: { ...DEFAULT_MARKET.oil, weights: { ...DEFAULT_MARKET.oil.weights, reliability: marketJson.oil.reliability } },
+  midSeason: { ...DEFAULT_MARKET.midSeason, ...marketJson.midSeason },
   salary: marketJson.salary,
   prize: marketJson.prize,
 };

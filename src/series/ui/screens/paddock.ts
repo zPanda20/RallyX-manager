@@ -1,6 +1,6 @@
 /** Every team of a championship. Each opens its own page. */
 import { carLabel, carOf } from '../../../sim/cars';
-import { championshipName, seasonDriver, seasonState, seasonTeam } from '../../season';
+import { championshipName, racing, seasonDriver, seasonState, seasonTeam } from '../../season';
 import { carPicture } from '../carPictures';
 import { h, logo, ordinal, title } from '../dom';
 import { credits } from '../money';
@@ -15,7 +15,7 @@ export function paddockScreen(ui: SeasonUi, region?: string): HTMLElement {
     regionTabs(ui, 'paddock', s),
     h('div', { class: 'paddock' }, st.teams.map((x) => {
       const team = seasonTeam(s, x.id);
-      const drivers = s.drivers.filter((d) => d.team === x.id).map((d) => seasonDriver(s, d.id)).sort((a, b) => a.seat - b.seat);
+      const drivers = racing(s).filter((d) => d.team === x.id).map((d) => seasonDriver(s, d.id)).sort((a, b) => a.seat - b.seat);
       return h('a', { class: `card ${x.id === s.teamId ? 'mine' : ''}`, href: x.id === s.teamId ? '#garage' : `#team/${x.id}` },
         h('span', { class: 'card-top' }, logo(team, 56), h('span', { class: 'two-lines' }, h('b', {}, team.name), h('small', {}, carLabel(carOf(team)))), carPicture(drivers[0])),
         h('span', { class: 'names' }, drivers.map((d) => d.name).join(' · ')),

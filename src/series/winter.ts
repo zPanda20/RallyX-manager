@@ -10,7 +10,8 @@ import { createRng } from '../sim/rng';
 import type { DriverDef, DriverRatings, FreeAgentDef } from '../sim/types';
 import { overall } from './money';
 import { REGIONS, regionOfTeam } from './regions';
-import { seasonDriver, type SeasonRecord } from './season';
+import { withoutSeat } from './midSeason';
+import { seasonDriver, seated, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
 
 const NAMES = namesJson.nationalities as Record<string, { first: string[]; last: string[] }>;
@@ -29,15 +30,11 @@ export interface Winter {
   gone: string[];
 }
 
-/** All drivers of a regional season, with the other regions' too. */
-export const everyone = (s: SeasonRecord): DriverDef[] => [s, ...(s.others ?? [])].flatMap((r) => r.drivers.map((d) => seasonDriver(r, d.id)));
+/** Everyone with a seat in a regional season, and in the other regions' too. */
+export const everyone = (s: SeasonRecord): DriverDef[] => [s, ...(s.others ?? [])].flatMap((r) => seated(r).map((d) => seasonDriver(r, d.id)));
 
-/** Seasons from before free agents have today's. */
-export function freeAgentsOf(s: SeasonRecord): FreeAgentDef[] {
-  if (s.freeAgents) return s.freeAgents;
-  const driving = new Set(everyone(s).map((d) => d.id));
-  return FREE_AGENTS.filter((d) => !driving.has(d.id));
-}
+/** Everyone without a seat in any region, with those who lost theirs or only stood in. */
+export const freeAgentsOf = (s: SeasonRecord): FreeAgentDef[] => [s, ...(s.others ?? [])].flatMap(withoutSeat);
 
 /** Between -1 and 1 most of the time, about 0 on average, with a standard deviation of 1. */
 const bell = (rng: () => number): number => (rng() + rng() + rng() + rng() + rng() + rng() - 3) * Math.SQRT2;
@@ -125,10 +122,13 @@ export function winterAfter(s: SeasonRecord): Winter {
     codes: new Set(racing.map((d) => d.code)),
     numbers: new Set(racing.map((d) => String(d.number))),
   };
-  const newcomers = REGIONS.flatMap((r) => {
-    const rng = createRng(seedFrom(s.seed, `winter/newcomers/${r.id}`));
-    const left = retired.filter((d) => ('team' in d ? regionOfTeam(d.team).id : d.region) === r.id).length;
-    return Array.from({ length: left }, () => newcomer(r.id, rng, taken));
+  // Everyone who retires makes room for a newcomer, in the region with the fewest drivers to choose from.
+  const waiting = new Map(REGIONS.map((r) => [r.id, pool.filter((d) => d.region === r.id).length]));
+  const rng = createRng(seedFrom(s.seed, 'winter/newcomers'));
+  const newcomers = retired.map(() => {
+    const [region, n] = [...waiting].reduce((a, b) => (b[1] < a[1] ? b : a));
+    waiting.set(region, n + 1);
+    return newcomer(region, rng, taken);
   });
 
   return { drivers: staying, freeAgents: [...pool, ...newcomers], retired, newcomers: newcomers.map((d) => d.id), gone };

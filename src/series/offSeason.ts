@@ -8,14 +8,14 @@
  */
 import {
   offerScore, startOffSeason, stepOffSeason,
-  type ContractStatus, type MarketDecision, type MarketDriver, type MarketState, type MarketTeam, type MoveReason, type Offer,
+  type Contract as MarketContract, type ContractStatus, type MarketDecision, type MarketDriver, type MarketState, type MarketTeam, type MoveReason, type Offer,
 } from 'race-manager-3d-engine/market';
 import { carOf } from '../sim/cars';
 import { createRng } from '../sim/rng';
 import type { DriverDef, FreeAgentDef } from '../sim/types';
 import { CONFIG, isFactory, OIL_PARTNERS, oilPartner, oilPays, overall, PAINTED, PRICES, prizeFor, salaries, tenths, WORLD_BONUS, type Accounts, type Contract, type Money, type Rated } from './money';
 import { regionOfTeam } from './regions';
-import { seasonState, seasonTeam, type SeasonRecord } from './season';
+import { seasonState, seasonTeam, seated, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
 import type { Winter } from './winter';
 
@@ -83,7 +83,50 @@ function boss(teamId: string): MarketTeam['boss'] {
 const NEVER = 1e6;
 
 const byRating = (a: Rated, b: Rated): number => overall(b) - overall(a) || (a.id < b.id ? -1 : 1);
-const seatId = (d: { team: string; seat: number }): string => `${d.team}/${d.seat}`;
+export const seatId = (d: { team: string; seat: number }): string => `${d.team}/${d.seat}`;
+
+export function marketDriver(d: DriverDef | FreeAgentDef, region: string): MarketDriver {
+  return { id: d.id, overall: overall(d), age: d.age ?? 30, region, ...character(d.id) };
+}
+
+/** A team of a regional season, with a seat for everybody who has a contract there. */
+export function marketTeam(r: SeasonRecord, teamId: string, money: number): MarketTeam {
+  return {
+    id: teamId,
+    kind: isFactory(teamId) ? 'factory' : 'customer',
+    manufacturer: carOf(seasonTeam(r, teamId)).make,
+    manufacturerUntil: NEVER,
+    setupKnowledge: 1,
+    brandHistory: {},
+    oil: { ...r.oil![teamId] },
+    tyre: 'control',
+    money,
+    region: r.region!,
+    boss: boss(teamId),
+    seats: seated(r).filter((d) => d.team === teamId).sort((a, b) => a.seat - b.seat).map((d) => ({ id: seatId(d), driver: d.id })),
+  };
+}
+
+export const marketMakers = (teams: number): MarketState['manufacturers'] =>
+  Object.entries(PRICES).map(([id, price]) => ({ id, carLevel: 50, price, support: 50, customerSlots: teams }));
+
+export function marketContract(r: SeasonRecord, d: DriverDef): MarketContract {
+  const { until, salary, status, maker } = r.contracts![d.id];
+  const by = isFactory(d.team) ? carOf(seasonTeam(r, d.team)).make : maker;
+  return {
+    driver: d.id,
+    ...(by ? { holder: { type: 'manufacturer' as const, id: by }, placedAt: d.team } : { holder: { type: 'team' as const, id: d.team } }),
+    from: 1, until, salary, buyout: tenths(salary * CONFIG.buyout), status: status ?? 'equal',
+  };
+}
+
+/** The contracts of a market as a season keeps them. */
+export const savedContracts = (contracts: MarketContract[]): Record<string, Contract> => Object.fromEntries(contracts.map((c): [string, Contract] => [c.driver, {
+  until: c.until,
+  salary: c.salary,
+  ...(c.status === 'equal' ? {} : { status: c.status }),
+  ...(c.holder.type === 'manufacturer' && !isFactory(c.placedAt!) ? { maker: c.holder.id } : {}),
+}]));
 
 /** The market as the season ended. */
 function marketOf(s: SeasonRecord, winter: Winter): Pick<OffSeasonRun, 'state' | 'income' | 'seats'> {
@@ -94,25 +137,11 @@ function marketOf(s: SeasonRecord, winter: Winter): Pick<OffSeasonRun, 'state' |
   const standings = regions.map((r) => seasonState(r).teams.map((t) => t.id));
   const income: OffSeasonRun['income'] = {};
   const teams = regions.flatMap((r, i) => r.teams.map((t): MarketTeam => {
-    const drivers = r.drivers.filter((d) => d.team === t.id).sort((a, b) => a.seat - b.seat);
-    const { make } = carOf(seasonTeam(r, t.id));
     const before = r.money![t.id];
+    const drivers = seated(r).filter((d) => d.team === t.id);
     const world = WORLD_BONUS * drivers.filter((d) => inWorld.has(d.id)).length;
     income[t.id] = { before, world, prize: prizeFor(standings[i].indexOf(t.id) + 1, standings[i].length, drivers.length) };
-    return {
-      id: t.id,
-      kind: isFactory(t.id) ? 'factory' : 'customer',
-      manufacturer: make,
-      manufacturerUntil: NEVER,
-      setupKnowledge: 1,
-      brandHistory: {},
-      oil: { ...r.oil![t.id] },
-      tyre: 'control',
-      money: before + world,
-      region: r.region!,
-      boss: boss(t.id),
-      seats: drivers.map((d) => ({ id: seatId(d), driver: d.id })),
-    };
+    return marketTeam(r, t.id, before + world);
   }));
   return {
     income,
@@ -122,20 +151,11 @@ function marketOf(s: SeasonRecord, winter: Winter): Pick<OffSeasonRun, 'state' |
       seed: s.seed,
       season,
       // The market makes everybody a year older, which winter.ts has already done.
-      drivers: [...winter.drivers, ...winter.freeAgents].map((d) => ({ id: d.id, overall: overall(d), age: (d.age ?? 30) - 1, region: home(d), ...character(d.id) })),
+      drivers: [...winter.drivers, ...winter.freeAgents].map((d) => ({ ...marketDriver(d, home(d)), age: (d.age ?? 30) - 1 })),
       teams,
-      manufacturers: Object.entries(PRICES).map(([id, price]) => ({ id, carLevel: 50, price, support: 50, customerSlots: teams.length })),
+      manufacturers: marketMakers(teams.length),
       oilPartners: OIL_PARTNERS,
-      contracts: regions.flatMap((r) => r.drivers.map((d) => {
-        const { until, salary, status, maker } = r.contracts![d.id];
-        const { make } = carOf(seasonTeam(r, d.team));
-        const by = isFactory(d.team) ? make : maker;
-        return {
-          driver: d.id,
-          ...(by ? { holder: { type: 'manufacturer' as const, id: by }, placedAt: d.team } : { holder: { type: 'team' as const, id: d.team } }),
-          from: 1, until, salary, buyout: tenths(salary * CONFIG.buyout), status: status ?? 'equal',
-        };
-      })),
+      contracts: regions.flatMap((r) => seated(r).map((d) => marketContract(r, d))),
       standings,
       inSeason: null,
       offSeason: null,
@@ -248,12 +268,7 @@ export function settled(run: OffSeasonRun): NextField {
     return { ...def, region: regionOfTeam(team).id };
   });
 
-  const contracts = Object.fromEntries(state.contracts.map((c): [string, Contract] => [c.driver, {
-    until: c.until,
-    salary: c.salary,
-    ...(c.status === 'equal' ? {} : { status: c.status }),
-    ...(c.holder.type === 'manufacturer' && !isFactory(c.placedAt!) ? { maker: c.holder.id } : {}),
-  }]));
+  const contracts = savedContracts(state.contracts);
   const market: Money = { money: {}, contracts, oil: Object.fromEntries(state.teams.map((t) => [t.id, t.oil])) };
   const accounts: Record<string, Accounts> = {};
   for (const t of state.teams) {

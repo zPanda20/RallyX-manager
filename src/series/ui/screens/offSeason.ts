@@ -6,7 +6,7 @@ import { CONFIG, OIL_PARTNERS, oilPays, overall } from '../../money';
 import { available, backingOf, ending, interest, left, openSeats, question, settled, teamOf, type OffSeasonRun, type Question, type Transfer } from '../../offSeason';
 import { regionById, REGIONS, regionOfTeam } from '../../regions';
 import { seasonTeam, type SeasonRecord } from '../../season';
-import { everyone } from '../../winter';
+import { everyone, freeAgentsOf } from '../../winter';
 import { button, h, logo, title } from '../dom';
 import { accountsList, amount, contractLine, credits, OIL_NAMES } from '../money';
 import { ratingBars } from '../callsView';
@@ -214,7 +214,7 @@ function transfersTable(s: SeasonRecord, transfers: Transfer[], drivers: Map<str
     })));
 }
 
-const driversNow = (s: SeasonRecord): Map<string, Driver> => new Map([...everyone(s), ...(s.freeAgents ?? [])].map((d) => [d.id, d]));
+const driversNow = (s: SeasonRecord): Map<string, Driver> => new Map([...everyone(s), ...freeAgentsOf(s)].map((d) => [d.id, d]));
 
 /** #transfers, or #transfers/europe. */
 export function transfersScreen(ui: SeasonUi, region = ui.saved.region!): HTMLElement {
@@ -238,7 +238,7 @@ export function transfersPanel({ saved: s, season }: SeasonUi): HTMLElement | nu
     if (!to) return [name, ` leaves ${at(from!)} without a new team`];
     return from ? [name, ` moves from ${at(from)} to ${at(to)}`] : [name, ` joins ${at(to)} from the free agents`];
   };
-  return h('section', { class: 'panel transfers' },
+  return h('section', { class: 'panel' },
     h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Transfer news'), h('p', {}, `${all.length} moves in ${regionById(s.region!).name} this winter.`)), h('a', { class: 'btn small', href: '#transfers' }, 'All transfers')),
-    h('ul', {}, top.map((t) => h('li', { class: own.includes(t) ? 'mine' : '' }, logo(seasonTeam(s, t.to ?? t.from!), 32), h('span', {}, ...line(t))))));
+    h('ul', { class: 'stories' }, top.map((t) => h('li', { class: own.includes(t) ? 'mine' : '' }, logo(seasonTeam(s, t.to ?? t.from!), 32), h('span', {}, ...line(t))))));
 }

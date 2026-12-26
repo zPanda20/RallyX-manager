@@ -24,13 +24,14 @@ import { FORMAT, POINTS, pointsFor, type OldPointsConfig, type PointsTable } fro
 import { eventShape, eventState, recordResult, rowsFromResults, type EventRecord, type EventState, type RacePlan, type RaceRow } from '../src/series/format';
 import { REGIONS, roundsIn, seasonTracks } from '../src/series/regions';
 import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
+import { decideSeat, seatQuestions, withoutSeat } from '../src/series/midSeason';
 import { placesPerRegion, qualifiers, startWorld } from '../src/series/world';
-import { isComplete, nextSeason, yearOf } from '../src/series/career';
+import { isComplete, nextSeason, withMidSeason, yearOf } from '../src/series/career';
 import { carPrice, entryDraw, OIL_PARTNERS, oilPartner, oilPays, overall, PAINTED, prizeFor, type Money } from '../src/series/money';
 import { available, backingOf, decide, ending, interest, left, openSeats, paidBy, question, runOffSeason, settled, teamOf } from '../src/series/offSeason';
-import { everyone, winterAfter } from '../src/series/winter';
+import { everyone, freeAgentsOf, winterAfter } from '../src/series/winter';
 import { clearSlot, continueSeason, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
-import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, liveryChoice, playerDrivers, seasonState, specFor, wearLivery, type SeasonRecord, type SeasonState } from '../src/series/season';
+import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, liveryChoice, playerDrivers, racing, seasonState, seated, specFor, teamAt, wearLivery, type SeasonRecord, type SeasonState } from '../src/series/season';
 import { shuffled } from '../src/series/seeds';
 import { RacePool } from './series-pool';
 import type { CarResult, DriverDef } from '../src/sim/types';
@@ -215,7 +216,7 @@ function checkStandings(s: SeasonRecord, st: SeasonState) {
   check(sameSet(st.drivers.map((d) => d.id), s.drivers.map((d) => d.id)), `${s.id}: standings don't have every driver exactly once`);
   check(st.drivers.every((d) => d.points === (want.get(d.id) ?? 0)), `${s.id}: a driver's championship points don't add up`);
   for (const t of st.teams) {
-    const p = s.drivers.filter((d) => d.team === t.id).reduce((a, d) => a + (want.get(d.id) ?? 0), 0);
+    const p = done.flatMap((e, i) => e.classification!.filter((c) => teamAt(s, c.driverId, i) === t.id)).reduce((a, c) => a + c.points, 0);
     check(t.points === p, `${s.id}: team ${t.id} has ${t.points} points, its drivers have ${p}`);
   }
   for (const table of [st.drivers, st.teams]) {
@@ -236,12 +237,13 @@ class MemoryStore {
 /** A save as version 1 made it, with drivers' old ids and no seats, comes back as the season it was. */
 function checkVersion1(s: SeasonRecord, store: MemoryStore) {
   const oldIds = new Map(Object.entries(driverIds).map(([old, id]) => [id, old]));
-  const load = (season: SeasonRecord) => {
-    const old = JSON.stringify(season).replace(/"seat":\d,/g, '').replace(/"([^"]*)"/g, (text, id: string) => (oldIds.has(id) ? `"${oldIds.get(id)}"` : text));
+  const load = (whole: SeasonRecord) => {
+    const season = withMidSeason(whole);
+    const old = JSON.stringify(whole).replace(/"seat":\d,/g, '').replace(/"([^"]*)"/g, (text, id: string) => (oldIds.has(id) ? `"${oldIds.get(id)}"` : text));
     check(old.includes('-driver-1"') && !old.includes('"seat"') && !old.includes(`"${season.drivers[0].id}"`), `${s.id}: the version 1 save was not made right`);
     store.setItem('rx.save.5', `{"version":1,"savedAt":"","season":${old}}`);
     const slot = readSlot(5, store);
-    return slot.status === 'ok' && JSON.stringify(slot.season) === JSON.stringify(season);
+    return slot.status === 'ok' && isDeepStrictEqual(slot.season, JSON.parse(JSON.stringify(season)));
   };
   check(load(s), `${s.id}: a version 1 save came back different`);
   // Drivers keep their seats when their teammates aren't all there.
@@ -249,9 +251,11 @@ function checkVersion1(s: SeasonRecord, store: MemoryStore) {
   clearSlot(5, store);
 }
 
-/** Saves from before money, and from before oil partners, get what they lack: the same every time, and nothing else changes. */
+const noMidSeason = { freeAgents: undefined, midSeason: undefined };
+
+/** Saves from before money, oil partners or changes during a season get what they lack: the same every time, and nothing else changes. */
 function checkBeforeMoney(s: SeasonRecord, store: MemoryStore) {
-  for (const [version, missing] of [[2, { money: undefined, contracts: undefined, oil: undefined }], [3, { oil: undefined }]] as const) {
+  for (const [version, missing] of [[2, { money: undefined, contracts: undefined, oil: undefined, ...noMidSeason }], [3, { oil: undefined, ...noMidSeason }], [4, noMidSeason]] as const) {
     const without = (r: SeasonRecord): SeasonRecord => ({ ...r, ...missing, ...(r.others ? { others: r.others.map(without) } : {}) });
     const old = JSON.stringify({ version, savedAt: '', season: without(s) });
     const load = () => {
@@ -276,7 +280,7 @@ function checkMoney(s: SeasonRecord) {
       const { partner, until } = r.oil![t.id];
       return OIL_PARTNERS.some((p) => p.id === partner) && until >= yearOf(s) && until < yearOf(s) + 3 && (!PAINTED[t.id] || PAINTED[t.id] === partner);
     }) && Object.keys(r.oil!).length === r.teams.length, `${r.id}: a wrong oil partner`);
-    check(sameSet(Object.keys(r.contracts!), r.drivers.map((d) => d.id)), `${r.id}: not every driver has a contract`);
+    check(sameSet(Object.keys(r.contracts!), seated(r).map((d) => d.id)) && seated(r).length === r.teams.length * 4, `${r.id}: not one contract for every seat`);
     check(Object.values(r.contracts!).every((c) => c.until >= yearOf(s) && c.until < yearOf(s) + 3 && c.salary >= 0 && c.salary <= 50), `${r.id}: an impossible contract`);
   }
 }
@@ -284,6 +288,8 @@ function checkMoney(s: SeasonRecord) {
 function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
   const results: CarResult[] = shuffled(Array.from({ length: cars }, (_, i) => i), rng).map((car, i) => ({
     car, position: i + 1, finishTime: 200 + i, penalty: 0, totalTime: 200 + i, lapTimes: [], bestLap: 45 + rng(), jokerLap: 1, gridPosition: car + 1, status: 'finished',
+    // About as many as in a real race, and as rarely a very hard one.
+    ...(rng() < 0.08 ? { hits: [{ car: (car + 1 + Math.floor(rng() * (cars - 1))) % cars, speed: 5 + 17 * rng() ** 10 }] } : {}),
   }));
   return { specId: id, results, skipped: true };
 }
@@ -360,6 +366,77 @@ const madeUp = [
   }),
 ];
 
+const count = { rounds: 0, sacked: 0, poached: 0, injured: 0, lastChances: 0, asked: 0, decided: 0 };
+
+/** Every change of driver has a reason the player can read, and everybody races for the team they are said to. */
+function checkMidSeason(s: SeasonRecord, sackedByPlayer: Set<string>): void {
+  const { changes, news, covers, before } = s.midSeason!;
+  const rounds = seasonState(s).events.filter((e) => e.classification).length;
+  check(!before && !Object.keys(covers).length, `${s.id}: something is left open after the last round`);
+  check(sameSet([...s.drivers.map((d) => d.id), ...withoutSeat(s).filter((d) => !s.drivers.some((x) => x.id === d.id)).map((d) => d.id)], [...new Set([...s.drivers, ...withoutSeat(s)].map((d) => d.id))]), `${s.id}: a driver twice`);
+  // Back from the last line-up to the first.
+  const at = new Map(racing(s).map((d) => [d.id, `${d.team}/${d.seat}`]));
+  for (let round = rounds; round >= 0; round--) {
+    check(at.size === s.teams.length * 4 && new Set(at.values()).size === at.size, `${s.id}: not one driver for every seat in round ${round + 1}`);
+    if (round < rounds) {
+      check(s.events[round].seeding.every((id) => at.has(id)), `${s.id}: someone without a seat raced in round ${round + 1}`);
+      check([...at].every(([id, seat]) => teamAt(s, id, round) === seat.split('/')[0]), `${s.id}: wrong teams in round ${round + 1}`);
+    }
+    const now = changes.filter((c) => c.after === round);
+    const said = news.filter((n) => n.round === round);
+    for (const c of now) {
+      // Stand-ins leave quietly after the last round if their team wasn't in it.
+      const over = round === rounds && news.some((n) => n.type === 'injured' && n.drivers.includes(c.driver));
+      check(over || said.some((n) => ['sacked', 'signed', 'poached', 'injured', 'returned'].includes(n.type) && (n.drivers.includes(c.driver) || n.teams.some((t) => c.from?.startsWith(`${t}/`) && c.to?.startsWith(`${t}/`)))), `${s.id}: no news of why ${c.driver} went from ${c.from} to ${c.to} after round ${round}`);
+      if (c.to) at.delete(c.driver);
+    }
+    for (const c of now) if (c.from) at.set(c.driver, c.from);
+  }
+  for (const n of news) {
+    const [driver] = n.drivers;
+    if (n.type === 'sacked') {
+      check(n.round! >= 2 && n.round! <= 4 && !!n.facts.reason, `${s.id}: ${driver} was sacked after round ${n.round}`);
+      const warned = news.some((x) => x.round! < n.round! && x.drivers[0] === driver && ['rumour', 'final-chance'].includes(x.type));
+      // Losing the seat to a better stand-in comes without one.
+      check(n.teams[0] === s.teamId ? sackedByPlayer.has(driver) : warned || Number(n.facts.coverPosition) < Number(n.facts.position), `${s.id}: ${driver} was sacked ${n.teams[0] === s.teamId ? 'without the player' : 'without a warning'} after round ${n.round}: ${JSON.stringify(news.filter((x) => x.drivers.includes(driver)))}`);
+    }
+    if (n.type === 'injured') {
+      const out = Number(n.facts.rounds);
+      check(out >= 1 && out <= 4 && s.events.slice(n.round!, n.round! + out).every((e) => !e.seeding.includes(driver)), `${s.id}: ${driver} raced while ruled out`);
+    }
+  }
+  const said = (type: string) => news.filter((n) => n.type === type).length;
+  count.rounds += rounds;
+  count.sacked += said('sacked');
+  count.poached += said('poached');
+  count.injured += said('injured');
+  count.lastChances += said('final-chance');
+}
+
+/** The player looks at every seat, tries somebody and sometimes changes their mind. Returns whom they replaced. */
+function playSeats(s: SeasonRecord, rng: () => number): string[] {
+  return seatQuestions(s).flatMap(({ seat }) => {
+    // One decision can change who is free for the next.
+    const q = seatQuestions(s).find((x) => x.seat === seat)!;
+    count.asked++;
+    check(q.seat.startsWith(`${s.teamId}/`) && q.chosen === null, `${s.id}: a wrong question about ${q.seat}`);
+    if (!q.candidates.length) return [];
+    const driver = q.candidates[Math.floor(rng() * q.candidates.length)];
+    const before = JSON.stringify(s);
+    decideSeat(s, q.seat, { type: q.kind === 'injury' ? 'cover' : 'replace', seat: q.seat, driver });
+    const now = racing(s).find((d) => `${d.team}/${d.seat}` === q.seat);
+    check(now?.id === driver && seatQuestions(s).find((x) => x.seat === q.seat)?.chosen === driver, `${s.id}: ${driver} didn't get the seat ${q.seat}`);
+    check(q.kind === 'injury' || !racing(s).some((d) => d.id === q.driver), `${s.id}: ${q.driver} was replaced and still races`);
+    if (rng() < 0.5) {
+      decideSeat(s, q.seat, null);
+      check(JSON.stringify(s) === before, `${s.id}: taking a decision back left something behind`);
+      return [];
+    }
+    count.decided++;
+    return q.kind === 'injury' ? [] : [q.driver];
+  });
+}
+
 /** Run the other regions as far as the player's season allows, with made-up results. */
 function runOthers(s: SeasonRecord, rng: () => number) {
   const others = s.others ?? [];
@@ -394,7 +471,7 @@ function checkWorldStart(s: SeasonRecord): SeasonRecord {
   unfinished.others![1].events.push({ ...s.others![1].events[5], final: undefined });
   check(qualifiers(unfinished) === null, `${s.id}: the World Championship can start before every region has finished`);
   const world = startWorld(s);
-  const want = all.flatMap((r) => seasonState(r).drivers.slice(0, 24).map((d) => d.id));
+  const want = all.flatMap((r) => seasonState(r).drivers.map((d) => d.id).filter((id) => seated(r).some((d) => d.id === id)).slice(0, 24));
   check(startWorld(s) === world && s.world === world, `${s.id}: the World Championship was started twice`);
   check(placesPerRegion(s) === 24 && sameSet(world.drivers.map((d) => d.id), want), `${world.id}: not the top 24 of each region`);
   check(world.calendar.length === 3 && all.every((r) => world.calendar.filter((c) => r.calendar.some((x) => x.trackId === c.trackId)).length === 1), `${world.id}: not one round per region`);
@@ -402,6 +479,16 @@ function checkWorldStart(s: SeasonRecord): SeasonRecord {
   check(sameSet(playerDrivers(world), playerDrivers(s).filter((id) => want.includes(id))), `${world.id}: wrong drivers for the player`);
   check(championshipName(world) === 'World Championship', `${world.id}: wrong name`);
   return world;
+}
+
+/** To the end, with made-up results. */
+function finish(s: SeasonRecord, rng: () => number, betweenRounds = () => {}): void {
+  for (;;) {
+    betweenRounds();
+    const { current, events } = seasonState(s);
+    if (current === null) return;
+    for (const r of events[current].stages.find((y) => !y.done)!.races) applyOutcome(s, fakeOutcome(r.id, r.size, rng));
+  }
 }
 
 let biggestSave = 0;
@@ -415,9 +502,15 @@ for (let s of madeUp) {
   if (s.others) check(sameSet([s, ...s.others].map((x) => x.region!), REGIONS.map((r) => r.id)), `${s.id}: wrong other regions`);
   const store = new MemoryStore();
   const entries = new Set<string>();
+  const replaced = new Set<string>();
+  let looked = 1;
   check(s.calendar.length === s.format.season.events, `${s.id}: wrong number of events`);
   check(TRACKS.length < 2 || s.calendar.every((c, i) => i === 0 || c.trackId !== s.calendar[i - 1].trackId), `${s.id}: the same track twice running`);
   for (;;) {
+    if (s.midSeason && s.events.length > looked) {
+      looked = s.events.length;
+      for (const id of playSeats(s, rng)) replaced.add(id);
+    }
     const st = seasonState(s);
     checkStandings(s, st);
     if (st.current === null) break;
@@ -428,9 +521,12 @@ for (let s of madeUp) {
       const { min, max, automatic } = s.format.entry;
       check(!s.region || entry.length === FORMAT.regional!.entry, `${race.id}: ${entry.length} cars in a regional event`);
       check(new Set(entry).size === entry.length && (n < min ? entry.length === n : entry.length >= min && entry.length <= Math.min(n, max)), `${race.id}: ${entry.length} cars entered`);
-      if (st.current > 0) check(st.drivers.slice(0, automatic).every((d) => entry.includes(d.id)), `${race.id}: a driver in the top ${automatic} isn't entered`);
+      // Whoever is ruled out isn't there, and the next in line is.
+      const fit = new Set(racing(s).map((d) => d.id));
+      const table = st.drivers.filter((d) => fit.has(d.id));
+      if (st.current > 0) check(table.slice(0, automatic).every((d) => entry.includes(d.id)), `${race.id}: a driver in the top ${automatic} isn't entered`);
       // Bring the player's team up to the minimum, and check who made way.
-      const auto = st.current > 0 ? st.drivers.slice(0, automatic).map((d) => d.id) : [];
+      const auto = st.current > 0 ? table.slice(0, automatic).map((d) => d.id) : [];
       for (;;) {
         const { entered, canAdd, places } = entryChoice(s);
         check(places === Math.min(canAdd.length, Math.max(0, FORMAT.entry.playerMinimum - entered.length)), `${race.id}: wrong number of places for the player`);
@@ -447,7 +543,7 @@ for (let s of madeUp) {
     if (race.id.endsWith('heat3-r1')) {
       const ev = s.events[st.current];
       check(ev.scorers === ev.seeding.filter((id) => st.drivers.find((d) => d.id === id)!.points > 0).length, `${race.id}: wrong number of drivers with championship points`);
-      if (st.current > 0) check(race.grid![0] === st.drivers[0].id, `${race.id}: the championship leader isn't on pole in heat 3`);
+      if (st.current > 0) check(race.grid![0] === st.drivers.find((d) => ev.seeding.includes(d.id))!.id, `${race.id}: the championship leader isn't on pole in heat 3`);
     }
     const spec = specFor(s, race.id, './');
     const mine = race.grid!.filter((id) => playerDrivers(s).includes(id));
@@ -468,6 +564,8 @@ for (let s of madeUp) {
   check(entries.size === s.calendar.length, `${s.id}: two events with the same entry list`);
   biggestSave = Math.max(biggestSave, store.getItem('rx.save.2')!.length);
   if (s.region) {
+    checkMidSeason(s, replaced);
+    for (const other of s.others!) checkMidSeason(other, new Set());
     const world = checkWorldStart(s);
     parents.set(world.id, s);
     madeUp.push(world);
@@ -479,8 +577,15 @@ for (let s of madeUp) {
   store.setItem('rx.save.4', JSON.stringify({ version: SAVE_VERSION + 1, season: {} }));
   check(readSlot(3, store).status === 'broken' && readSlot(4, store).status === 'newer', 'a bad save was not spotted');
   if (s.region) {
-    checkVersion1(s, store);
-    checkBeforeMoney(s, store);
+    // Older versions had no changes during a season, so play one without them.
+    const plain = createSeason({ seed: s.seed, teamId: s.teamId, region: s.region });
+    joinOthers(plain);
+    for (const r of [plain, ...plain.others!]) {
+      Object.assign(r, noMidSeason);
+      finish(r, rng);
+    }
+    checkVersion1(plain, store);
+    checkBeforeMoney(plain, store);
   }
   clearSlot(2, store);
   check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
@@ -492,28 +597,24 @@ console.log(`Seasons: ${madeUp.length} made-up seasons checked, ${REGIONS.length
 
 /** To the end of its World Championship, with made-up results. */
 function playOut(s: SeasonRecord, rng: () => number): void {
-  const finish = (x: SeasonRecord) => {
-    for (;;) {
-      const { current, events } = seasonState(x);
-      if (current === null) return;
-      for (const r of events[current].stages.find((y) => !y.done)!.races) applyOutcome(x, fakeOutcome(r.id, r.size, rng));
-    }
-  };
-  [s, ...s.others!].forEach(finish);
+  const replaced = new Set<string>();
+  finish(s, rng, () => playSeats(s, rng).forEach((id) => replaced.add(id)));
+  for (const other of s.others!) finish(other, rng);
+  for (const r of [s, ...s.others!]) checkMidSeason(r, replaced);
   check(!isComplete(s), `${s.id}: complete without a World Championship`);
-  finish(startWorld(s));
+  finish(startWorld(s), rng);
   check(isComplete(s), `${s.id}: not complete after the World Championship`);
 }
 
 /** Every seat has one driver, and nobody shares an id, a code or a number. */
 function checkField(s: SeasonRecord): void {
-  const racing = everyone(s);
-  const all = [...racing, ...s.freeAgents!];
-  check(sameSet(racing.map((d) => `${d.team}/${d.seat}`), DRIVERS.map((d) => `${d.team}/${d.seat}`)), `${s.id}: not one driver for every seat`);
+  const seats = everyone(s);
+  const all = [...seats, ...freeAgentsOf(s)];
+  check(sameSet(seats.map((d) => `${d.team}/${d.seat}`), DRIVERS.map((d) => `${d.team}/${d.seat}`)), `${s.id}: not one driver for every seat`);
   check(all.length === DRIVERS.length + FREE_AGENTS.length, `${s.id}: ${all.length} drivers`);
   for (const key of ['id', 'code', 'number'] as const) check(new Set(all.map((d) => String(d[key]))).size === all.length, `${s.id}: two drivers with the same ${key}`);
   check(all.every((d) => d.age! >= 16 && Object.values(d.ratings).every((v) => Number.isInteger(v) && v >= 30 && v <= 99)), `${s.id}: an impossible age or rating`);
-  check(s.freeAgents!.every((d) => !('team' in d) && REGIONS.some((r) => r.id === d.region)), `${s.id}: a free agent with a team, or without a region`);
+  check(freeAgentsOf(s).every((d) => !('team' in d) && REGIONS.some((r) => r.id === d.region)), `${s.id}: a free agent with a team, or without a region`);
   check(!s.gone!.some((id) => all.some((d) => d.id === id)), `${s.id}: someone who retired is back`);
 }
 
@@ -644,15 +745,19 @@ function playOffSeason(s: SeasonRecord, team: string, rng: () => number): void {
       const last = [s, ...s.others!].find((x) => x.region === r.region)!.calendar.map((c) => c.trackId);
       check(REGIONS.find((x) => x.id === r.region)!.tracks.every((id) => last.includes(id) || r.calendar.some((c) => c.trackId === id)), `${r.id}: a track sat out twice running`);
     }
-    const now = [...everyone(next), ...next.freeAgents!];
+    const now = [...everyone(next), ...freeAgentsOf(next)];
     check(old.every((d) => now.some((x) => x.id === d.id && x.age === d.age! + 1) || next.gone!.includes(d.id)), `${next.id}: a driver disappeared, or didn't get older`);
-    check(playerDrivers(next).filter((id) => playerDrivers(s).includes(id)).every((id) => next.calls['last season'][id].joker === 'late'), `${next.id}: the player's calls weren't kept`);
+    check(playerDrivers(next).filter((id) => s.calls[race.id][id] && playerDrivers(s).includes(id)).every((id) => next.calls['last season'][id].joker === 'late'), `${next.id}: the player's calls weren't kept`);
     const { past } = next;
     const champion = seasonState(s.world!).drivers[0].id;
     check(past!.length === i + 1 && past![i].year === i + 1 && past![i].regions.length === 3 && past![i].world.driver === old.find((d) => d.id === champion)!.name, `${next.id}: wrong champions kept`);
     check(past![i].mine!.team === s.teamId, `${next.id}: the player's result wasn't kept`);
   }
   console.log(`Careers: ${teams.length} seasons in a row, saved and reloaded. A new season starts at ${Math.round(store.getItem('rx.save.1')!.length / 1024)} KB. The player's offers: ${offersTaken} of ${offersMade} taken.`);
+
+  const { rounds, sacked, poached, injured, lastChances, asked, decided } = count;
+  check(sacked > 0 && poached > 0 && injured > 0 && decided > 0 && sacked < lastChances / 2, `an odd set of changes during the seasons: ${JSON.stringify(count)}`);
+  console.log(`During the seasons, per region and season: ${[lastChances, sacked, poached, injured].map((n) => (n * 6 / rounds).toFixed(1)).join(', ')} last chances, sackings, drivers poached and drivers injured. The player was asked ${asked} times and replaced someone ${decided} times.`);
 
   // Winter after winter: the grid must stay as old, as good and as varied as it is today.
   const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
@@ -663,9 +768,9 @@ function playOffSeason(s: SeasonRecord, team: string, rng: () => number): void {
   let retired = 0;
   const WINTERS = 40;
   for (let year = 1; year <= WINTERS; year++) {
-    const s = createSeason({ seed: 5000 + year, teamId: null, region: 'europe', drivers });
-    joinOthers(s, {}, drivers);
-    Object.assign(s, { freeAgents, gone });
+    const s = createSeason({ seed: 5000 + year, teamId: null, region: 'europe', drivers, freeAgents });
+    joinOthers(s, {}, drivers, undefined, freeAgents);
+    s.gone = gone;
     checkField(s);
     const winter = winterAfter(s);
     gone = winter.gone;
@@ -687,7 +792,7 @@ function playOffSeason(s: SeasonRecord, team: string, rng: () => number): void {
 
 // --- 4. The real sim ---------------------------------------------------------------------------
 
-const code = new Map(DRIVERS.map((d) => [d.id, d.code]));
+const code = new Map([...DRIVERS, ...FREE_AGENTS].map((d) => [d.id, d.code]));
 /** Another seed, another region. */
 const region = REGIONS[seasonSeed % REGIONS.length].id;
 const season = createSeason({ seed: seasonSeed, teamId: null, region });
@@ -815,10 +920,13 @@ if (!quick) {
   const st = seasonState(season);
   check(st.current === null, 'the season did not finish');
   checkStandings(season, st);
+  checkMidSeason(season, new Set());
   console.log(`\n${championshipName(season)}, ${season.calendar.length} events, seed ${seasonSeed}: ${races} races, ${dnfs} retirements, ${penalties} time penalties, ${((performance.now() - t0) / 1000).toFixed(0)} s.`);
   console.log(`Calendar: ${season.calendar.map((c) => `${c.trackId} ${c.weather}`).join(', ')}`);
   console.log('Drivers: ' + st.drivers.slice(0, 10).map((d) => `${code.get(d.id)} ${d.points}${d.wins ? ` (${d.wins}W)` : ''}`).join(', '));
   console.log('Teams: ' + st.teams.slice(0, 5).map((t) => `${season.teams.find((x) => x.id === t.id)!.short} ${t.points}`).join(', '));
+  const news = season.midSeason!.news.filter((n) => n.type !== 'rumour');
+  console.log(`News: ${season.midSeason!.news.length - news.length} rumours, ${news.map((n) => `${n.type} ${code.get(n.drivers[0])} (${n.round})`).join(', ')}`);
 }
 
 pool.close();
