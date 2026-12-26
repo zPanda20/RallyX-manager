@@ -132,6 +132,18 @@
 .round-card .btn { justify-self: start; }
 
 /* --- Paddock and garage --- */
+.series .money ul { margin: 0; padding: 0 0 10px; list-style: none; }
+.money li { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 8px 18px; border-top: 1px solid var(--line); }
+.money .sum { font: 800 1.35rem/1 var(--head); white-space: nowrap; }
+.money .total { font-weight: 800; box-shadow: inset 0 2px 0 var(--accent); }
+.garage .money { margin-bottom: 24px; }
+.garage .money ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr)); column-gap: 24px; }
+.stack { display: grid; gap: 22px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag.quiet { background: rgba(0, 0, 0, 0.35); color: var(--muted); }
+.series .contract { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 4px; background: rgba(0, 0, 0, 0.28); font-size: 0.88rem; }
+.contract b { white-space: nowrap; }
+.contract.ends span { color: var(--yellow); }
 .paddock { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(390px, 100%), 1fr)); gap: 18px; }
 .paddock .car-corner { width: 128px; }
 .paddock .mine { box-shadow: inset 0 0 0 2px var(--accent), 4px 4px 0 var(--shadow); }

@@ -4,7 +4,9 @@ import { regionById, regionOfTeam, REGIONS } from '../../regions';
 import { playerDrivers, seasonTeam, type PastSeason, type SeasonRecord } from '../../season';
 import { everyone, winterAfter } from '../../winter';
 import type { DriverDef, DriverRatings, FreeAgentDef } from '../../../sim/types';
+import type { Accounts } from '../../money';
 import { button, h, logo, ordinal, title } from '../dom';
+import { amount, credits } from '../money';
 import { table } from '../tables';
 import type { SeasonUi } from './ui';
 
@@ -39,7 +41,7 @@ export function reviewScreen(ui: SeasonUi): HTMLElement {
         button(team ? `Carry on with ${team.name}` : `Start season ${year + 1}`, ui.beginNext, 'primary'))),
     h('div', { class: 'home-columns' },
       h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Champions'))), championsList(s, past)),
-      team ? ownPanel(s, before, nextDrivers, winter.signed) : null),
+      team ? h('div', { class: 'stack' }, ownPanel(s, before, nextDrivers, winter.signed), accountsPanel(winter.accounts[team.id])) : null),
     h('section', { class: 'panel scroll' },
       h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, `Retiring in ${region.name}`), h('p', {}, 'The best free agents take their seats.'))),
       leaving.length ? table([{ label: 'Driver' }, { label: 'Age', cls: 'num' }, { label: 'Replaced by' }, { label: 'Age', cls: 'num' }, { label: 'Pace', cls: 'num' }], leaving.map((d) => {
@@ -71,6 +73,15 @@ function ownPanel(s: SeasonRecord, before: Map<string, DriverDef>, next: Map<str
         now ? h('span', { class: 'changes' }, changes(old.ratings, now.ratings))
           : h('span', {}, `Retires at ${old.age}. ${by!.name} (${by!.nationality}, ${by!.age}) takes the seat.`));
     })));
+}
+
+/** Where the player's money comes from and goes to. */
+function accountsPanel(a: Accounts): HTMLElement {
+  const line = (label: string, value: number, cls = '') => h('li', { class: cls }, h('span', {}, label), h('b', { class: 'sum' }, amount(value)));
+  return h('section', { class: 'panel money' },
+    h('header', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Your money'), h('p', {}, a.after < 0 ? `You start next season ${credits(-a.after)} short.` : `You start next season with ${credits(a.after)}.`))),
+    h('ul', {}, line('In the bank', a.before), line('Prize money', a.prize), a.world ? line('For drivers in the World Championship', a.world) : null,
+      line('Cars for next season', -a.car), line('Drivers for next season', -a.salaries), line('Left', a.after, 'total')));
 }
 
 function changes(old: DriverRatings, now: DriverRatings): HTMLElement[] | string {

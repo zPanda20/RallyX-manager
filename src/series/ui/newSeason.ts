@@ -7,12 +7,14 @@ import type { TeamDef } from '../../sim/types';
 import { trackDef, trackName } from '../../track/tracks';
 import { REGIONS, regionOfTeam, roundsIn } from '../regions';
 import { isComplete, yearOf } from '../career';
+import { startsAs, type Wealth } from '../money';
 import { continueSeason, listSlots, readSlot, startSeason } from '../saves';
 import { winterAfter } from '../winter';
 import { ratingBars } from './callsView';
 import type { CarView } from './carView';
 import { carPicture } from './carPictures';
 import { backdrop, button, h, logo, plainTopbar, title } from './dom';
+import { credits } from './money';
 import { applyTheme } from './theme';
 
 const root = document.getElementById('app')!;
@@ -21,7 +23,10 @@ const slot = Number(new URLSearchParams(location.search).get('slot'));
 const found = slot ? readSlot(slot) : null;
 /** The season that has just ended, if this page is for the one after it. */
 const before = found?.status === 'ok' && isComplete(found.season) ? found.season : null;
-const field = before ? winterAfter(before).drivers : DRIVERS;
+const winter = before ? winterAfter(before) : null;
+const field = winter?.drivers ?? DRIVERS;
+const START: Record<Wealth, string> = { rich: 'Big budget', middle: 'Medium budget', poor: 'Small budget' };
+const moneyOf = (t: TeamDef) => (winter ? credits(winter.market.money[t.id]) : START[startsAs(t.id)]);
 const driversOf = (t: TeamDef) => field.filter((d) => d.team === t.id);
 const teams = TEAMS.filter((t) => driversOf(t).length > 0);
 const pace = (t: TeamDef) => Math.round(driversOf(t).reduce((a, d) => a + d.ratings.pace, 0) / driversOf(t).length);
@@ -34,7 +39,7 @@ const canvas = h('canvas', { class: 'car', 'aria-label': 'The selected car' });
 const detail = h('div');
 const cards = new Map(teams.map((t) => [t.id,
   h('button', { type: 'button', class: 'card team-card', onclick: () => pick(t) },
-    h('span', { class: 'card-top' }, logo(t, 52), h('span', { class: 'two-lines' }, h('b', {}, t.name), h('small', {}, `Pace ${pace(t)}`)), carPicture(driversOf(t)[0])),
+    h('span', { class: 'card-top' }, logo(t, 52), h('span', { class: 'two-lines' }, h('b', {}, t.name), h('small', {}, `Pace ${pace(t)} · ${moneyOf(t)}`)), carPicture(driversOf(t)[0])),
     h('span', { class: 'names' }, driversOf(t).map((d) => d.name).join(' · ')))]));
 const tabs = REGIONS.map((r) => button(r.name, () => pick(teams.find((t) => r.teams.includes(t.id))!), 'tab'));
 const regionInfo = h('p', { class: 'region-tracks' });

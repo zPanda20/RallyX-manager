@@ -8,6 +8,7 @@ import namesJson from '../../data/names.json';
 import { DRIVERS, FREE_AGENTS } from '../sim/field';
 import { createRng } from '../sim/rng';
 import type { DriverDef, DriverRatings, FreeAgentDef } from '../sim/types';
+import { moneyAfter, overall, type Accounts, type Money } from './money';
 import { REGIONS, regionOfTeam } from './regions';
 import { seasonDriver, seasonState, type SeasonRecord } from './season';
 import { seedFrom } from './seeds';
@@ -27,19 +28,21 @@ export interface Winter {
   newcomers: string[];
   /** Ids of everybody who has ever retired, so that nobody gets their name. */
   gone: string[];
+  /** What every team has and every driver earns next season. */
+  market: Money;
+  /** By team id, how its money got there. */
+  accounts: Record<string, Accounts>;
 }
 
 /** All drivers of a regional season, with the other regions' too. */
 export const everyone = (s: SeasonRecord): DriverDef[] => [s, ...(s.others ?? [])].flatMap((r) => r.drivers.map((d) => seasonDriver(r, d.id)));
 
 /** Seasons from before free agents have today's. */
-function freeAgentsOf(s: SeasonRecord): FreeAgentDef[] {
+export function freeAgentsOf(s: SeasonRecord): FreeAgentDef[] {
   if (s.freeAgents) return s.freeAgents;
   const driving = new Set(everyone(s).map((d) => d.id));
   return FREE_AGENTS.filter((d) => !driving.has(d.id));
 }
-
-const overall = (d: { ratings: DriverRatings }): number => RATINGS.reduce((sum, k) => sum + d.ratings[k], 0) / RATINGS.length;
 
 /** Between -1 and 1 most of the time, about 0 on average, with a standard deviation of 1. */
 const bell = (rng: () => number): number => (rng() + rng() + rng() + rng() + rng() + rng() - 3) * Math.SQRT2;
@@ -150,9 +153,12 @@ export function winterAfter(s: SeasonRecord): Winter {
   });
 
   // In the order of the season before: the order decides nothing, but it keeps teammates together.
+  const seated = drivers.map((d) => next.get(`${d.team}/${d.seat}`)!);
+  const freeAgents = [...pool, ...newcomers];
   return {
-    drivers: drivers.map((d) => next.get(`${d.team}/${d.seat}`)!),
-    freeAgents: [...pool, ...newcomers],
+    drivers: seated,
+    freeAgents,
+    ...moneyAfter(s, seated, freeAgents),
     retired,
     signed,
     newcomers: newcomers.map((d) => d.id),

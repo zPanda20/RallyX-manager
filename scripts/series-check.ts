@@ -15,6 +15,7 @@ import { createRng } from '../src/sim/rng';
 import { Track } from '../src/track/track';
 import { TRACKS, trackDef } from '../src/track/tracks';
 import { setupFromSpec, type RaceOutcome } from '../src/contracts/raceSpec';
+import marketJson from '../config/market.json';
 import driverIds from '../data/driverIds.json';
 import liveryFile from '../liveries/liveries.json';
 import { FORMAT, POINTS, pointsFor, type OldPointsConfig, type PointsTable } from '../src/series/config';
@@ -23,6 +24,7 @@ import { REGIONS, roundsIn, seasonTracks } from '../src/series/regions';
 import { applyOtherOutcome, joinOthers, otherRaces } from '../src/series/others';
 import { placesPerRegion, qualifiers, startWorld } from '../src/series/world';
 import { isComplete, nextSeason, yearOf } from '../src/series/career';
+import { carPrice, entryDraw, prizeFor, type Money } from '../src/series/money';
 import { everyone, winterAfter } from '../src/series/winter';
 import { clearSlot, continueSeason, listSlots, readSlot, SAVE_VERSION, startSeason, writeSlot } from '../src/series/saves';
 import { addPlayerCar, applyOutcome, championshipName, createSeason, entryChoice, eventName, playerDrivers, seasonState, specFor, type SeasonRecord, type SeasonState } from '../src/series/season';
@@ -244,6 +246,32 @@ function checkVersion1(s: SeasonRecord, store: MemoryStore) {
   clearSlot(5, store);
 }
 
+/** A save from before money gets money and contracts for all regions, the same ones every time, and nothing else changes. */
+function checkBeforeMoney(s: SeasonRecord, store: MemoryStore) {
+  const without = (r: SeasonRecord): SeasonRecord => ({ ...r, money: undefined, contracts: undefined, ...(r.others ? { others: r.others.map(without) } : {}) });
+  const old = JSON.stringify({ version: 2, savedAt: '', season: without(s) });
+  const load = () => {
+    store.setItem('rx.save.5', old);
+    const slot = readSlot(5, store);
+    if (slot.status !== 'ok') throw new Error('a version 2 save could not be read');
+    return slot.season;
+  };
+  const got = load();
+  checkMoney(got);
+  check(JSON.stringify(load()) === JSON.stringify(got), `${s.id}: a version 2 save got other money the second time`);
+  check(JSON.stringify(without(got)) === JSON.stringify(without(s)), `${s.id}: money changed something else in a version 2 save`);
+  clearSlot(5, store);
+}
+
+/** Every team has money, and every driver a contract that counts this season. */
+function checkMoney(s: SeasonRecord) {
+  for (const r of [s, ...(s.others ?? [])]) {
+    check(sameSet(Object.keys(r.money!), r.teams.map((t) => t.id)) && Object.values(r.money!).every(Number.isFinite), `${r.id}: not every team has money`);
+    check(sameSet(Object.keys(r.contracts!), r.drivers.map((d) => d.id)), `${r.id}: not every driver has a contract`);
+    check(Object.values(r.contracts!).every((c) => c.until >= yearOf(s) && c.until < yearOf(s) + 3 && c.salary >= 1 && c.salary <= 45), `${r.id}: an impossible contract`);
+  }
+}
+
 function fakeOutcome(id: string, cars: number, rng: () => number): RaceOutcome {
   const results: CarResult[] = shuffled(Array.from({ length: cars }, (_, i) => i), rng).map((car, i) => ({
     car, position: i + 1, finishTime: 200 + i, penalty: 0, totalTime: 200 + i, lapTimes: [], bestLap: 45 + rng(), jokerLap: 1, gridPosition: car + 1, status: 'finished',
@@ -441,7 +469,10 @@ for (let s of madeUp) {
   store.setItem('rx.save.3', '{oops');
   store.setItem('rx.save.4', JSON.stringify({ version: SAVE_VERSION + 1, season: {} }));
   check(readSlot(3, store).status === 'broken' && readSlot(4, store).status === 'newer', 'a bad save was not spotted');
-  if (s.region) checkVersion1(s, store);
+  if (s.region) {
+    checkVersion1(s, store);
+    checkBeforeMoney(s, store);
+  }
   clearSlot(2, store);
   check(readSlot(2, store).status === 'empty', 'a cleared slot is not empty');
 }
@@ -477,6 +508,42 @@ function checkField(s: SeasonRecord): void {
   check(!s.gone!.some((id) => all.some((d) => d.id === id)), `${s.id}: someone who retired is back`);
 }
 
+/** Nobody's money appears or disappears, and nobody loses a contract that runs on. */
+function checkWinterMoney(s: SeasonRecord, next: SeasonRecord): void {
+  const money = (x: SeasonRecord): Money => ({ money: Object.assign({}, ...[x, ...x.others!].map((r) => r.money)), contracts: Object.assign({}, ...[x, ...x.others!].map((r) => r.contracts)) });
+  const [old, now] = [money(s), money(next)];
+  const through = new Set(s.world!.drivers.map((d) => d.id));
+  for (const r of [s, ...s.others!]) for (const t of seasonState(r).teams) {
+    const drivers = r.drivers.filter((d) => d.team === t.id);
+    const paid = everyone(next).filter((d) => d.team === t.id).reduce((sum, d) => sum + now.contracts[d.id].salary, 0);
+    const want = old.money[t.id] + prizeFor(t.position, 24, 4) + 3 * drivers.filter((d) => through.has(d.id)).length - carPrice(TEAMS.find((x) => x.id === t.id)!) - paid;
+    check(Math.abs(now.money[t.id] - want) < 0.11, `${next.id}: ${t.id} has ${now.money[t.id]} credits, expected ${want}`);
+  }
+  const here = new Set(everyone(next).map((d) => d.id));
+  check(Object.entries(old.contracts).every(([id, c]) => c.until <= yearOf(s) || !here.has(id) || JSON.stringify(now.contracts[id]) === JSON.stringify(c)), `${next.id}: a running contract changed`);
+}
+
+// The draw for the entry list: the richest team's cars come first twice as often as the poorest's.
+{
+  const { drivers, money } = createSeason({ seed: 3, teamId: null, region: 'europe' });
+  const order = Object.keys(money!).sort((a, b) => money![b] - money![a]);
+  const rng = createRng(4);
+  const first = new Map(order.map((id) => [id, 0]));
+  const DRAWS = 40000;
+  for (let i = 0; i < DRAWS; i++) {
+    const drawn = entryDraw(drivers, money!, 2, rng);
+    if (i === 0) check(sameSet(drawn, drivers.map((d) => d.id)), 'the entry draw loses drivers');
+    const { team } = drivers.find((d) => d.id === drawn[0])!;
+    first.set(team, first.get(team)! + 1);
+  }
+  const share = (teams: string[]) => teams.reduce((sum, id) => sum + first.get(id)!, 0) / DRAWS;
+  // Chances fall evenly from 2 to 1 over the 24 teams, so the richest six have 11.35 of 36.
+  check(Math.abs(share(order.slice(0, 6)) - 0.315) < 0.015 && Math.abs(share(order.slice(-6)) - 0.185) < 0.015, `the richest teams come first ${share(order.slice(0, 6))} of the time, the poorest ${share(order.slice(-6))}`);
+  const listed = Object.values(marketJson.start).flatMap((x) => x.teams);
+  check(sameSet(listed, TEAMS.map((t) => t.id)), 'config/market.json doesn\'t have every team exactly once');
+  check(marketJson.factory.every((id) => listed.includes(id)) && TEAMS.every((t) => carPrice(t) >= 0), 'a factory team or a price is wrong in config/market.json');
+}
+
 {
   const store = new MemoryStore();
   startSeason(1, { seed: 77, teamId: 'red-bull', region: 'americas' }, store);
@@ -504,6 +571,8 @@ function checkField(s: SeasonRecord): void {
     const next = load();
     check(JSON.stringify(next) === JSON.stringify(nextSeason(s, team)), `${next.id}: the same season gives two different next ones`);
     checkField(next);
+    checkMoney(next);
+    checkWinterMoney(s, next);
     [next, ...next.others!].forEach(checkCalendar);
     const region = REGIONS.find((r) => r.teams.includes(team))!;
     check(next.region === region.id && next.teamId === team && sameSet([next, ...next.others!].map((r) => r.region!), REGIONS.map((r) => r.id)), `${next.id}: in the wrong region`);
