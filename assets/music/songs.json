@@ -378,5 +378,23 @@
     "last": { "from": 96, "loop": [96, 112] },
     "end": [116, 127],
     "reel": 1
+  },
+  "track-22": {
+    "title": "Midnight Apex",
+    "file": "midnight-apex.ogg",
+    "bpm": 160,
+    "firstBeat": 0.115,
+    "gainDb": -1.5,
+    "grid": [0, 9],
+    "levels": [
+      { "from": 60, "loop": [60, 68] },
+      { "from": 64, "loop": [60, 76] },
+      { "from": 68, "loop": [68, 76] },
+      { "from": 18, "loop": [18, 34] }
+    ],
+    "build": { "bars": [26, 43], "enterAt": [26, 30, 34, 36, 38, 40] },
+    "last": { "from": 43, "loop": [43, 59] },
+    "end": [110, 119],
+    "reel": 1
   }
 }
