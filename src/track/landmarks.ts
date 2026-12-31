@@ -26,6 +26,7 @@ import { loheacLandmarks } from './loheac';
 import { mexicoLandmarks } from './mexico';
 import { jakartaLandmarks } from './jakarta';
 import { japanLandmarks } from './japan';
+import { montSaintMichelLandmarks } from './montSaintMichel';
 import { namibiaLandmarks } from './namibia';
 import { smokyLandmarks } from './smoky';
 import { outbackLandmarks } from './outback';
@@ -64,7 +65,7 @@ const CONCRETE = '#bdbab2';
 const CONCRETE_TOP = '#d8d5cd';
 
 /** Landmarks that TV cameras must keep clear of and can't see through (see broadcast/sightlines.ts). */
-const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop', 'stone-bridge', 'the-wing', 'street-house', 'white-church', 'sombrero', 'roadhouse', 'machiya', 'castle', 'pagoda']);
+const SOLID = new Set(['stand', 'estadio', 'samba-stand', 'painted-houses', 'white-arches', 'carnival-floats', 'float-workshop', 'stone-bridge', 'the-wing', 'street-house', 'white-church', 'sombrero', 'roadhouse', 'machiya', 'castle', 'pagoda', 'mont-abbey', 'kings-gate']);
 
 /** A place to build in: plan position, direction along the front, and which way is back. */
 export class Site {
@@ -143,6 +144,7 @@ export function buildLandmarks(
   const colombia = colombiaLandmarks(group, ctx, crowd);
   const japan = japanLandmarks(group, ctx, crowd);
   const namibia = namibiaLandmarks(group, ctx, crowd);
+  const mont = montSaintMichelLandmarks(ctx);
   const smoky = smokyLandmarks(group, ctx);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
@@ -164,6 +166,7 @@ export function buildLandmarks(
       const pts = l.points ?? [];
       for (let k = 0; k + 1 < pts.length; k++) for (let t = 0; t < 1; t += 0.1) clear.push({ x: pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, z: pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t, r: 13 });
     }
+    if (l.style === 'mont-village' || l.style === 'mont-woods') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
     if (l.style === 'motorbikes') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
     if (l.style === 'quiver-trees' || l.style === 'safari-trucks' || l.style === 'oryx') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 4 });
     if (l.style === 'wax-palms' || l.style === 'jeeps') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 4 });
@@ -182,6 +185,7 @@ export function buildLandmarks(
     if (colombia.build(l, site, depth, ground)) return;
     if (japan.build(l, site, depth, ground, rng)) return;
     if (namibia(l, site, depth, ground, rng)) return;
+    if (mont(l, site, depth)) return;
     if (smoky(l, site, depth, ground)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);

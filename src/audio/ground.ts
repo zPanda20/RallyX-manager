@@ -35,6 +35,7 @@ const THEME_LOOSE: Record<string, Loose> = {
   puertorico: 'sand',
   colombia: 'dirt',
   namib: 'sand',
+  normandy: 'sand',
   smoky: 'dirt',
 };
 

@@ -96,6 +96,8 @@ export interface Theme {
   snow?: { from: number; full: number; treeline: number };
   /** How much the dirt varies from patch to patch (lightness, default 0.05). Dark dirt needs less. */
   dirtGrain?: number;
+  /** Paved road in another colour than asphalt, such as cobbles: [beside the line, on the line]. */
+  road?: [string, string];
   /** Bare rock on steep ground (cliffs): the colours of its layers, from the bottom up. */
   rock?: string[];
   /** Raced at night under floodlights (night.ts): the floodlight's colour, what is left in the dark, and the sky. */
@@ -445,6 +447,32 @@ export const THEMES: Record<string, Theme> = {
     bare: true,
     dirtGrain: 0.03,
   },
+  // The bay of Mont Saint-Michel at low tide: pale grey-gold sand to the horizon,
+  // darker where the lap has churned it, under a soft Channel sky. No trees on the
+  // flats: the mount's own wood is a landmark (track 26).
+  normandy: {
+    sky: '#b4cfe2',
+    bounce: '#a39a82',
+    dirt: '#a8997a',
+    dirtLine: '#96876a',
+    verge: '#c4b898',
+    runoff: '#c9bd9d',
+    grassA: '#d2c6a6',
+    grassB: '#cbbf9f',
+    heather: '#d6cbac',
+    heatherDark: '#c2b694',
+    paddock: '#9a9890',
+    trees: ['#5a7a3e'],
+    roundTrees: 1,
+    treeDensity: 0,
+    scrub: ['#a9a878'],
+    farHills: ['#9fb0a4', '#a8b8ab', '#95a79b'],
+    hills: 0,
+    farHillHeight: 0.08,
+    bare: true,
+    dirtGrain: 0.03,
+    road: ['#8d877c', '#7f796f'],
+  },
   // Australia's red centre: rust-red sand, pale gold spinifex, a few grey-green
   // desert oaks and a hard blue sky (track 13).
   outback: {
@@ -752,7 +780,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater' | 'fuji' | 'castle' | 'pagoda' | 'shrine' | 'great-torii' | 'water-torii' | 'torii-path' | 'red-bridge' | 'tea-house' | 'stone-lanterns' | 'machiya' | 'yatai' | 'festival' | 'koinobori' | 'nobori' | 'sakura' | 'momiji' | 'bamboo' | 'minka' | 'rice-terraces' | 'shinkansen' | 'akabeko' | 'shipwreck' | 'mega-yacht' | 'river-channel' | 'seals' | 'flamingos' | 'oryx' | 'quiver-trees' | 'welwitschias' | 'whale-bones' | 'skeleton-gate' | 'namibia-flags' | 'old-wreck' | 'safari-trucks' | 'dune-fans' | 'car-park' | 'metal-dragon' | 'tree-of-shame' | 'biker-resort' | 'motorbikes' | 'state-line' | 'dragon-arch' | 'road-lines';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater' | 'fuji' | 'castle' | 'pagoda' | 'shrine' | 'great-torii' | 'water-torii' | 'torii-path' | 'red-bridge' | 'tea-house' | 'stone-lanterns' | 'machiya' | 'yatai' | 'festival' | 'koinobori' | 'nobori' | 'sakura' | 'momiji' | 'bamboo' | 'minka' | 'rice-terraces' | 'shinkansen' | 'akabeko' | 'shipwreck' | 'mega-yacht' | 'river-channel' | 'seals' | 'flamingos' | 'oryx' | 'quiver-trees' | 'welwitschias' | 'whale-bones' | 'skeleton-gate' | 'namibia-flags' | 'old-wreck' | 'safari-trucks' | 'dune-fans' | 'car-park' | 'mont-abbey' | 'mont-ramparts' | 'mont-village' | 'mont-woods' | 'kings-gate' | 'mont-chapel' | 'france-flags' | 'salt-sheep' | 'metal-dragon' | 'tree-of-shame' | 'biker-resort' | 'motorbikes' | 'state-line' | 'dragon-arch' | 'road-lines';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
