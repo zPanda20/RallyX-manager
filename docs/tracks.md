@@ -548,12 +548,12 @@ A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke'
 
 A fantasy circuit at Mont Saint-Michel in Normandy, with the mount drawn bigger than life. Luke picked layout C, "The Pilgrim's Climb", and asked for strong passing places. `tracks/source/track-26-layout.png` is the drawing Luke picked; the build moved the sand loop out to a hairpin and lowered the top to 26 m. `scripts/make-track-26.ts` builds it.
 
-- **Size:** the lap is 1271 m, the road 18 m wide. The grid stands on its own start spur (150 m) on the causeway, beside the paddock.
+- **Size:** the lap is 1244 m, the road 18 m wide. The grid stands on its own start spur (150 m) on the causeway, beside the paddock.
 - **The lap:** along the causeway, through the King's Gate, right onto the cobbles, round the east and north of the mount inside the ramparts up to the terrace below the abbey, a tight left at the top, down the west ramp, off a kicker onto the sand, a long run to a hairpin in the Couesnon, back through a second ford and up onto the causeway.
-- **Passing places:** three hard braking zones with a wide road into each: the top of the climb (10 m radius), the sand hairpin after the jump (14 m) and the last corner onto the causeway (12 m).
-- **Joker:** a wider loop on the sand round the hairpin, with two fords of its own. It is 413 m long, in place of 291 m.
+- **Passing places:** three hard braking zones with a wide road into each: the top of the climb (20 m radius), the sand hairpin after the jump (24 m) and the last corner onto the causeway (30 m). They were 10, 14 and 12 m at first: on a road this wide the line finder could not follow corners that tight, so cars ran 2 to 5 m off the inside and missed the apex (Luke). Keep a corner's centreline radius above the road's width.
+- **Joker:** a wider loop on the sand round the hairpin, with two fords of its own. It is 412 m long, in place of 280 m.
 - **Surfaces:** 66% asphalt (the causeway and the cobbles, drawn in a stone grey by `road` on the theme), 34% dirt (the wet sand).
-- **Elevation:** 26 m. The sand is at 0.3 m, the causeway at 4 m, the terrace at 26 m. The steepest climb is 6.9%.
+- **Elevation:** 26 m. The sand is at 0.3 m, the causeway at 4 m, the terrace at 26 m. The steepest climb is 8.1%.
   - **The jump:** a 1 m kicker at the foot of the west ramp. Nothing in the simulation changed.
 - **Scenery** (`src/track/montSaintMichel.ts`): the `normandy` theme, pale sand flats to the horizon with no trees.
   - **The abbey** (`mont-abbey`): three storeys of granite and buttresses on the rock, the church with its choir and pinnacles, and the spire with the gilded archangel, about 140 m above the sand.
@@ -565,7 +565,7 @@ A fantasy circuit at Mont Saint-Michel in Normandy, with the mount drawn bigger 
   - **Fans:** stands on the forecourt, by the last corner and at the hairpin, and crowds on the ramparts, the terrace and the sand by the landing.
   - **The paddock** is the old car park beside the causeway (`car-park`).
 - **Lap times:** about 46 s in the race sim.
-- **Race numbers** (200 races, 15 cars): 24 overtakes, a lead change in 75% of races, 52% won by under 1.5 s. With 10 cars (150 races): 8.4 overtakes, 63% won by under 1.5 s.
+- **Race numbers** (200 races, 15 cars): 19.5 overtakes, a lead change in 75% of races, 64% won by under 1.5 s. With 10 cars (150 races): 7.3 overtakes, 63% won by under 1.5 s. With the tighter first corners it was 24 overtakes with 15 cars.
 ## Track 28: Tail of the Dragon
 
 A fantasy circuit at Deals Gap, on the state line between Tennessee and North Carolina, where US 129 (the Tail of the Dragon) starts. Luke's brief: the setting of Deals Gap, short twisty tarmac through the forest with dirt cut-throughs, and a few switchbacks without it feeling like the Swiss track. `tracks/source/track-28-layout.png` is the drawing Luke approved. `scripts/make-track-28.ts` builds it.
