@@ -36,6 +36,7 @@ const THEME_LOOSE: Record<string, Loose> = {
   colombia: 'dirt',
   namib: 'sand',
   normandy: 'sand',
+  smoky: 'dirt',
 };
 
 /** Angola runs from red earth down onto the beach: below this height (m) it is sand. */
