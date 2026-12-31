@@ -486,6 +486,7 @@ A rallycross lap inside the real circuit at El Tuque, west of Ponce, which stand
 - **Surfaces:** 38% dirt (the beach and the infield), 62% asphalt.
 - **Elevation:** the point is flat: 1 m from lowest to highest. The jump is a 0.9 m ridge on the beach at s = 264 m, and cars fly for about 1 s.
 - **Scenery:** the `puertorico` theme. Its own pieces are in `src/track/puertorico.ts`.
+  - The hull has no `fords` entry: spray goes by place, not by level, so cars on the deck above would throw it too.
   - **The sea** (`coast` tag) goes round the point and the bay in one shore line. `shallows` colours the water near the shore, `surfTo` turns the surf to face its beach, and boats with `sail` are yachts. At the beach the road comes within about 7 m of the water.
   - **The hills** behind the track are the real ones (`relief` tag: a grid of heights that takes over away from the roads).
   - **The old circuit:** the parts the lap leaves out are still there (`circuit` tags), and so are a kart track and the highway. The kart track's shape is made up.
@@ -523,6 +524,7 @@ A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke'
   - **The jump:** a 1 m kicker at the bow. Cars leave at about 150 km/h, fly 1.3 s and land about 46 m on, on the sandbar. About 5% of landings are bad.
 - **Scenery** (`src/track/namibia.ts`): the `namib` theme, bare apricot dunes and a pale beach under a hazy sky.
   - **The ship** (`shipwreck`): 200 m long and 36 m wide, rusted red and black, with the torn hole, containers along the deck and spilled on the sand, a gantry crane, and the bridge house at the stern that the road climbs through. Its bow stands in the water.
+  - The hull has no `fords` entry: spray goes by place, not by level, so cars on the deck above would throw it too.
   - **The sea** (`coast`, with `shelf` for how fast the bottom falls away), the lagoon behind the sandbar, and the river (`river-channel`), which braids across the last straight.
   - **The VIP lounge** is a mega yacht (`mega-yacht`) in deep water off the bow.
   - **Fans:** the stand on the beach, both dune crests (`dune-fans`) with safari trucks, and the sandbar where the cars land.
