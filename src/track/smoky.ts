@@ -219,6 +219,8 @@ function motorbikes(fb: FlatBuilder, points: P[], ctx: LandmarkContext) {
     const n = 3 + Math.floor(hash2(i, 33) * 2);
     for (let b = 0; b < n; b++) {
       const [bx, bz] = [x + Math.cos(yaw) * b * 1.15, z - Math.sin(yaw) * b * 1.15];
+      // Never on a road or its verge.
+      if (ctx.drivableDist(bx, bz) < 3) continue;
       motorbike(fb, bx, ctx.groundAt(bx, bz), bz, yaw + (hash2(i * 7 + b, 35) - 0.5) * 0.2, pick(BIKES, i * 7 + b, 37));
     }
   });

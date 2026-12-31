@@ -208,7 +208,7 @@ const scenery: TrackDef['scenery'] = [
   { type: 'landmark', style: 'tree-of-shame', ...front([24, 196], [30, 196]), depth: 6 },
   { ...landmark('usa-flags', [[150, 72], [176, 71], [202, 70], [228, 69]], 9) },
   { type: 'landmark', style: 'dragon-arch', ...front([38, 40], [32, 57]), depth: 1 },
-  landmark('motorbikes', [[112, 112], [124, 111], [136, 110], [148, 109], [160, 109], [172, 108], [184, 107], [356, 118], [362, 126], [36, 214], [40, 222]]),
+  landmark('motorbikes', [[112, 112], [124, 111], [136, 110], [148, 109], [160, 109], [172, 108], [184, 107], [36, 214], [40, 222]]),
   centreLine(4, S.tarmacEnds - 4),
   centreLine(S.tarmacAgain + 4, mainLine.length - 30),
   // --- Fans
