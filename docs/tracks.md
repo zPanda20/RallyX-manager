@@ -510,6 +510,28 @@ The real Autódromo de Tocancipá, on the high plain north of Bogotá, with the 
   - Race control under a giant sombrero vueltiao (`sombrero`), flower displays from Medellín's festival (`silletas`), flower greenhouses (`greenhouses`), Willys jeeps (`jeeps`) and flags (`colombia-flags`).
 - **Race numbers** (200 races, 10 cars): 5.7 overtakes, a lead change in 67% of races, 58% won by under 1.5 s. With 15 cars: 16 overtakes (60 races).
 
+## Track 25: Skeleton Coast
+
+A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke's brief: a mostly flat beach with dunes and a shallow braiding river mouth, a massive beached ship, the track through a hole in its side, a figure of eight, back across the deck and a jump off the end. `tracks/source/track-25-layout.png` is the drawing Luke approved. `scripts/make-track-25.ts` builds it.
+
+- **Size:** the lap is 1415 m, the road 16 m wide. The grid stands on its own start spur (150 m) out of the paddock.
+- **The lap:** along the beach, through the hole in the hull, left into the dunes, over a saddle between two dunes, a long banked left along a dune's face (turn 5), up a sand ramp onto the stern, 200 m along the steel deck, off a kicker at the bow onto the sandbar, round the lagoon, and through the river's braids back to the line.
+- **Joker:** a loop through the dunes after the hull. It is 336 m long, in place of 182 m.
+- **Surfaces:** 86% dirt, 14% asphalt (the deck).
+- **Elevation:** 8.5 m. The deck is 8 m above the beach, the saddle 5.6 m.
+  - **The crossing** uses `elevation.bridge` with `plain: true`, so no bridge is drawn: only the span over the hole is the bridge, flat at deck height. The rest of the deck, the ramp, the kicker and the landing are road heights. Nothing in the simulation changed.
+  - **The jump:** a 1 m kicker at the bow. Cars leave at about 150 km/h, fly 1.3 s and land about 46 m on, on the sandbar. About 5% of landings are bad.
+- **Scenery** (`src/track/namibia.ts`): the `namib` theme, bare apricot dunes and a pale beach under a hazy sky.
+  - **The ship** (`shipwreck`): 200 m long and 36 m wide, rusted red and black, with the torn hole, containers along the deck and spilled on the sand, a gantry crane, and the bridge house at the stern that the road climbs through. Its bow stands in the water.
+  - **The sea** (`coast`, with `shelf` for how fast the bottom falls away), the lagoon behind the sandbar, and the river (`river-channel`), which braids across the last straight.
+  - **The VIP lounge** is a mega yacht (`mega-yacht`) in deep water off the bow.
+  - **Fans:** the stand on the beach, both dune crests (`dune-fans`) with safari trucks, and the sandbar where the cars land.
+  - **The paddock** is a big car park behind the start (`car-park`), with the gate of the Skeleton Coast Park, skulls and crossed whale ribs, over the way to the grid (`skeleton-gate`).
+  - Namibia's flag, whale bones, a second old wreck, seals, flamingos in the lagoon, oryx, quiver trees and welwitschias.
+- **Lap times:** about 52 s in the race sim, 57 s in the wet.
+- **Race numbers** (1,000 races, 10 cars): 7.7 overtakes, a lead change in 74% of races, 74% won by under 1.5 s. With 15 cars: 31 overtakes (20 races).
+- `npx tsx scripts/crossing-check.ts` races the track and checks that cars on the deck and in the hull never meet.
+
 ## Night racing
 
 A theme with a `night` entry is raced under floodlights (`src/track/night.ts`). It is made to cost about the same as daylight:

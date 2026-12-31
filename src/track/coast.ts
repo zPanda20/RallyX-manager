@@ -33,7 +33,7 @@ export function readCoast(tag: CoastTag): Coast {
       const d = inland(x, z);
       if (d <= 0) return Math.max(tag.level - 9, tag.level + d * 0.12);
       if (land > tag.level + CLIFF) return land;
-      const shelf = tag.level + d * 0.12;
+      const shelf = tag.level + d * (tag.shelf ?? 0.12);
       return Math.min(shelf, Math.max(land, tag.level + 1)); // no pools of sea in the dips of a beach
     },
   };

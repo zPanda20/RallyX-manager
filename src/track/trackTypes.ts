@@ -75,6 +75,8 @@ export interface BridgeDef {
   down: number;
   base: number;
   top: number;
+  /** Nothing is drawn for it: a landmark stands there instead (Skeleton Coast's ship). */
+  plain?: boolean;
 }
 
 /**
