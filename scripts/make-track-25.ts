@@ -230,7 +230,7 @@ const scenery: TrackDef['scenery'] = [
   { type: 'paddock', ...PADDOCK },
   { type: 'landmark', style: 'car-park', ...front([546, 424], [660, 424]), depth: 44 },
   { type: 'landmark', style: 'skeleton-gate', ...front(spurSide(128, -10), spurSide(128, 10)), depth: 2 },
-  { type: 'landmark', style: 'namibia-flags', ...front(spurSide(112, 14), spurSide(40, 14)), depth: 1 },
+  { type: 'landmark', style: 'namibia-flags', ...front(spurSide(112, -14), spurSide(40, -14)), depth: 1 },
   { type: 'landmark', style: 'namibia-flags', ...front(ship(150, 15), ship(190, 15)), depth: 1 },
   // --- Fans: the main stand on the beach, both dune crests, the hill beside the stern, and the beach where the cars come out of the hull
   { type: 'landmark', style: 'bleachers', ...front(ship(-17, 34), ship(-17, 112)), depth: 12, tiers: 10 },
@@ -245,7 +245,7 @@ const scenery: TrackDef['scenery'] = [
   landmark('flamingos', [[462, 226], [458, 262], [482, 182]], 9, SEA_LEVEL),
   landmark('oryx', [[20, 430], [34, 468], [150, 574], [214, 586], [-22, 204], [334, 492], [316, 506]]),
   landmark('quiver-trees', [[252, 470], [276, 444], [-10, 332], [362, 560], [612, 522], [590, 560], [682, 500], [40, 580]], 5.5),
-  landmark('welwitschias', [[244, 330], [262, 354], [330, 402], [362, 432], [300, 372], [424, 502], [456, 522], [22, 352], [560, 500], [600, 480]]),
+  landmark('welwitschias', [[232, 318], [262, 354], [330, 402], [362, 432], [300, 372], [424, 502], [456, 522], [22, 352], [560, 500], [600, 480]]),
   { type: 'landmark', style: 'whale-bones', ...front(ship(-8, -236), ship(-3, -220)), depth: 6 },
   { type: 'landmark', style: 'whale-bones', ...front([498, 420], [512, 428]), depth: 6 },
   { type: 'landmark', style: 'old-wreck', ...front(ship(-34, -350), ship(-20, -318)), depth: 9 },
@@ -268,7 +268,7 @@ const track: TrackDef = {
   grid: { path: 'start', frontRowGap: 30, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.6, stagger: 1.5, poleSide: 'left', slots: 15 },
   jumps: [{ path: 'main', s: S.bow, note: 'Off the bow of the ship, onto the sandbar' }],
   fords: [
-    { path: 'main', from: S.hull - 26, to: S.hull + 26 },
+    // No ford in the hull: spray goes by place, not by level, so cars on the deck above would throw it too.
     { path: 'main', from: S.riverIn - 8, to: S.riverOut + 8 },
   ],
   cameras: [],
