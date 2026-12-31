@@ -425,7 +425,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
     group.add(m);
   }
 
-  if (bridge) buildBridge(group, track, bridge, mat, groundAt);
+  if (bridge && !bridge.plain) buildBridge(group, track, bridge, mat, groundAt);
 
   // --- Tyre stacks on the outside of tight corners --------------------------------
   {

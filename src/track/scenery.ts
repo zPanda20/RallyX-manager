@@ -394,6 +394,30 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.3,
     rock: ['#c98f55', '#b97b45', '#d6a068', '#c0854c'],
   },
+  // Namibia's Skeleton Coast: apricot dunes of the Namib, pale sand, cold sea
+  // and a hazy sky. Nothing grows but what the tags put there (track 25).
+  namib: {
+    sky: '#bcd6e6',
+    bounce: '#d49a62',
+    dirt: '#d2b98a',
+    dirtLine: '#bfa576',
+    verge: '#dcc79c',
+    runoff: '#e0c594',
+    grassA: '#e39a58',
+    grassB: '#dc8f4e',
+    heather: '#e7a765',
+    heatherDark: '#d48345',
+    paddock: '#a8a39a',
+    trees: ['#7f8a4a'],
+    roundTrees: 1,
+    treeDensity: 0,
+    scrub: ['#a39a55'],
+    farHills: ['#dda06a', '#d4955f', '#e3ab76'],
+    hills: 0,
+    farHillHeight: 0.55,
+    bare: true,
+    dirtGrain: 0.03,
+  },
   // Australia's red centre: rust-red sand, pale gold spinifex, a few grey-green
   // desert oaks and a hard blue sky (track 13).
   outback: {
@@ -701,7 +725,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater' | 'fuji' | 'castle' | 'pagoda' | 'shrine' | 'great-torii' | 'water-torii' | 'torii-path' | 'red-bridge' | 'tea-house' | 'stone-lanterns' | 'machiya' | 'yatai' | 'festival' | 'koinobori' | 'nobori' | 'sakura' | 'momiji' | 'bamboo' | 'minka' | 'rice-terraces' | 'shinkansen' | 'akabeko';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater' | 'fuji' | 'castle' | 'pagoda' | 'shrine' | 'great-torii' | 'water-torii' | 'torii-path' | 'red-bridge' | 'tea-house' | 'stone-lanterns' | 'machiya' | 'yatai' | 'festival' | 'koinobori' | 'nobori' | 'sakura' | 'momiji' | 'bamboo' | 'minka' | 'rice-terraces' | 'shinkansen' | 'akabeko' | 'shipwreck' | 'mega-yacht' | 'river-channel' | 'seals' | 'flamingos' | 'oryx' | 'quiver-trees' | 'welwitschias' | 'whale-bones' | 'skeleton-gate' | 'namibia-flags' | 'old-wreck' | 'safari-trucks' | 'dune-fans' | 'car-park';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
@@ -800,6 +824,8 @@ export interface CoastTag {
   surfTo?: [number, number];
   /** Colour of the shallow water along the shore (default: as deep as the rest). */
   shallows?: string;
+  /** How steeply the beach rises from the water (m per m inland). Default 0.12. */
+  shelf?: number;
   boats?: { x: number; z: number; yaw: number; sail?: boolean }[];
 }
 
