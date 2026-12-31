@@ -34,14 +34,14 @@ const FLOOR = -110;
 // the hill climb's finish line, over the top, round the boulder field, and the long descent to the bottom hairpin.
 const MAIN = corners([
   [...START_LINE, 0],
-  [575, 520, 17], [262, 427, 17], [424, 330, 30], [428, 190, 45], [300, 130, 55], [165, 150, 45], [150, 520, 20],
+  [575, 520, 17], [262, 427, 17], [424, 330, 30], [428, 190, 45], [300, 130, 55], [165, 150, 45], [165, 430, 30], [30, 520, 22],
 ]);
 // The joker leaves after the finish-line corner and runs round the top along the lip of the drop.
 const JOKER_OUT: P = [426, 222];
 const JOKER_IN: P = [236, 140];
 const JOKER: Corner[] = corners([[466, 160, 32], [434, 90, 36], [300, 86, 40]]);
 // The grid stands on its own spur out of the paddock, and joins the lap 10 m before the line.
-const SPUR: Corner[] = corners([[104, 585, 0], [150, 585, 45], [225, 520, 45], [266, 520, 0]]);
+const SPUR: Corner[] = corners([[74, 590, 0], [150, 590, 45], [225, 520, 45], [266, 520, 0]]);
 /** The lip of the drop, north and east of the summit. */
 const EDGE: P[] = [[150, -150], [185, -10], [236, 66], [380, 70], [454, 102], [484, 168], [494, 300], [546, 420], [575, 480], [640, 700]];
 /** The top of the jump, on the straight over the summit. */
@@ -84,7 +84,9 @@ const S = {
   boulders: sMain(300, 131),
   farSide: sMain(164, 200),
   railway: sMain(156, 400),
-  hairpin: sMain(152, 480),
+  hairpin: sMain(81.5, 504.4),
+  hairIn: sMain(90.4, 479.7),
+  hairOut: sMain(102.6, 520),
   back: sMain(215, 520),
 };
 const through = (pts: [number, number][], q: number) => {
@@ -173,7 +175,7 @@ const front = (a: P, b: P) => ({ x: at(...a)[0], z: at(...a)[1], dirX: round(uni
 const landmark = (style: string, points: P[], length = 1, depth = 1) => ({ type: 'landmark', style, x: at(...points[0])[0], z: at(...points[0])[1], dirX: 1, dirZ: 0, length, depth, points: spots(points) });
 const barrier = (path: string, from: number, to: number, side: Side, style: string, more: object = {}) => ({ type: 'barrier', path, from, to, side, style, gap: 3, ...more });
 const crowd = (path: string, from: number, to: number, side: Side, depth: number) => ({ type: 'crowd', path, from, to, side, depth });
-const PADDOCK = { x0: at(-14, 0)[0], z0: at(0, 556)[1], x1: at(100, 0)[0], z1: at(0, 614)[1] };
+const PADDOCK = { x0: at(-36, 0)[0], z0: at(0, 556)[1], x1: at(70, 0)[0], z1: at(0, 614)[1] };
 
 const scenery = [
   { type: 'theme', name: 'pikes', loose: 'gravel' },
@@ -181,16 +183,16 @@ const scenery = [
   landmark('cloud-sea', [[300, 250]], 2600, -70),
   // --- What stands on the summit
   { type: 'landmark', style: 'summit-house', ...front([266, 205], [340, 205]), depth: 38 },
-  landmark('cog-railway', [[-140, 1100], [20, 612], [72, 420], [98, 236]], 1),
+  landmark('cog-railway', [[-200, 1100], [-80, 612], [10, 440], [98, 236]], 1),
   { type: 'landmark', style: 'summit-sign', ...front([330, 176], [344, 182]), depth: 2 },
   { type: 'landmark', style: 'finish-arch', ...front([414, 238], [438, 240]), depth: 2 },
-  landmark('boulders', [[210, 100], [190, 120], [250, 96], [120, 170], [110, 240], [200, 300], [215, 330], [330, 380], [360, 395], [300, 470], [345, 470], [500, 360], [505, 470], [100, 470], [60, 330], [395, 150], [330, 110], [470, 250], [215, 250], [385, 255], [520, 560], [330, 590], [420, 580]], 3.2),
+  landmark('boulders', [[210, 100], [190, 120], [250, 96], [120, 170], [110, 240], [200, 300], [215, 330], [330, 380], [360, 395], [300, 470], [345, 470], [500, 360], [505, 470], [130, 560], [395, 150], [330, 110], [470, 250], [215, 250], [385, 255], [520, 560], [330, 590], [420, 580]], 3.2),
   landmark('boulders', [[224, 96], [180, 135], [118, 200], [205, 318], [348, 388], [322, 472], [512, 380], [84, 400], [380, 140], [475, 235], [230, 262], [300, 560], [470, 570]], 1.6),
   landmark('marmots', [[205, 108], [336, 384], [116, 186], [392, 146]]),
-  landmark('bighorns', [[62, 300], [70, 316], [520, 410], [56, 322]]),
+  landmark('bighorns', [[40, 300], [34, 316], [520, 410], [28, 322]]),
   // --- The paddock: a car park at the foot of the last climb
   { type: 'paddock', ...PADDOCK },
-  { type: 'landmark', style: 'car-park', ...front([-10, 562], [96, 562]), depth: 46 },
+  { type: 'landmark', style: 'car-park', ...front([-32, 562], [66, 562]), depth: 46 },
   landmark('usa-flags', [[136, 604], [168, 604], [204, 572], [226, 546]], 11),
   // --- Fans: stands at the three places to pass, and on the rocks round the top
   { type: 'landmark', style: 'bleachers', ...front([430, 538], [300, 538]), depth: 12, tiers: 8 },
@@ -223,10 +225,12 @@ const track: TrackDef = {
     bumps: ground.bumps,
     profiles,
     ridges: [{ x: at(...CREST)[0], z: at(...CREST)[1], dirX: round(ux[0], 4), dirZ: round(ux[1], 4), h: 1.1, up: 10, down: 30, halfWidth: 9.5, edge: 5 }],
-    banks: [],
+    // The bottom hairpin is banked: the outside edge stands about 2.4 m above the inside, so the high line works.
+    banks: [{ x: at(102.6, 498)[0], z: at(102.6, 498)[1], r: 22, slope: 0.3, halfWidth: 8, edge: 6, a0: 1.571, a1: -2.159, fade: 0.3 }],
   },
+  tiltGrip: [{ path: 'main', from: S.hairIn, to: S.hairOut, grip: 1.3 }],
   startLine: { path: 'main', s: 0 },
-  grid: { path: 'start', frontRowGap: 30, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.6, stagger: 1.5, poleSide: 'left', slots: 15 },
+  grid: { path: 'start', frontRowGap: 75, rowSpacing: 7.5, perRow: 3, lateralSpacing: 4.6, stagger: 1.5, poleSide: 'left', slots: 15 },
   jumps: [{ path: 'main', s: S.crest, note: 'Over the very top of the mountain, in front of the Summit House' }],
   cameras: [],
   scenery: scenery as TrackDef['scenery'],
