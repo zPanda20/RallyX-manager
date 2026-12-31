@@ -202,7 +202,7 @@ const inland = (line: P[], d: number): P[] =>
   });
 /** Pale beach sand: from the shore back to the foot of the dunes, with the sandbar, the river flats and the paddock. */
 const BEACH: P[] = [...SHORE, [3200, 2300], [1500, 1000], [700, 640], [520, 540], [430, 470], ship(-112, 150), ship(-70, 70), ship(-56, 0), ship(-60, -90), ship(-74, -160), ship(-80, -300), ship(-90, -500), ship(-100, -900), ship(-100, -2600)];
-const WET: P[] = [...SHORE, ...inland(SHORE, 11).reverse()];
+const WET: P[] = [...inland(SHORE, -14), ...inland(SHORE, 11).reverse()];
 /** The river: one stream from inland that splits into braids across the sandbar's root and runs out into the lagoon. */
 const RIVER: [number, P[]][] = [
   [12, [[820, 760], [770, 590], [722, 440], [682, 332], [622, 270]]],

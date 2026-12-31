@@ -318,11 +318,11 @@ function riverChannel(group: THREE.Group, points: P[], width: number, ctx: Landm
     const [a, b] = [soft[Math.max(0, i - 1)], soft[Math.min(soft.length - 1, i + 1)]];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const [nx, nz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-    const taper = Math.min(1, i / 5 + 0.25, (soft.length - 1 - i) / 5 + 0.25);
+    const taper = 1;
     const w = (width / 2) * taper * (0.8 + 0.35 * Math.sin(i * 0.37 + points[0][0]));
     return [-1, -0.5, 0, 0.5, 1].map((t): V3 => {
       const [x, z] = [soft[i][0] + nx * w * t, soft[i][1] + nz * w * t];
-      return [x, ctx.groundAt(x, z) + (ctx.drivableDist(x, z) < 0.4 ? 0.24 : 0.09), z];
+      return [x, ctx.groundAt(x, z) + (ctx.drivableDist(x, z) < 1.5 ? 0.34 : 0.09), z];
     });
   };
   let prev = row(0);
