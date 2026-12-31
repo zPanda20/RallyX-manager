@@ -56,6 +56,7 @@ How the drawing was read:
   - The infield climbs back.
   - The dirt loop goes over the hill, then drops to the finish.
   - The total climb is 42 m. The steepest part is about 16%, on the dirt climb.
+  - **The bottom hairpin** is two bends with 20 m of straight between them (a flat apex), then a gentle right back onto the straight, so neither the tight inside line nor the wide one is plainly right. It leans 20% into the bend (`elevation.tilts`, which follows the road and builds up and fades out over about 40 m, with no step on the way in or out), and `tiltGrip` gives it 1.2 times the usual grip.
   - **The jump:** a 1.2 m ridge across the dirt back straight at s = 914 m, with an 8 m ramp and a 30 m landing slope that matches the drop beyond. It sits on the straight so cars land before the left-hander. Cars fly about 0.85–0.9 s at racing speed.
 - **Lap times:** about 47–48 s in the race sim.
 
@@ -118,6 +119,7 @@ How the drawing was read:
 - **Elevation:** about 30 m from the bottom of Eau Rouge to the hairpin.
   - The climb reaches about 21% (the real Raidillon is almost 18%), and the way back down reaches about 24%, the steepest road in the game.
   - The outer loop's far bend is banked about 12%.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.4 m ridge on the gravel diagonal at s = 843 m, after the joker rejoins and before the line. Cars fly about 0.5 s.
 - **Scenery:** the `ardennes` theme (soft greens, golden-brown gravel, spruce and broadleaf woods).
   - Eau Rouge and the Raidillon have red and yellow kerbs, a concrete median with sponsor cloths that turns into black and yellow tyres, and red and yellow tyre walls round the outside. The pit exit runs up the outside behind a strip of grass, and the stream passes below.
@@ -140,6 +142,7 @@ How the drawing was read:
 - **Joker (6a):** the long asphalt loop outside the dirt loop, then dirt to the merge. It is 371 m long and replaces 278 m of the lap. A joker lap costs about 4 s.
 - **Surfaces:** 61% asphalt and 39% dirt, as drawn (the real one is 60/40).
 - **Elevation:** almost flat, 2.3 m in all.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.93 m ridge on the dirt after turn 3 at s = 349 m, where the real track has its jump. Cars fly about 0.75 s (Luke asked for 0.7 to 0.8 s).
 - **Scenery:** the `cape` theme (green and straw grass, orange sand, a few flat-topped trees, a deep blue sky).
   - Table Mountain stands up and to the left of the drawing with cloud along its top, and Lion's Head to the right of it. It is drawn larger than life, so it reads in the TV cameras.
@@ -184,6 +187,7 @@ How the drawing was read:
 - **Joker:** round the outside of the dirt hairpin. Luke asked for it to be a bit longer than drawn, but still short. `JOKER_TURN` in the script sets it: it reaches about 8 m further up the hill, is 211 m long and replaces 154 m of the lap. It costs about 3.5 s in the race sim (2.8 s at the size drawn), the least after Spa.
 - **Surfaces:** 69% asphalt and 31% dirt, as drawn (the published split is 59/41).
 - **Elevation:** the front straight is on a level shelf and the dirt back straight lies about 8 m below it. The lap drops up to 8% after turn 1, and the dirt runs downhill from the hairpin to the back straight.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.85 m ridge on the dirt back straight at s = 785 m, in front of the white building. Cars fly about 0.75 s. It isn't in the drawing (the real circuit has three).
 - **Scenery:** the `laurentian` theme (dark brown dirt, deep green grass, thick forest).
   - `forest` in the theme plants several times as many trees round the track as elsewhere, and covers the hills out to 1.4 km with big plain ones. The infield is kept open for the TV cameras, apart from one small wood.
@@ -205,6 +209,7 @@ How the drawing was read:
 - **Joker:** the drawing doesn't say which of the two roads at the bottom is the joker. The lap takes the long outside curve, and the joker is the twisty road inside it. They are almost the same length (236 m against 230 m), but the joker's tight corners make it cost about 5 s, much like tracks 1 and 2 and more than the spec's 2 to 3 s.
 - **Surfaces:** 45% asphalt and 55% dirt, as drawn. It has the most dirt of all the tracks.
 - **Elevation:** almost flat, about 3 m in all.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.85 m ridge on the dirt straight at s = 296 m. Cars fly about 0.75 s. It isn't in the drawing; the event map marks one on its own dirt straight.
 - **Scenery:** the `pampa` theme (yellow-green grass, dark brown dirt, dark broadleaf woods, a flat horizon).
   - Blue and white tyre walls round the outside of the bends and yellow and orange marker posts inside the dirt corners, as in Luke's photos.
@@ -227,6 +232,7 @@ How the map was read:
 - **Joker (7a, 7b, 7c):** all dirt, inside turn 7. As drawn it cost no time at all (under 0.1 s in the race sim), so 7a to 7b is a sharper left-right than drawn and 7c is a little tighter. It now costs about 2.2 s, within the spec's 2 to 3 s. It is 219 m long and replaces 249 m of the lap.
 - **Surfaces:** 64% asphalt and 36% dirt.
 - **Elevation:** dead level (reclaimed land), 3 m above the water.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.64 m ridge in the box marked on the map, at s = 1005 m. Cars fly about 0.75 s.
 - **Scenery:** the `harbourfront` theme (pale paving, brown sand on the event ground, parks with trees).
   - Victoria Harbour with a promenade, two Star Ferries and two red-sailed junks, and Kowloon opposite.
@@ -250,6 +256,7 @@ How the drawing was read:
 - **Joker:** the inner road, all asphalt, rejoining along the start straight. It costs about 3.3 s.
 - **Surfaces:** 63% asphalt and 37% sand (Luke's figures). The drawing gives 70/30, so the sand runs on round the top left corner, starts in the far left hairpin, and the diagonal's is a little longer at both ends.
 - **Elevation:** almost flat, about 2.5 m in all.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 1 m ridge on the asphalt between the two stretches of sand along the top. The event had a jump section, but none of the references show where, so the place is a guess.
 - **Scenery:** the `yas` theme. The hairpin grandstand and the one by the grid under white tents, lit from green through orange to red and in blue and violet; the white bridge over the grid; the hotel under its violet lights on the horizon; palms, street lamps, floodlight masts; orange sponge blocks and teal posts on the apexes.
 - **Lap times:** about 52.5 s in the race sim.
@@ -266,6 +273,7 @@ A custom alpine circuit, and the first track that isn't a real place. Luke chose
 - **Elevation:** 61 m on the lap, the most of any track (Serra Alta has 42 m), and the joker's summit is about 6 m higher still. The steepest road is about 25%, down the chute.
   - Smooth bumps make the mountainside. The roads follow their own heights (`elevation.profiles`), so they are flat from side to side (Luke asked for that on the hairpins).
   - The chute's four bends are banked 20% (11°).
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.8 m ridge on the top straight at s = 830 m. Cars fly about 1 s.
 - **Scenery:** the `alpine` theme (green meadows, dark spruce, snow lying above the summit).
   - Snowy peaks all round, with a tall horn to the north.
@@ -285,6 +293,7 @@ A custom circuit in the red dirt on the coast near Luanda. Luke mixed three conc
 - **Joker:** it carries straight on at turn 1, loops round and rejoins before turn 2. It is 173 m long, replaces 96 m of the lap and costs about 5 s.
 - **Surfaces:** 86% dirt and 14% asphalt (the start straight). The joker is all dirt.
 - **Elevation:** 14 m from the cliff tops to the beach, downhill all the way from turn 1 to the sea. The roads follow `elevation.profiles`, so they are flat from side to side.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 0.9 m ridge on the infield straight at s = 1025 m. Cars fly about 0.9 s.
 - **Scenery:** the `luanda` theme (red earth, dry grass, flat-topped acacias).
   - **Race control** is a round building modelled on a Chokwe *jango*, the thatched meeting house, with *sona* line drawings on the wall and forecourt, concrete sun-shades like Luanda's modernist blocks, and a spire after the Agostinho Neto mausoleum.
@@ -521,6 +530,7 @@ A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke'
 - **Surfaces:** 86% dirt, 14% asphalt (the deck).
 - **Elevation:** 8.5 m. The deck is 8 m above the beach, the saddle 5.6 m.
   - **The crossing** uses `elevation.bridge` with `plain: true`, so no bridge is drawn: only the span over the hole is the bridge, flat at deck height. The rest of the deck, the ramp, the kicker and the landing are road heights. Nothing in the simulation changed.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
   - **The jump:** a 1 m kicker at the bow. Cars leave at about 150 km/h, fly 1.3 s and land about 46 m on, on the sandbar. About 5% of landings are bad.
 - **Scenery** (`src/track/namibia.ts`): the `namib` theme, bare apricot dunes and a pale beach under a hazy sky.
   - **The ship** (`shipwreck`): 200 m long and 36 m wide, rusted red and black, with the torn hole, containers along the deck and spilled on the sand, a gantry crane, and the bridge house at the stern that the road climbs through. Its bow stands in the water.
@@ -577,6 +587,28 @@ A fantasy circuit at Deals Gap, on the state line between Tennessee and North Ca
 
 ![The gap from above](screenshots/track-28-switchbacks.jpg)
 ![The dragon between lap and joker](screenshots/track-28-dragon.jpg)
+
+## Track 27: Pikes Peak
+
+A fantasy circuit on the summit of Pikes Peak in Colorado, 4,302 m up, where the hill climb finishes. Luke picked "The Summit" out of three layouts and asked for clearer passing places and a joker along the edge. `tracks/source/track-27-layout.png` is the drawing the track was built from; after it Luke asked for true switchbacks in place of its two squared-off ones. `scripts/make-track-27.ts` builds it.
+
+- **Size:** the lap is 1562 m, the road 16 m wide. The grid stands on its own start spur (226 m) out of the paddock, with the front row 75 m before the line (Luke asked for it further back).
+- **The lap:** a tarmac straight into the first switchback, back across the slope into the second, a ramp at up to 11% into the left at the finish arch, over the top beside the Summit House with a jump, then gravel: one straight 400 m diagonal down from the top into the banked hairpin at the bottom, and back to the line. Luke redrew this part on the top view.
+- **The switchbacks** are each one sharp corner of the generator's outline with a 17 m radius, so the two legs fold back on each other (at about 17 and 48 degrees) instead of meeting a short cross-piece at two right angles.
+- **Passing places:** braking zones at both switchbacks, at the top of the ramp and at the bottom hairpin, each after a straight with the road its full width.
+- **Joker:** it leaves at the finish arch and runs round the lip of the drop, behind a guard rail, with the sea of cloud below. It is 361 m long, in place of 230 m, and misses the jump.
+- **Surfaces:** 48% asphalt, 52% dirt. The tarmac ends at the finish arch, as the old road did.
+- **Elevation:** 32.5 m. Past the lip the ground falls up to 80 m into the cloud.
+  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
+  - **The jump:** a 1.1 m ridge on the crest at the top (`elevation.ridges`), because the simulation only launches a car while the road climbs.
+- **Scenery** (`src/track/pikes.ts`): the `pikes` theme, bare pink granite gravel above the tree line with patches of snow, under a deep blue sky.
+  - **The sea of cloud** (`cloud-sea`) lies 70 m below the start line and hides the valley floor. It is one unlit mesh.
+  - **The Summit House** (`summit-house`), the summit sign with its altitude (`summit-sign`), and the hill climb's finish arch (`finish-arch`).
+  - **The cog railway** (`cog-railway`) climbs the west flank beside the gravel descent, with two red cars at the summit platform.
+  - **The paddock** is a car park behind the start (`car-park`), in sight from the first straight.
+  - Granite boulders (`boulders`), marmots (`marmots`), bighorn sheep (`bighorns`), the Stars and Stripes, four stands and `armco` wherever the road runs along the drop.
+- **Lap times:** about 55 s in the race sim.
+- **Race numbers** (1,000 races, 10 cars): 6.6 overtakes, a lead change in 84% of races, 56% won by under 1.5 s. All four targets are met.
 
 ## Night racing
 

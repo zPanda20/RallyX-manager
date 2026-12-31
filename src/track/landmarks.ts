@@ -29,6 +29,7 @@ import { japanLandmarks } from './japan';
 import { montSaintMichelLandmarks } from './montSaintMichel';
 import { namibiaLandmarks } from './namibia';
 import { smokyLandmarks } from './smoky';
+import { pikesLandmarks } from './pikes';
 import { outbackLandmarks } from './outback';
 import type { Barrier, CurbRun, Frame, KerbRun, Landmark } from './scenery';
 import { silverstoneLandmarks } from './silverstone';
@@ -146,6 +147,7 @@ export function buildLandmarks(
   const namibia = namibiaLandmarks(group, ctx, crowd);
   const mont = montSaintMichelLandmarks(ctx);
   const smoky = smokyLandmarks(group, ctx);
+  const pikes = pikesLandmarks(group, ctx);
   tags.landmarks.forEach((l, i) => {
     const rng = createRng(4100 + i);
     const site = new Site(l, SOLID.has(l.style) ? stands : fb);
@@ -168,7 +170,7 @@ export function buildLandmarks(
     }
     if (l.style === 'mont-village' || l.style === 'mont-woods') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
     if (l.style === 'motorbikes') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 5 });
-    if (l.style === 'quiver-trees' || l.style === 'safari-trucks' || l.style === 'oryx') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 4 });
+    if (l.style === 'quiver-trees' || l.style === 'safari-trucks' || l.style === 'oryx' || l.style === 'bighorns') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 4 });
     if (l.style === 'wax-palms' || l.style === 'jeeps') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 4 });
     if (l.style === 'sakura' || l.style === 'momiji' || l.style === 'bamboo' || l.style === 'torii-path') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: l.style === 'torii-path' ? 8 : 4.5 });
     if (l.style === 'shinkansen') for (const [x, z] of l.points ?? []) clear.push({ x, z, r: 15 });
@@ -187,6 +189,7 @@ export function buildLandmarks(
     if (namibia(l, site, depth, ground, rng)) return;
     if (mont(l, site, depth)) return;
     if (smoky(l, site, depth, ground)) return;
+    if (pikes(l, site, depth, ground)) return;
     if (l.style === 'old-pits') oldPits(site, l.length, depth, ground, crowd, rng);
     else if (l.style === 'stand') scaffoldStand(site, l.length, l.tiers ?? 14, ground, crowd, rng);
     else if (l.style === 'modern-pits') modernPits(site, l.length, depth, ground);
