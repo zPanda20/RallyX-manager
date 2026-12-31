@@ -53,7 +53,7 @@ const LAST: P = [CAUSEWAY_X, 540];
 const MAIN = corners([
   [...START_LINE, 0],
   [...GATE_TURN, 24], [372, 318, 34], [420, 250, 40], [395, 172, 40], [335, 128, 36],
-  [...TOP, 10], [...RAMP_BEND, 70], [...HAIRPIN, 14], [...LAST, 12],
+  [...TOP, 20], [...RAMP_BEND, 70], [...HAIRPIN, 24], [...LAST, 30],
 ]);
 // The joker swings wide of the hairpin, out across the river.
 const JOKER_OUT: P = [100, 373];
