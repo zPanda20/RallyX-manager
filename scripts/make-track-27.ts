@@ -29,11 +29,12 @@ const JOKER_WIDTH = 12;
 /** The land far below the summit, where the fitted ground ends. */
 const FLOOR = -110;
 
-// The lap, from the line: the start straight, the last switchback, the tight right onto the final ramp, the left at
+// The lap, from the line: the start straight, two true switchbacks (each one sharp corner of the drawing, so the
+// legs fold back on each other at about 17 and 48 degrees), the final ramp, the left at
 // the hill climb's finish line, over the top, round the boulder field, and the long descent to the bottom hairpin.
 const MAIN = corners([
   [...START_LINE, 0],
-  [450, 520, 26], [450, 430, 26], [250, 430, 22], [250, 348, 20], [420, 305, 30], [428, 190, 45], [300, 130, 55], [165, 150, 45], [150, 520, 20],
+  [575, 520, 17], [262, 427, 17], [424, 330, 30], [428, 190, 45], [300, 130, 55], [165, 150, 45], [150, 520, 20],
 ]);
 // The joker leaves after the finish-line corner and runs round the top along the lip of the drop.
 const JOKER_OUT: P = [426, 222];
@@ -73,10 +74,10 @@ const sMain = (x: number, z: number) => Math.round(mainPath.project(...at(x, z))
 
 /** Places round the lap, as distances along it. */
 const S = {
-  switchIn: sMain(405, 520),
-  switchOut: sMain(405, 430),
-  rampFoot: sMain(250, 390),
-  ramp: sMain(290, 338),
+  switchIn: sMain(445, 520),
+  switchOut: sMain(445, 481),
+  rampFoot: sMain(290, 432),
+  ramp: sMain(343, 378),
   rampTop: sMain(420, 262),
   finish: sMain(425, 222),
   crest: sMain(...CREST),
@@ -193,7 +194,7 @@ const scenery = [
   landmark('usa-flags', [[136, 604], [168, 604], [204, 572], [226, 546]], 11),
   // --- Fans: stands at the three places to pass, and on the rocks round the top
   { type: 'landmark', style: 'bleachers', ...front([430, 538], [300, 538]), depth: 12, tiers: 8 },
-  { type: 'landmark', style: 'bleachers', ...front([290, 372], [392, 346]), depth: 11, tiers: 7 },
+  { type: 'landmark', style: 'bleachers', ...front([330, 410], [400, 368]), depth: 11, tiers: 7 },
   { type: 'landmark', style: 'bleachers', ...front([178, 300], [178, 450]), depth: 11, tiers: 8 },
   { type: 'landmark', style: 'bleachers', ...front([220, 192], [258, 180]), depth: 9, tiers: 5 },
   crowd('main', S.switchIn - 20, S.switchOut + 20, 'left', 7),

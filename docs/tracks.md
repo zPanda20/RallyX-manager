@@ -536,13 +536,14 @@ A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke'
 
 ## Track 27: Pikes Peak
 
-A fantasy circuit on the summit of Pikes Peak in Colorado, 4,302 m up, where the hill climb finishes. Luke picked "The Summit" out of three layouts and asked for clearer passing places and a joker along the edge. `tracks/source/track-27-layout.png` is the drawing the track was built from. `scripts/make-track-27.ts` builds it.
+A fantasy circuit on the summit of Pikes Peak in Colorado, 4,302 m up, where the hill climb finishes. Luke picked "The Summit" out of three layouts and asked for clearer passing places and a joker along the edge. `tracks/source/track-27-layout.png` is the drawing the track was built from; after it Luke asked for true switchbacks in place of its two squared-off ones. `scripts/make-track-27.ts` builds it.
 
-- **Size:** the lap is 1537 m, the road 16 m wide. The grid stands on its own start spur (183 m) out of the paddock.
-- **The lap:** a 300 m tarmac straight into the last switchback of the hill climb, a 170 m ramp at up to 11% into the left at the finish arch, over the top beside the Summit House with a jump, then gravel: round the back of the summit, 350 m down beside the cog railway into a wide hairpin, and back to the line.
-- **Passing places:** the three straights end in corners of 20 to 30 m radius, with the road its full width, so there is a braking zone at the switchback, at the top of the ramp and at the hairpin.
+- **Size:** the lap is 1471 m, the road 16 m wide. The grid stands on its own start spur (183 m) out of the paddock.
+- **The lap:** a tarmac straight into the first switchback, back across the slope into the second, a ramp at up to 11% into the left at the finish arch, over the top beside the Summit House with a jump, then gravel: round the back of the summit, 350 m down beside the cog railway into a wide hairpin, and back to the line.
+- **The switchbacks** are each one sharp corner of the generator's outline with a 17 m radius, so the two legs fold back on each other (at about 17 and 48 degrees) instead of meeting a short cross-piece at two right angles.
+- **Passing places:** braking zones at both switchbacks, at the top of the ramp and at the bottom hairpin, each after a straight with the road its full width.
 - **Joker:** it leaves at the finish arch and runs round the lip of the drop, behind a guard rail, with the sea of cloud below. It is 361 m long, in place of 230 m, and misses the jump.
-- **Surfaces:** 53% asphalt, 47% dirt. The tarmac ends at the finish arch, as the old road did.
+- **Surfaces:** 51% asphalt, 49% dirt. The tarmac ends at the finish arch, as the old road did.
 - **Elevation:** 32.5 m. Past the lip the ground falls up to 80 m into the cloud.
   - **The jump:** a 1.1 m ridge on the crest at the top (`elevation.ridges`), because the simulation only launches a car while the road climbs.
 - **Scenery** (`src/track/pikes.ts`): the `pikes` theme, bare pink granite gravel above the tree line with patches of snow, under a deep blue sky.
@@ -551,8 +552,8 @@ A fantasy circuit on the summit of Pikes Peak in Colorado, 4,302 m up, where the
   - **The cog railway** (`cog-railway`) climbs the west flank beside the gravel descent, with two red cars at the summit platform.
   - **The paddock** is a car park behind the start (`car-park`), in sight from the first straight.
   - Granite boulders (`boulders`), marmots (`marmots`), bighorn sheep (`bighorns`), the Stars and Stripes, four stands and `armco` wherever the road runs along the drop.
-- **Lap times:** about 55 s in the race sim.
-- **Race numbers** (1,000 races, 10 cars): 7.4 overtakes, a lead change in 73% of races, 65% won by under 1.5 s (target about half, not tuned). With 15 cars: 38 overtakes (one race).
+- **Lap times:** about 53 s in the race sim.
+- **Race numbers** (1,000 races, 10 cars): 4.8 overtakes, a lead change in 73% of races, 68% won by under 1.5 s (target about half, not tuned). With 15 cars: 63 overtakes (one race).
 
 ## Night racing
 
