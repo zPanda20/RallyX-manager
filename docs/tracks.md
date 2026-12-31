@@ -534,6 +534,29 @@ A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke'
 - **Race numbers** (1,000 races, 10 cars): 7.7 overtakes, a lead change in 74% of races, 74% won by under 1.5 s. With 15 cars: 31 overtakes (20 races).
 - `npx tsx scripts/crossing-check.ts` races the track and checks that cars on the deck and in the hull never meet.
 
+## Track 26: Mont Saint-Michel
+
+A fantasy circuit at Mont Saint-Michel in Normandy, with the mount drawn bigger than life. Luke picked layout C, "The Pilgrim's Climb", and asked for strong passing places. `tracks/source/track-26-layout.png` is the drawing Luke picked; the build moved the sand loop out to a hairpin and lowered the top to 26 m. `scripts/make-track-26.ts` builds it.
+
+- **Size:** the lap is 1271 m, the road 18 m wide. The grid stands on its own start spur (150 m) on the causeway, beside the paddock.
+- **The lap:** along the causeway, through the King's Gate, right onto the cobbles, round the east and north of the mount inside the ramparts up to the terrace below the abbey, a tight left at the top, down the west ramp, off a kicker onto the sand, a long run to a hairpin in the Couesnon, back through a second ford and up onto the causeway.
+- **Passing places:** three hard braking zones with a wide road into each: the top of the climb (10 m radius), the sand hairpin after the jump (14 m) and the last corner onto the causeway (12 m).
+- **Joker:** a wider loop on the sand round the hairpin, with two fords of its own. It is 413 m long, in place of 291 m.
+- **Surfaces:** 66% asphalt (the causeway and the cobbles, drawn in a stone grey by `road` on the theme), 34% dirt (the wet sand).
+- **Elevation:** 26 m. The sand is at 0.3 m, the causeway at 4 m, the terrace at 26 m. The steepest climb is 6.9%.
+  - **The jump:** a 1 m kicker at the foot of the west ramp. Nothing in the simulation changed.
+- **Scenery** (`src/track/montSaintMichel.ts`): the `normandy` theme, pale sand flats to the horizon with no trees.
+  - **The abbey** (`mont-abbey`): three storeys of granite and buttresses on the rock, the church with its choir and pinnacles, and the spire with the gilded archangel, about 140 m above the sand.
+  - **The ramparts** (`mont-ramparts`) follow the outside of the lap from the gate round to the west ramp, with a round bastion every 60 m. With one point, `[from, to]`, they follow the lap `length` m from its middle; with more points, those are the wall's course.
+  - **The village** (`mont-village`): tall slate-roofed houses, granite or half-timbered, each turned to face downhill. **The wood** on the north side is `mont-woods`.
+  - **The King's Gate** (`kings-gate`) spans the road between two gatehouses and two round towers, under the tricolour.
+  - The chapel on its rock in the bay (`mont-chapel`), French flags along the causeway (`france-flags`), and the sheep of the salt meadows (`salt-sheep`).
+  - The sea is far out at low tide (`coast`), and the Couesnon and the tide channels are `river-channel`.
+  - **Fans:** stands on the forecourt, by the last corner and at the hairpin, and crowds on the ramparts, the terrace and the sand by the landing.
+  - **The paddock** is the old car park beside the causeway (`car-park`).
+- **Lap times:** about 46 s in the race sim.
+- **Race numbers** (200 races, 15 cars): 24 overtakes, a lead change in 75% of races, 52% won by under 1.5 s. With 10 cars (150 races): 8.4 overtakes, 63% won by under 1.5 s.
+
 ## Night racing
 
 A theme with a `night` entry is raced under floodlights (`src/track/night.ts`). It is made to cost about the same as daylight:

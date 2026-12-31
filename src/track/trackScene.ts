@@ -277,7 +277,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
   }
 
   // --- Roads -------------------------------------------------------------------
-  const asphalt = { line: asphaltIn(COL.asphaltDark, weather), road: asphaltIn(COL.asphalt, weather) };
+  const asphalt = { line: asphaltIn(theme.road?.[1] ?? COL.asphaltDark, weather), road: asphaltIn(theme.road?.[0] ?? COL.asphalt, weather) };
   for (const id of ['main', 'joker', 'start'] as PathId[]) {
     const path = track.paths[id];
     const fb = new FlatBuilder();
@@ -303,7 +303,7 @@ export function buildTrackScene(track: Track, opts: { teamColours?: [string, str
       const surf = track.surfaceAt(id, sMid);
       for (let c = 0; c < lats.length - 1; c++) {
         const centre = c === 1 || c === 2;
-        const jitter = (hash2(k, c) - 0.5) * (surf === 'dirt' ? (theme.dirtGrain ?? 0.05) : 0.022);
+        const jitter = (hash2(k, c) - 0.5) * (surf === 'dirt' ? (theme.dirtGrain ?? 0.05) : theme.road ? 0.05 : 0.022);
         const base = surf === 'ice' ? (centre ? COL.iceLine : COL.ice) : surf === 'dirt' ? (centre ? theme.dirtLine : theme.dirt) : centre ? asphalt.line : asphalt.road;
         const colour = new THREE.Color(inGap(sMid) && theme.rock ? theme.rock[Math.abs(Math.floor(cur[c][1] / 1.6)) % theme.rock.length] : base).offsetHSL(0, 0, jitter);
         fb.quad(prev[c], cur[c], cur[c + 1], prev[c + 1], colour);
