@@ -56,7 +56,7 @@ How the drawing was read:
   - The infield climbs back.
   - The dirt loop goes over the hill, then drops to the finish.
   - The total climb is 42 m. The steepest part is about 16%, on the dirt climb.
-  - **The bottom hairpin** folds back about 146 degrees round a 22 m radius and is banked 30% (`elevation.banks`), so its outside edge stands about 2.4 m above the inside. `tiltGrip` gives the bend 1.3 times the usual grip, which makes the high line worth taking. Luke asked for it, for overtaking.
+  - **The bottom hairpin** is two bends with 20 m of straight between them (a flat apex), then a gentle right back onto the straight, so neither the tight inside line nor the wide one is plainly right. It leans 20% into the bend (`elevation.tilts`, which follows the road and builds up and fades out over about 40 m, with no step on the way in or out), and `tiltGrip` gives it 1.2 times the usual grip.
   - **The jump:** a 1.2 m ridge across the dirt back straight at s = 914 m, with an 8 m ramp and a 30 m landing slope that matches the drop beyond. It sits on the straight so cars land before the left-hander. Cars fly about 0.85–0.9 s at racing speed.
 - **Lap times:** about 47–48 s in the race sim.
 
@@ -548,8 +548,8 @@ A fantasy circuit on Namibia's Skeleton Coast, round a beached cargo ship. Luke'
 
 A fantasy circuit on the summit of Pikes Peak in Colorado, 4,302 m up, where the hill climb finishes. Luke picked "The Summit" out of three layouts and asked for clearer passing places and a joker along the edge. `tracks/source/track-27-layout.png` is the drawing the track was built from; after it Luke asked for true switchbacks in place of its two squared-off ones. `scripts/make-track-27.ts` builds it.
 
-- **Size:** the lap is 1580 m, the road 16 m wide. The grid stands on its own start spur (216 m) out of the paddock, with the front row 75 m before the line (Luke asked for it further back).
-- **The lap:** a tarmac straight into the first switchback, back across the slope into the second, a ramp at up to 11% into the left at the finish arch, over the top beside the Summit House with a jump, then gravel: round the back of the summit, down beside the cog railway into the banked hairpin at the bottom, and 180 m back to the line.
+- **Size:** the lap is 1562 m, the road 16 m wide. The grid stands on its own start spur (226 m) out of the paddock, with the front row 75 m before the line (Luke asked for it further back).
+- **The lap:** a tarmac straight into the first switchback, back across the slope into the second, a ramp at up to 11% into the left at the finish arch, over the top beside the Summit House with a jump, then gravel: one straight 400 m diagonal down from the top into the banked hairpin at the bottom, and back to the line. Luke redrew this part on the top view.
 - **The switchbacks** are each one sharp corner of the generator's outline with a 17 m radius, so the two legs fold back on each other (at about 17 and 48 degrees) instead of meeting a short cross-piece at two right angles.
 - **Passing places:** braking zones at both switchbacks, at the top of the ramp and at the bottom hairpin, each after a straight with the road its full width.
 - **Joker:** it leaves at the finish arch and runs round the lip of the drop, behind a guard rail, with the sea of cloud below. It is 361 m long, in place of 230 m, and misses the jump.
@@ -563,8 +563,8 @@ A fantasy circuit on the summit of Pikes Peak in Colorado, 4,302 m up, where the
   - **The cog railway** (`cog-railway`) climbs the west flank beside the gravel descent, with two red cars at the summit platform.
   - **The paddock** is a car park behind the start (`car-park`), in sight from the first straight.
   - Granite boulders (`boulders`), marmots (`marmots`), bighorn sheep (`bighorns`), the Stars and Stripes, four stands and `armco` wherever the road runs along the drop.
-- **Lap times:** about 57 s in the race sim.
-- **Race numbers** (1,000 races, 10 cars): 4.8 overtakes, a lead change in 79% of races, 61% won by under 1.5 s (target about half, not tuned).
+- **Lap times:** about 55 s in the race sim.
+- **Race numbers** (1,000 races, 10 cars): 6.6 overtakes, a lead change in 84% of races, 56% won by under 1.5 s. All four targets are met.
 
 ## Night racing
 
