@@ -96,6 +96,8 @@ export interface Theme {
   snow?: { from: number; full: number; treeline: number };
   /** How much the dirt varies from patch to patch (lightness, default 0.05). Dark dirt needs less. */
   dirtGrain?: number;
+  /** Paved road in another colour than asphalt, such as cobbles: [beside the line, on the line]. */
+  road?: [string, string];
   /** Bare rock on steep ground (cliffs): the colours of its layers, from the bottom up. */
   rock?: string[];
   /** Raced at night under floodlights (night.ts): the floodlight's colour, what is left in the dark, and the sky. */
@@ -394,6 +396,33 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.3,
     rock: ['#c98f55', '#b97b45', '#d6a068', '#c0854c'],
   },
+  // The Great Smoky Mountains in summer: hardwood forest right up to the guard
+  // rail, dark red-brown dirt on the logging trail, grey rock in the road cuts
+  // and blue ridges fading into haze (track 28).
+  smoky: {
+    sky: '#b9cfe2',
+    bounce: '#566240',
+    dirt: '#8a6a4c',
+    dirtLine: '#73573f',
+    verge: '#8f8670',
+    runoff: '#7f845c',
+    grassA: '#5f8a40',
+    grassB: '#557d3a',
+    heather: '#4c7236',
+    heatherDark: '#426631',
+    paddock: '#8a8a88',
+    trees: ['#2f5a2c', '#3a6a32', '#447a38', '#4f8a3e', '#2a4c2e', '#5d9444'],
+    roundTrees: 0.82,
+    fullCrowns: true,
+    treeDensity: 2.6,
+    scrub: ['#4a7433', '#568038', '#40682f', '#63893f'],
+    farHills: ['#5f86a8', '#6c92b2', '#55799c'],
+    hills: 1.6,
+    farHillHeight: 0.5,
+    treeHeight: 1.5,
+    forest: { trees: 4.5, far: 17000, reach: 1450 },
+    rock: ['#6f6c66', '#7d7a73', '#646059', '#8a867e'],
+  },
   // Namibia's Skeleton Coast: apricot dunes of the Namib, pale sand, cold sea
   // and a hazy sky. Nothing grows but what the tags put there (track 25).
   namib: {
@@ -417,6 +446,32 @@ export const THEMES: Record<string, Theme> = {
     farHillHeight: 0.55,
     bare: true,
     dirtGrain: 0.03,
+  },
+  // The bay of Mont Saint-Michel at low tide: pale grey-gold sand to the horizon,
+  // darker where the lap has churned it, under a soft Channel sky. No trees on the
+  // flats: the mount's own wood is a landmark (track 26).
+  normandy: {
+    sky: '#b4cfe2',
+    bounce: '#a39a82',
+    dirt: '#a8997a',
+    dirtLine: '#96876a',
+    verge: '#c4b898',
+    runoff: '#c9bd9d',
+    grassA: '#d2c6a6',
+    grassB: '#cbbf9f',
+    heather: '#d6cbac',
+    heatherDark: '#c2b694',
+    paddock: '#9a9890',
+    trees: ['#5a7a3e'],
+    roundTrees: 1,
+    treeDensity: 0,
+    scrub: ['#a9a878'],
+    farHills: ['#9fb0a4', '#a8b8ab', '#95a79b'],
+    hills: 0,
+    farHillHeight: 0.08,
+    bare: true,
+    dirtGrain: 0.03,
+    road: ['#8d877c', '#7f796f'],
   },
   // The summit of Pikes Peak: pink-red granite and gravel above the tree line,
   // thin tundra, old snow on top and bare rock where the mountain drops away (track 27).
@@ -750,7 +805,7 @@ export interface Frame {
 }
 
 export interface Landmark extends Frame {
-  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater' | 'fuji' | 'castle' | 'pagoda' | 'shrine' | 'great-torii' | 'water-torii' | 'torii-path' | 'red-bridge' | 'tea-house' | 'stone-lanterns' | 'machiya' | 'yatai' | 'festival' | 'koinobori' | 'nobori' | 'sakura' | 'momiji' | 'bamboo' | 'minka' | 'rice-terraces' | 'shinkansen' | 'akabeko' | 'shipwreck' | 'mega-yacht' | 'river-channel' | 'seals' | 'flamingos' | 'oryx' | 'quiver-trees' | 'welwitschias' | 'whale-bones' | 'skeleton-gate' | 'namibia-flags' | 'old-wreck' | 'safari-trucks' | 'dune-fans' | 'car-park' | 'cloud-sea' | 'summit-house' | 'cog-railway' | 'summit-sign' | 'finish-arch' | 'boulders' | 'marmots' | 'bighorns';
+  style: 'old-pits' | 'modern-pits' | 'stand' | 'chalet' | 'farmhouse' | 'restaurant' | 'tents' | 'trucks' | 'bridge' | 'digger' | 'water' | 'bleachers' | 'flags' | 'screen' | 'round-tower' | 'white-hall' | 'mast' | 'istanbul-pits' | 'istanbul-stand' | 'turkiye-hill' | 'rx-gantry' | 'flagpoles' | 'helipad' | 'argentina-flags' | 'marker-posts' | 'ferris-wheel' | 'yas-stand' | 'yas-bridge' | 'yas-hotel' | 'apex-blocks' | 'swiss-chalet' | 'church' | 'swiss-flags' | 'cable-car' | 'cows' | 'jango' | 'baobabs' | 'angola-flags' | 'pit-house' | 'cuca-bar' | 'beach-boats' | 'parasols' | 'stepwell' | 'step-seats' | 'fort-gate' | 'fort-wall' | 'fort-palace' | 'dunes' | 'camels' | 'elephants' | 'shamianas' | 'festival-flags' | 'painted-stand' | 'australia-flags' | 'roadhouse' | 'roadhouse-sign' | 'windmill' | 'road-train' | 'ghost-gums' | 'kangaroos' | 'turf-houses' | 'black-church' | 'iceland-flags' | 'ponies' | 'basalt-columns' | 'geyser' | 'estadio' | 'step-pyramid' | 'papel-picado' | 'mexico-flag' | 'calavera' | 'marigolds' | 'agaves' | 'cardons' | 'volcano' | 'buttes' | 'school-buses' | 'circus-tent' | 'coaster' | 'carousel' | 'fair-stalls' | 'usa-flags' | 'samba-stand' | 'avenue-arch' | 'float-workshop' | 'carnival-floats' | 'painted-houses' | 'painted-steps' | 'white-arches' | 'stone-bridge' | 'light-string' | 'jungle' | 'brazil-flags' | 'grass-bank' | 'breton-flags' | 'crepe-stalls' | 'stone-house' | 'manoir' | 'breton-church' | 'oaks' | 'the-wing' | 'union-flags' | 'stowe-garages' | 'earth-bank' | 'paved-area' | 'clearing' | 'jakarta-stadium' | 'kampung' | 'white-sheds' | 'toll-road' | 'monas' | 'pinisi' | 'ondel-ondel' | 'bajaj' | 'warung' | 'round-hall' | 'indonesia-flags' | 'street-house' | 'white-church' | 'coffee' | 'finca' | 'wax-palms' | 'sombrero' | 'colombia-flags' | 'silletas' | 'greenhouses' | 'road-sign' | 'jeeps' | 'traffic' | 'puertorico-flags' | 'parque-de-bombas' | 'ponce-letters' | 'beach-kiosks' | 'mangroves' | 'breakwater' | 'fuji' | 'castle' | 'pagoda' | 'shrine' | 'great-torii' | 'water-torii' | 'torii-path' | 'red-bridge' | 'tea-house' | 'stone-lanterns' | 'machiya' | 'yatai' | 'festival' | 'koinobori' | 'nobori' | 'sakura' | 'momiji' | 'bamboo' | 'minka' | 'rice-terraces' | 'shinkansen' | 'akabeko' | 'shipwreck' | 'mega-yacht' | 'river-channel' | 'seals' | 'flamingos' | 'oryx' | 'quiver-trees' | 'welwitschias' | 'whale-bones' | 'skeleton-gate' | 'namibia-flags' | 'old-wreck' | 'safari-trucks' | 'dune-fans' | 'car-park' | 'mont-abbey' | 'mont-ramparts' | 'mont-village' | 'mont-woods' | 'kings-gate' | 'mont-chapel' | 'france-flags' | 'salt-sheep' | 'metal-dragon' | 'tree-of-shame' | 'biker-resort' | 'motorbikes' | 'state-line' | 'dragon-arch' | 'road-lines' | 'cloud-sea' | 'summit-house' | 'cog-railway' | 'summit-sign' | 'finish-arch' | 'boulders' | 'marmots' | 'bighorns';
   length: number;
   depth?: number;
   /** Stands and bleachers: rows of seats. */
